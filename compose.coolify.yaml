@@ -1,0 +1,21 @@
+# Docker Compose per deploy diretto su Coolify dal branch deploy/italian-server.
+# Non apre porte pubbliche: i dispositivi accedono tramite la tua rete privata Tailscale (http://aula-server).
+services:
+  aula:
+    build:
+      context: .
+      dockerfile: server/Dockerfile.coolify
+    restart: unless-stopped
+    stop_grace_period: 20s
+    shm_size: 1gb
+    volumes:
+      - aula-data:/data
+    environment:
+      AULA_TAILNET_HOSTNAME: aula-server
+      TZ: Europe/Rome
+      LANG: it_IT.UTF-8
+      # Opzionale: genera una Auth Key su Tailscale (non taggata) per collegare il nodo senza login manuale
+      # TS_AUTHKEY: tskey-auth-...
+
+volumes:
+  aula-data:

@@ -1,0 +1,70 @@
+# syntax=docker/dockerfile:1
+# Multi-stage Dockerfile per compilare e avviare Aula come server (--server) su Coolify
+# direttamente da questo branch del fork (inclusa la localizzazione italiana e il sidecar Tailscale).
+# Contesto di build: radice del repository (`.`).
+
+# ── 1. Sidecar Tailscale (aula-tsnet) ──────────────────────────────────────────────────────────────────────────────────
+FROM golang:1.25-bookworm AS tsnet
+ARG TARGETARCH
+WORKDIR /src
+ENV GOTOOLCHAIN=auto \
+    CGO_ENABLED=0
+COPY native/tsnet/go.mod native/tsnet/go.sum ./
+RUN go mod download
+COPY native/tsnet/ ./
+RUN set -eu; \
+    arch="${TARGETARCH:-$(dpkg --print-architecture)}"; \
+    GOOS=linux GOARCH="${arch}" go build -trimpath -ldflags "-s -w -buildid=" -o /out/aula-tsnet .
+
+# ── 2. App Electron Linux + risorse impacchettate (/opt/aula) ──────────────────────────────────────────────────────────
+FROM node:22-bookworm AS app
+ARG TARGETARCH
+WORKDIR /src
+COPY package.json package-lock.json .npmrc electron-builder.yml ./
+RUN npm ci
+COPY . .
+COPY --from=tsnet /out/aula-tsnet /tmp/aula-tsnet
+RUN set -eu; \
+    arch="${TARGETARCH:-$(dpkg --print-architecture)}"; \
+    case "${arch}" in \
+      amd64) eb=x64; unpacked=linux-unpacked ;; \
+      arm64) eb=arm64; unpacked=linux-arm64-unpacked ;; \
+      *) echo "Architettura non supportata: ${arch}" >&2; exit 1 ;; \
+    esac; \
+    mkdir -p "native/tsnet/bin/linux-${eb}"; \
+    cp /tmp/aula-tsnet "native/tsnet/bin/linux-${eb}/aula-tsnet"; \
+    chmod 755 "native/tsnet/bin/linux-${eb}/aula-tsnet"; \
+    npx electron-vite build; \
+    npx electron-builder --linux dir "--${eb}" --publish never -c.directories.output=release-docker; \
+    mv "release-docker/${unpacked}" /opt/aula; \
+    rm -rf release-docker; \
+    test -x /opt/aula/aula; \
+    test -x /opt/aula/resources/bin/aula-tsnet
+
+# ── 3. Runtime server headless (identico a server/Dockerfile) ──────────────────────────────────────────────────────────
+FROM debian:trixie-slim
+LABEL org.opencontainers.image.title="Aula server (it-IT)" \
+      org.opencontainers.image.description="Aula senza finestra sulla propria rete privata Tailscale" \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      ca-certificates curl jq tini tzdata tzdata-legacy xvfb xauth util-linux \
+      libgtk-3-0t64 libnss3 libgbm1 libasound2t64 libxss1 libxtst6 libatk-bridge2.0-0t64 libatspi2.0-0t64 libcups2t64 \
+      libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libpango-1.0-0 libcairo2 libnotify4 libsecret-1-0 \
+      libxshmfence1 libuuid1 \
+      fonts-liberation fonts-dejavu-core fonts-noto-color-emoji \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=app /opt/aula /opt/aula
+COPY server/aula-server /usr/local/bin/aula-server
+RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin aula \
+ && mkdir -p /data && chown aula:aula /data && chmod 700 /data \
+ && chmod 755 /usr/local/bin/aula-server
+USER aula
+ENV AULA_HOME=/data \
+    AULA_BIN=/opt/aula/aula \
+    AULA_SERVER=1 \
+    LANG=it_IT.UTF-8 \
+    container=oci
+VOLUME ["/data"]
+HEALTHCHECK --interval=1m --timeout=10s --start-period=2m CMD ["/usr/local/bin/aula-server", "health"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/aula-server"]
+CMD ["run"]
