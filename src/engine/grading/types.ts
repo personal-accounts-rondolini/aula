@@ -3,7 +3,7 @@
 import { setOwn, type WrongAnswer } from '@shared/schema'
 
 /** Idioma de los mensajes que escribe el corrector (el resto de la interfaz va con i18n). */
-export type GradeLang = 'es' | 'en'
+export type GradeLang = 'es' | 'en' | 'it'
 
 /**
  * Lo que contestó el estudiante (la forma depende del tipo de ejercicio), como `AnswerInput` de Swift:

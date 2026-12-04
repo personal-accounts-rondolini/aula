@@ -38,7 +38,7 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
 
 export default function PeriodicTool(_props: ToolProps) {
   const { t, i18n } = useTranslation('tools')
-  const lang = i18n.language.startsWith('es') ? 'es' : 'en'
+  const lang = i18n.language.startsWith('es') ? 'es' : i18n.language.startsWith('it') ? 'it' : 'en'
   const { dark } = useTheme()
   const [saved, setSaved] = useStored<Saved>('aula.tools.periodic', { mode: 'family', prop: 'electronegativity', kelvin: 298, selected: 26 })
   const [hover, setHover] = useState<number | null>(null)
@@ -363,7 +363,7 @@ function Detail({ e, lang }: { e: Element; lang: string }) {
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h2 className="t-title1">{name}</h2>
               <span className="font-serif text-[22px] text-text2">{e.symbol}</span>
-              {lang === 'es' && <span className="t-footnote">{t('periodic.inEnglish', { name: e.englishName })}</span>}
+              {lang !== 'en' && <span className="t-footnote">{t('periodic.inEnglish', { name: e.englishName })}</span>}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
               <span className="t-ui font-medium" style={{ color: ink }}>

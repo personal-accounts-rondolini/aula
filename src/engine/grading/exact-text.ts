@@ -56,16 +56,16 @@ export function nearMiss(got: string, accepted: readonly string[], rejected: rea
 
 /** El aviso de una respuesta casi correcta (sin la respuesta: solo qué revisar y dónde). */
 export function nearMissMessage(m: NearMiss, lang?: GradeLang): string {
-  const shown = m.words.length ? m.words.map((w) => L(lang, `«${w}»`, `“${w}”`)).join(', ') : ''
+  const shown = m.words.length ? m.words.map((w) => L(lang, `«${w}»`, `“${w}”`, `«${w}»`)).join(', ') : ''
   switch (m.kind) {
     case 'accents':
-      return shown ? L(lang, `Revisa las tildes de ${shown}: aquí cuentan.`, `Check the accents in ${shown}: they count here.`)
-        : L(lang, 'Revisa las tildes: aquí cuentan.', 'Check the accents: they count here.')
+      return shown ? L(lang, `Revisa las tildes de ${shown}: aquí cuentan.`, `Check the accents in ${shown}: they count here.`, `Controlla gli accenti in ${shown}: qui contano.`)
+        : L(lang, 'Revisa las tildes: aquí cuentan.', 'Check the accents: they count here.', 'Controlla gli accenti: qui contano.')
     case 'articles':
-      return L(lang, 'Revisa los artículos (el, la, un…): aquí cuentan.', 'Check the articles: they count here.')
+      return L(lang, 'Revisa los artículos (el, la, un…): aquí cuentan.', 'Check the articles: they count here.', 'Controlla gli articoli (il, la, un…): qui contano.')
     case 'spelling':
-      return shown ? L(lang, `Fíjate en la forma exacta de ${shown}: aquí cuentan la ortografía y la concordancia.`, `Look at the exact form of ${shown}: spelling and agreement count here.`)
-        : L(lang, 'Fíjate en la forma exacta: aquí cuentan la ortografía y la concordancia.', 'Look at the exact form: spelling and agreement count here.')
+      return shown ? L(lang, `Fíjate en la forma exacta de ${shown}: aquí cuentan la ortografía y la concordancia.`, `Look at the exact form of ${shown}: spelling and agreement count here.`, `Fai attenzione alla forma esatta di ${shown}: qui contano l’ortografia e la concordanza.`)
+        : L(lang, 'Fíjate en la forma exacta: aquí cuentan la ortografía y la concordancia.', 'Look at the exact form: spelling and agreement count here.', 'Fai attenzione alla forma esatta: qui contano l’ortografia e la concordanza.')
   }
 }
 

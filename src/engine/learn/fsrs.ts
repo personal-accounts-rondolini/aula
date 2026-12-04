@@ -23,14 +23,14 @@ export function isRating(v: unknown): v is Rating {
   return v === 1 || v === 2 || v === 3 || v === 4
 }
 
-/** Texto del botón: «Otra vez», «Difícil», «Bien», «Fácil» (o en inglés). */
+/** Texto del botón: «Otra vez», «Difícil», «Bien», «Fácil» (o en inglés/italiano). */
 export function ratingLabel(r: Rating, o?: TextOptions): string {
-  const en = resolveText(o).lang === 'en'
+  const lang = resolveText(o).lang
   switch (r) {
-    case 1: return en ? 'Again' : 'Otra vez'
-    case 2: return en ? 'Hard' : 'Difícil'
-    case 3: return en ? 'Good' : 'Bien'
-    case 4: return en ? 'Easy' : 'Fácil'
+    case 1: return lang === 'en' ? 'Again' : lang === 'it' ? 'Ancora' : 'Otra vez'
+    case 2: return lang === 'en' ? 'Hard' : lang === 'it' ? 'Difficile' : 'Difícil'
+    case 3: return lang === 'en' ? 'Good' : lang === 'it' ? 'Bene' : 'Bien'
+    case 4: return lang === 'en' ? 'Easy' : lang === 'it' ? 'Facile' : 'Fácil'
   }
 }
 
@@ -224,9 +224,10 @@ export class FSRS {
   static intervalDescription(from: Date, to: Date, o?: TextOptions): string {
     const { lang, comma } = resolveText(o)
     const en = lang === 'en'
+    const it = lang === 'it'
     const seconds = (to.getTime() - from.getTime()) / 1000
     if (!Number.isFinite(seconds)) return '—'
-    if (!(seconds > 0)) return en ? 'now' : 'ahora'
+    if (!(seconds > 0)) return en ? 'now' : it ? 'adesso' : 'ahora'
     if (seconds < 59.5) return `${Math.max(1, Math.trunc(roundHalfAway(seconds)))} s`
     const minutes = roundHalfAway(seconds / 60)
     if (minutes < 60) return `${Math.trunc(Math.max(1, minutes))} min`
@@ -236,14 +237,14 @@ export class FSRS {
     const wholeDays = roundHalfAway(days)
     if (wholeDays < 30) {
       const n = Math.trunc(Math.max(1, wholeDays))
-      return n === 1 ? (en ? '1 day' : '1 día') : en ? `${n} days` : `${n} días`
+      return n === 1 ? (en ? '1 day' : it ? '1 giorno' : '1 día') : en ? `${n} days` : it ? `${n} giorni` : `${n} días`
     }
     const monthsRounded = roundHalfAway((days / 30.4375) * 10) / 10
     if (monthsRounded < 12) {
-      return monthsRounded === 1 ? (en ? '1 month' : '1 mes') : `${decimal(monthsRounded, 1, comma)} ${en ? 'months' : 'meses'}`
+      return monthsRounded === 1 ? (en ? '1 month' : it ? '1 mese' : '1 mes') : `${decimal(monthsRounded, 1, comma)} ${en ? 'months' : it ? 'mesi' : 'meses'}`
     }
     const yearsRounded = roundHalfAway((days / 365.25) * 10) / 10
-    return yearsRounded === 1 ? (en ? '1 year' : '1 año') : `${decimal(yearsRounded, 1, comma)} ${en ? 'years' : 'años'}`
+    return yearsRounded === 1 ? (en ? '1 year' : it ? '1 anno' : '1 año') : `${decimal(yearsRounded, 1, comma)} ${en ? 'years' : it ? 'anni' : 'años'}`
   }
 
   // Fórmulas de FSRS-4.5 (públicas para probarlas contra la referencia) ------------------------------------------------

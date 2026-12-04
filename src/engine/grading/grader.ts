@@ -38,7 +38,7 @@ export function gradeAnswer(answer: Answer, input: AnswerInput, wrongs: readonly
   const opts = optionsOf(options)
   const lang = opts.lang
   const a = answerForGrading(answer)
-  if (answerInputIsEmpty(input) && a.kind !== 'truefalse') return invalidGrade(L(lang, 'Escribe o elige una respuesta primero.', 'Write or choose an answer first.'))
+  if (answerInputIsEmpty(input) && a.kind !== 'truefalse') return invalidGrade(L(lang, 'Escribe o elige una respuesta primero.', 'Write or choose an answer first.', 'Scrivi o scegli prima una risposta.'))
   switch (a.kind) {
     case 'choice': if (input.kind === 'choice') return gradeChoice(a, input.ids, lang); break
     case 'truefalse': if (input.kind === 'bool') return a.value === input.value ? makeGrade('correct', 1) : makeGrade('incorrect', 0); break
@@ -57,7 +57,7 @@ export function gradeAnswer(answer: Answer, input: AnswerInput, wrongs: readonly
     case 'chem': if (input.kind === 'text') return gradeChem(a, input.text, lang); break
     case 'open': return makeGrade('incorrect', 0, { needsReview: true })
   }
-  return invalidGrade(L(lang, 'Ese tipo de respuesta no corresponde a este ejercicio.', "That kind of answer doesn't fit this exercise."))
+  return invalidGrade(L(lang, 'Ese tipo de respuesta no corresponde a este ejercicio.', "That kind of answer doesn't fit this exercise.", 'Questo tipo di risposta non corrisponde a questo esercizio.'))
 }
 
 // MARK: Ejercicios por apartados
@@ -66,8 +66,8 @@ function gradeMulti(m: AnswerOf<'multi'>, inputs: readonly AnswerInput[], opts: 
   const lang = opts.lang
   const parts = m.parts.map((p, i) => i < inputs.length
     ? sanitizedGrade(gradeAnswer(p.answer, inputs[i], [], opts))
-    : invalidGrade(L(lang, `Falta responder la parte ${p.label}.`, `Part ${p.label} is not answered.`)))
-  if (parts.length && parts.every((p) => p.status === 'invalid')) return invalidGrade(L(lang, 'Responde al menos una parte.', 'Answer at least one part.'))
+    : invalidGrade(L(lang, `Falta responder la parte ${p.label}.`, `Part ${p.label} is not answered.`, `Manca la risposta alla parte ${p.label}.`)))
+  if (parts.length && parts.every((p) => p.status === 'invalid')) return invalidGrade(L(lang, 'Responde al menos una parte.', 'Answer at least one part.', 'Rispondi ad almeno una parte.'))
   // pesos de las partes: negativos, gigantes (la suma da ∞ y el crédito NaN) o todos cero → partes iguales
   let weights = m.parts.map((p) => (Number.isFinite(p.points) && p.points > 0 ? p.points : 0))
   const sum = weights.reduce((s, w) => s + w, 0)
@@ -96,7 +96,7 @@ export function chemNumber(text: string): number | undefined {
 
 export function gradeChem(c: AnswerOf<'chem'>, input: string, lang?: GradeLang): GradeResult {
   const s = input.trim()
-  if (!s) return invalidGrade(L(lang, 'Escribe tu respuesta primero.', 'Write your answer first.'))
+  if (!s) return invalidGrade(L(lang, 'Escribe tu respuesta primero.', 'Write your answer first.', 'Scrivi prima la tua risposta.'))
   let check: ChemCheck
   switch (c.mode) {
     case 'formula': check = ChemChecker.checkFormula(s, c.expected); break
@@ -105,7 +105,7 @@ export function gradeChem(c: AnswerOf<'chem'>, input: string, lang?: GradeLang):
     case 'configuration': check = ChemChecker.checkElectronConfiguration(s, c.expected); break
     case 'number': {
       const want = chemNumber(c.expected)
-      if (want === undefined) return invalidGrade(L(lang, 'La clave de este ejercicio no es un número válido.', "This exercise's key is not a valid number."))
+      if (want === undefined) return invalidGrade(L(lang, 'La clave de este ejercicio no es un número válido.', "This exercise's key is not a valid number.", 'La chiave di questo esercizio non è un numero valido.'))
       check = ChemChecker.checkNumber(s, want, c.sigFigs ?? null, c.tolerance ?? 0.01)
       break
     }
@@ -115,7 +115,7 @@ export function gradeChem(c: AnswerOf<'chem'>, input: string, lang?: GradeLang):
     case 'correct': return makeGrade('correct', 1, { feedback: fb, echoPlain: s })
     case 'partial': return makeGrade('partial', 0.5, { feedback: fb, echoPlain: s })
     case 'incorrect': return makeGrade('incorrect', 0, { feedback: fb, echoPlain: s })
-    default: return invalidGrade(check.feedback || L(lang, 'No pude leer tu respuesta.', "I couldn't read your answer."))
+    default: return invalidGrade(check.feedback || L(lang, 'No pude leer tu respuesta.', "I couldn't read your answer.", 'Non sono riuscito a leggere la tua risposta.'))
   }
 }
 
@@ -178,14 +178,14 @@ const isInteger = (s: string): boolean => /^\s*[-−]?\s*\d+\s*$/.test(s)
 export function exactFormNote(r: GradeResult, expected: string, input: string, lang?: GradeLang): GradeResult {
   const onlyOther = r.diagnosis.length === 1 && r.diagnosis[0] === 'other'
   if (r.status !== 'incorrect' || r.matchedWrong || !onlyOther) return r
-  const form: [string, string, string] | null =
-    hasPi(expected) && !hasPi(input) ? ['exactPi', 'La respuesta exacta lleva π.', 'The exact answer has π in it.']
-    : hasRoot(expected) && !hasRoot(input) ? ['exactRoot', 'La respuesta exacta lleva una raíz.', 'The exact answer has a square root in it.']
-    : isFraction(expected) && isInteger(input) ? ['exactFraction', 'La respuesta exacta es una fracción.', 'The exact answer is a fraction.']
+  const form: [string, string, string, string] | null =
+    hasPi(expected) && !hasPi(input) ? ['exactPi', 'La respuesta exacta lleva π.', 'The exact answer has π in it.', 'La risposta esatta contiene π.']
+    : hasRoot(expected) && !hasRoot(input) ? ['exactRoot', 'La respuesta exacta lleva una raíz.', 'The exact answer has a square root in it.', 'La risposta esatta contiene una radice.']
+    : isFraction(expected) && isInteger(input) ? ['exactFraction', 'La respuesta exacta es una fracción.', 'The exact answer is a fraction.', 'La risposta esatta è una frazione.']
     : null
   if (!form) return r
   const generic = tr('No es correcto.')
-  const note = feedbackLine('explanation', L(lang, form[1], form[2]))
+  const note = feedbackLine('explanation', L(lang, form[1], form[2], form[3]))
   return { ...r, diagnosis: [form[0]], feedback: [...r.feedback.filter((f) => f.markdown !== generic), note] }
 }
 
@@ -240,7 +240,7 @@ export function gradeChoice(c: AnswerOf<'choice'>, selected: readonly string[], 
   const correct = new Set(c.options.filter((o) => o.correct).map((o) => o.id))
   const fb: FeedbackLine[] = []
   for (const o of c.options) {
-    if (sel.has(o.id) && !o.correct) fb.push(feedbackLine('explanation', o.why ?? L(lang, `«${o.md}» no es correcta.`, `“${o.md}” is not correct.`)))
+    if (sel.has(o.id) && !o.correct) fb.push(feedbackLine('explanation', o.why ?? L(lang, `«${o.md}» no es correcta.`, `“${o.md}” is not correct.`, `«${o.md}» non è corretta.`)))
   }
   const equal = sel.size === correct.size && [...sel].every((x) => correct.has(x))
   if (equal) {
@@ -251,7 +251,7 @@ export function gradeChoice(c: AnswerOf<'choice'>, selected: readonly string[], 
     const right = [...sel].filter((x) => correct.has(x)).length, wrong = [...sel].filter((x) => !correct.has(x)).length
     const credit = Math.max(0, (right - wrong) / Math.max(1, correct.size))
     const superset = [...correct].every((x) => sel.has(x))
-    if (!superset && wrong === 0) fb.push(feedbackLine('hint', L(lang, 'Te faltó marcar alguna opción correcta.', 'You missed a correct option.')))
+    if (!superset && wrong === 0) fb.push(feedbackLine('hint', L(lang, 'Te faltó marcar alguna opción correcta.', 'You missed a correct option.', 'Ti è mancata qualche opzione corretta.')))
     return makeGrade(credit > 0 ? 'partial' : 'incorrect', credit, { feedback: fb })
   }
   return makeGrade('incorrect', 0, { feedback: fb })
@@ -265,7 +265,7 @@ export function gradeCloze(c: AnswerOf<'cloze'>, blanks: readonly string[], opti
   const lang = opts.lang
   const parts = c.blanks.map((bl, i) => {
     const got = i < blanks.length ? blanks[i] : ''
-    if (!got.trim()) return makeGrade('incorrect', 0, { feedback: [feedbackLine('hint', L(lang, 'Falta este hueco.', 'This blank is empty.'))] })
+    if (!got.trim()) return makeGrade('incorrect', 0, { feedback: [feedbackLine('hint', L(lang, 'Falta este hueco.', 'This blank is empty.', 'Manca questo spazio.'))] })
     const first = bl.accepted[0]
     if (bl.numeric && first !== undefined) {
       const spec: NumericSpec = { value: first, alternatives: bl.accepted.slice(1), absTol: 0, relTol: 0, decimals: null, form: 'any', unit: null, unitMode: 'optional', angle: 'radians' }
@@ -277,7 +277,7 @@ export function gradeCloze(c: AnswerOf<'cloze'>, blanks: readonly string[], opti
   // los avisos de «casi» (tildes, ortografía) suben al ejercicio: la interfaz solo colorea cada hueco
   const many = parts.length > 1
   const fb = parts.flatMap((p, i) => (p.diagnosis.some((d) => d === 'accents' || d === 'articles' || d === 'spelling') && p.feedback[0]
-    ? [feedbackLine('hint', many ? L(lang, `Hueco ${i + 1}: `, `Blank ${i + 1}: `) + p.feedback[0].markdown : p.feedback[0].markdown)]
+    ? [feedbackLine('hint', many ? L(lang, `Hueco ${i + 1}: `, `Blank ${i + 1}: `, `Spazio ${i + 1}: `) + p.feedback[0].markdown : p.feedback[0].markdown)]
     : [])).slice(0, 3)
   return makeGrade(statusOf(credit), credit, { parts, feedback: fb })
 }
@@ -300,15 +300,15 @@ export function gradeLocate(l: AnswerOf<'label'>, blanks: readonly string[], lan
   const parts = l.spots.map((sp, i) => {
     const name = sp.accepted[0] ?? ''
     const pt = i < blanks.length ? FigureGeometry.parsePoint(blanks[i]) : undefined
-    if (!pt) return makeGrade('incorrect', 0, { feedback: [feedbackLine('hint', L(lang, `No señalaste «${name}».`, `You didn't point at “${name}”.`))] })
+    if (!pt) return makeGrade('incorrect', 0, { feedback: [feedbackLine('hint', L(lang, `No señalaste «${name}».`, `You didn't point at “${name}”.`, `Non hai indicato «${name}».`))] })
     const h = FigureGeometry.hit(pt[0], pt[1], figure, aspect)
     if (h === undefined) {
-      return makeGrade('incorrect', 0, { feedback: [feedbackLine('explanation', L(lang, `Donde señalaste no hay ninguna de las partes marcadas; «${name}» está en otro sitio.`, `There is no marked part where you pointed; “${name}” is somewhere else.`))] })
+      return makeGrade('incorrect', 0, { feedback: [feedbackLine('explanation', L(lang, `Donde señalaste no hay ninguna de las partes marcadas; «${name}» está en otro sitio.`, `There is no marked part where you pointed; “${name}” is somewhere else.`, `Dove hai indicato non c’è nessuna delle parti contrassegnate; «${name}» è altrove.`))] })
     }
     const hitName = figure[h].name
     const same = h === i || figurePartNames(figure[h]).some((a) => sp.accepted.some((x) => x.toLowerCase() === a.toLowerCase()))
     if (same) return makeGrade('correct', 1, { echoPlain: hitName })
-    return makeGrade('incorrect', 0, { feedback: [feedbackLine('explanation', L(lang, `Señalaste «${hitName}», no «${name}».`, `You pointed at “${hitName}”, not “${name}”.`))], echoPlain: hitName })
+    return makeGrade('incorrect', 0, { feedback: [feedbackLine('explanation', L(lang, `Señalaste «${hitName}», no «${name}».`, `You pointed at “${hitName}”, not “${name}”.`, `Hai indicato «${hitName}», non «${name}».`))], echoPlain: hitName })
   })
   const credit = overall(parts)
   const fb = parts.length > 1 && credit < 0.999 ? parts.map((p) => p.feedback[0]).filter((f): f is FeedbackLine => f !== undefined).slice(0, 3) : []
@@ -322,8 +322,8 @@ export function gradeOrdering(o: AnswerOf<'ordering'>, seq: readonly string[], l
   const wrongSpots: number[] = []
   for (let i = 0; i < n; i++) { if (seq[i] === o.items[i]) inPlace += 1; else wrongSpots.push(i + 1) }
   const fb: FeedbackLine[] = []
-  if (wrongSpots.length === 1) fb.push(feedbackLine('hint', L(lang, `El elemento de la posición ${wrongSpots[0]} no va ahí.`, `The item in position ${wrongSpots[0]} doesn't go there.`)))
-  else if (wrongSpots.length > 1) fb.push(feedbackLine('hint', L(lang, `Revisa las posiciones ${wrongSpots.join(', ')}.`, `Check positions ${wrongSpots.join(', ')}.`)))
+  if (wrongSpots.length === 1) fb.push(feedbackLine('hint', L(lang, `El elemento de la posición ${wrongSpots[0]} no va ahí.`, `The item in position ${wrongSpots[0]} doesn't go there.`, `L’elemento nella posizione ${wrongSpots[0]} non va lì.`)))
+  else if (wrongSpots.length > 1) fb.push(feedbackLine('hint', L(lang, `Revisa las posiciones ${wrongSpots.join(', ')}.`, `Check positions ${wrongSpots.join(', ')}.`, `Controlla le posizioni ${wrongSpots.join(', ')}.`)))
   const credit = inPlace / Math.max(1, o.items.length)
   return makeGrade(credit > 0 ? 'partial' : 'incorrect', credit, { feedback: fb })
 }
@@ -334,7 +334,7 @@ export function gradeMatching(m: AnswerOf<'matching'>, sel: Readonly<Record<stri
   const ok = m.pairs.filter((p) => chosen(p.left) === p.right)
   if (ok.length === m.pairs.length) return makeGrade('correct', 1)
   const bad = m.pairs.filter((p) => chosen(p.left) !== p.right)
-  const fb = bad.slice(0, 3).map((p) => feedbackLine('hint', L(lang, `«${p.left}» no va con «${chosen(p.left) ?? '—'}».`, `“${p.left}” doesn't go with “${chosen(p.left) ?? '—'}”.`)))
+  const fb = bad.slice(0, 3).map((p) => feedbackLine('hint', L(lang, `«${p.left}» no va con «${chosen(p.left) ?? '—'}».`, `“${p.left}” doesn't go with “${chosen(p.left) ?? '—'}”.`, `«${p.left}» non va con «${chosen(p.left) ?? '—'}».`)))
   const credit = ok.length / Math.max(1, m.pairs.length)
   return makeGrade(credit > 0 ? 'partial' : 'incorrect', credit, { feedback: fb })
 }

@@ -3,12 +3,12 @@ import { setMathLanguage } from './math/core/i18n'
 import { setChemLanguage } from './chem/l10n'
 import { setAILocale } from '@shared/ai/i18n'
 
-export type EngineLanguage = 'es' | 'en'
+export type EngineLanguage = 'es' | 'en' | 'it'
 
-/** «es-ES», «en_US», «system»… → 'es' o 'en' (el resto de idiomas, inglés). */
+/** «es-ES», «it-IT», «en_US», «system»… → 'es', 'it' o 'en' (el resto de idiomas, inglés). */
 export function engineLanguage(code: string | null | undefined, fallback = 'en'): EngineLanguage {
   const c = (code && code !== 'system' ? code : fallback).toLowerCase()
-  return c.startsWith('es') ? 'es' : 'en'
+  return c.startsWith('es') ? 'es' : c.startsWith('it') ? 'it' : 'en'
 }
 
 export function applyEngineLanguage(code: string | null | undefined, fallback?: string): EngineLanguage {

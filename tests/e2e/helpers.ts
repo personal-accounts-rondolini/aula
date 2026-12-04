@@ -25,7 +25,16 @@ export async function launch(opts: { home?: string; env?: Record<string, string>
   const home = opts.home ?? mkdtempSync(join(tmpdir(), 'aula-e2e-'))
   const app = await electron.launch({
     args: [resolve(__dirname, '../..'), '--no-sandbox'],
-    env: { ...process.env, AULA_HOME: home, AULA_FAKE_AI: '1', AULA_SKIP_ONBOARDING: opts.onboarding ? '' : '1', ...opts.env }
+    env: {
+      ...process.env,
+      LANG: 'en_US.UTF-8',
+      LC_ALL: 'en_US.UTF-8',
+      LANGUAGE: 'en_US',
+      AULA_HOME: home,
+      AULA_FAKE_AI: '1',
+      AULA_SKIP_ONBOARDING: opts.onboarding ? '' : '1',
+      ...opts.env
+    }
   })
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })

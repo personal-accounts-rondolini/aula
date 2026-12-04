@@ -209,7 +209,7 @@ function WeekdayPicker({ days, onChange }: { days: number[]; onChange: (d: numbe
             onChange(cur.size === 7 || cur.size === 0 ? [] : [...cur].sort((a, b) => a - b))
           }}
             className={cx('w-8 h-8 rounded-full t-ui font-semibold transition-colors', on ? 'bg-accent-wash text-accent-text' : 'bg-fill2 text-text3 hover:text-text')}>
-            {i18n.language === 'es' ? weekdayName(d, 'narrow') : weekdayName(d, 'short').slice(0, 2)}
+            {i18n.language === 'es' || i18n.language === 'it' ? weekdayName(d, 'narrow') : weekdayName(d, 'short').slice(0, 2)}
           </button>
         )
       })}

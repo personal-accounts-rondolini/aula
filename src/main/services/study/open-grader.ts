@@ -56,11 +56,11 @@ export async function gradeOpenAnswer(exercise: Exercise, answer: string, opts: 
   const once = async (): Promise<OpenAnswerReview | undefined> => {
     const r = await withAIUse({ purpose: 'grading', ...(opts.courseID ? { courseID: opts.courseID } : {}) }, () =>
       runToolLoop({ model: m, system, prompt, tools: [], maxSteps: 2, timeoutSec: opts.timeoutSec ?? 150, temperature: 0.2, signal: opts.signal }))
-    if (r.stopReason === 'cancelled') throw new AulaError('cancelled', opts.lang === 'en' ? 'Cancelled' : 'Cancelado')
+    if (r.stopReason === 'cancelled') throw new AulaError('cancelled', opts.lang === 'en' ? 'Cancelled' : opts.lang === 'it' ? 'Annullato' : 'Cancelado')
     return parseOpenReview(r.text, rubric)
   }
   // una respuesta que no es JSON (o sin puntuar algún criterio) no cuenta como nota: se pide otra vez
   const review = (await once()) ?? (await once())
-  if (!review) throw new AulaError('ai_bad_response', opts.lang === 'en' ? 'Aula didn’t return a valid grade. Try again.' : 'La IA no devolvió una corrección válida. Inténtalo de nuevo.')
+  if (!review) throw new AulaError('ai_bad_response', opts.lang === 'en' ? 'Aula didn’t return a valid grade. Try again.' : opts.lang === 'it' ? 'L’IA non ha restituito una valutazione valida. Riprova.' : 'La IA no devolvió una corrección válida. Inténtalo de nuevo.')
   return { review, grade: reviewToGrade(review), provider: [m.providerName, m.model].filter((x) => x).join(' · ') }
 }

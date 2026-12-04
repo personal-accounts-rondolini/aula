@@ -69,7 +69,9 @@ app.setPath('sessionData', paths.browserData())
 // Fechas y horas nativas (<input type="date">, «mm/dd/aaaa») en el idioma elegido en Aula, no en el del sistema
 // (se aplica al arrancar: un cambio de idioma se nota en ellas tras reiniciar).
 const chosenLanguage = readJSON<{ general?: { language?: unknown } }>(paths.settings())?.general?.language
-if (chosenLanguage === 'es' || chosenLanguage === 'en') app.commandLine.appendSwitch('lang', chosenLanguage === 'es' ? 'es-ES' : 'en-US')
+if (chosenLanguage === 'es' || chosenLanguage === 'en' || chosenLanguage === 'it') {
+  app.commandLine.appendSwitch('lang', chosenLanguage === 'es' ? 'es-ES' : chosenLanguage === 'it' ? 'it-IT' : 'en-US')
+}
 
 electronLog.transports.file.resolvePathFn = () => join(paths.logs(), 'main.log')
 electronLog.transports.file.maxSize = 2 * 1024 * 1024

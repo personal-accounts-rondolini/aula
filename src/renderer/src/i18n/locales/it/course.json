@@ -1,0 +1,283 @@
+{
+  "tabs": {
+    "overview": "Riepilogo",
+    "learn": "Impara",
+    "review": "Ripassa",
+    "exam": "Simulazione",
+    "materials": "Materiali"
+  },
+  "studyNow": "Studia ora",
+  "refineMenu": "Chiedi modifiche ad Aula…",
+  "examLine_one": "esame il {{date}}, tra {{count}} giorno",
+  "examLine_other": "esame il {{date}}, tra {{count}} giorni",
+  "examLineTomorrow": "esame domani, {{date}}",
+  "examLineToday": "esame oggi alle {{time}}",
+  "readiness": "Voto stimato",
+  "now": "Ora tocca a",
+  "nowDetail": "Circa {{minutes}} min, ordinati per ciò che alza di più il tuo voto",
+  "nowEmpty": "Niente in sospeso per oggi in questo corso. Se vuoi, ripassa un argomento dalla mappa.",
+  "examCard": "L’esame",
+  "date": "Data",
+  "duration": "Durata",
+  "points": "Punti",
+  "aids": "Consentito",
+  "notes": "Cosa ha detto il docente",
+  "map": "Mappa del corso",
+  "masteryUnseen": "Mai visto",
+  "masteryOf": "Padronanza {{pct}}",
+  "minutes_one": "{{count}} min",
+  "minutes_other": "{{count}} min",
+  "glossary": "Glossario",
+  "formulas": "Formulario",
+  "searchGlossary": "Cerca nel glossario",
+  "noGlossary": "Questo corso non ha ancora un glossario.",
+  "noFormulas": "Questo corso non ha ancora un formulario.",
+  "notFound": "Corso non trovato",
+  "notFoundBody": "Potrebbe essere stato eliminato o spostato.",
+  "noExam": "Nessuna data d’esame",
+  "daysUntil_one": "giorno all’esame",
+  "daysUntil_other": "giorni all’esame",
+  "export": "Esporta corso",
+  "terms_one": "{{count}} termine",
+  "terms_other": "{{count}} termini",
+  "edit": {
+    "title": "Modifica il corso",
+    "name": "Nome",
+    "subject": "Materia",
+    "code": "Codice",
+    "color": "Colore",
+    "icon": "Icona",
+    "selfPaced": "Al tuo ritmo, senza esame",
+    "selfPacedHint": "Aula pianifica senza scadenza.",
+    "examTitle": "Esame",
+    "examDate": "Data dell’esame",
+    "defaultExam": "Esame",
+    "saved": "Corso aggiornato",
+    "failed": "Impossibile salvare",
+    "categories": {
+      "general": "Generale",
+      "math": "Matematica",
+      "science": "Scienze",
+      "health": "Salute",
+      "humanities": "Discipline umanistiche",
+      "languages": "Lingue",
+      "society": "Società",
+      "technology": "Tecnologia",
+      "arts": "Arti"
+    }
+  },
+  "exportDialog": {
+    "title": "Esporta il corso",
+    "body": "Viene salvato come file .aulapack che puoi aprire su un altro computer o condividere.",
+    "progress": "Includi i miei progressi",
+    "progressHint": "Le tue risposte esatte, flashcard, note ed evidenziazioni.",
+    "action": "Esporta…",
+    "done": "Corso esportato",
+    "failed": "Impossibile esportare"
+  },
+  "deleteDialog": {
+    "title": "Eliminare «{{title}}»?",
+    "body": "Verranno eliminati il corso, i suoi materiali e i tuoi progressi. Non si può annullare.",
+    "done": "«{{title}}» eliminato",
+    "failed": "Impossibile eliminare"
+  },
+  "history": {
+    "title": "Modifiche di Aula",
+    "body": "Ciò che Aula ha modificato in questo corso (creandolo, su tua richiesta o dalla chat). Puoi annullare qualsiasi modifica.",
+    "empty": "Aula non ha ancora modificato nulla in questo corso.",
+    "undo": "Annulla",
+    "undone": "Modifiche annullate",
+    "wasUndone": "Annullata",
+    "failed": "Impossibile annullare",
+    "more_one": "e {{count}} altra modifica",
+    "more_other": "e altre {{count}} modifiche",
+    "confirmTitle": "Annullare queste modifiche?",
+    "alsoUndo_one": "Verrà annullata anche {{count}} modifica successiva di Aula negli stessi file.",
+    "alsoUndo_other": "Verranno annullate anche {{count}} modifiche successive di Aula negli stessi file.",
+    "conflicts_one": "{{count}} parte modificata da te in seguito resta com’è.",
+    "conflicts_other": "{{count}} parti modificate da te in seguito restano come sono.",
+    "kinds": {
+      "chat": "Chat con Aula",
+      "tutor": "Tutor",
+      "pipeline": "Creazione del corso",
+      "automation": "Automazione",
+      "memory": "Memoria",
+      "undo": "Annullamento",
+      "other": "Altro"
+    }
+  },
+  "changes": {
+    "title": "Chiedi modifiche ad Aula",
+    "body": "Dille cosa vuoi cambiare o aggiungere. Il team lavora in background e verifica ogni esercizio.",
+    "undoHint": "Puoi annullarle da «Modifiche di Aula».",
+    "send": "Chiedi modifiche",
+    "where": "Dove?",
+    "wholeCourse": "Tutto il corso",
+    "placeholder": "Ad esempio: aggiungi esercizi sulle formule di duplicazione, più difficili di quelli attuali…",
+    "materials": "Materiali (opzionale)",
+    "materialsHint": "Appunti, slide o un esame di riferimento.",
+    "addFiles": "Aggiungi file",
+    "failed": "Impossibile iniziare",
+    "filesFailed": "Impossibile leggere i file",
+    "chip": {
+      "harder": "Più difficile",
+      "simpler": "Più semplice",
+      "example": "Esempio svolto",
+      "cards": "Più flashcard",
+      "mistake": "Correggi un errore",
+      "lesson": "Nuova lezione"
+    },
+    "suggest": {
+      "harder": "Aggiungi esercizi più difficili, da esame.",
+      "simpler": "Spiega con parole più semplici e un po’ più lentamente.",
+      "example": "Aggiungi un esempio svolto passo dopo passo.",
+      "cards": "Aggiungi più flashcard di ripasso con l’essenziale.",
+      "mistake": "Ho trovato un errore: ",
+      "lesson": "Aggiungi una lezione su "
+    }
+  },
+  "freshReadiness": "Il tuo voto stimato compare appena ti eserciti sul primo argomento; si affina a ogni esercizio.",
+  "selfPaced": "Al tuo ritmo: Aula pianifica senza scadenza.",
+  "addExamDate": "Aggiungi data dell’esame",
+  "failure": {
+    "status": {
+      "failed": "La creazione di questo corso non è riuscita",
+      "stopped": "La creazione si è fermata prima di scrivere alcun argomento",
+      "limit": "La creazione si è fermata per un limite di utilizzo",
+      "building": "Aula sta creando questo corso"
+    },
+    "title": {
+      "failed": "Impossibile creare il corso",
+      "stopped": "Il corso è rimasto senza argomenti",
+      "limit": "Fermato per un limite di utilizzo",
+      "building": "Non ci sono ancora argomenti",
+      "quota": "L’IA ha esaurito il credito"
+    },
+    "reason": {
+      "auth": "L’IA usata da Aula non ha effettuato l’accesso, quindi non ha potuto iniziare a scrivere. Accedi (in Impostazioni → La tua IA vedrai come) e riprova.",
+      "network": "Aula non è riuscita a collegarsi all’IA: mancava la connessione a internet o il servizio non ha risposto. Controlla la connessione e riprova.",
+      "notInstalled": "Lo strumento IA usato da Aula non è installato su questo computer. Installalo o scegline un altro in Impostazioni → La tua IA.",
+      "timeout": "L’IA ha impiegato troppo tempo a rispondere e si è fermata. Di solito riprovando funziona.",
+      "limit": "È stato raggiunto un limite di utilizzo dell’IA prima di finire. Non va perso nulla: riprova quando si rinnova.",
+      "noMaterial": "Non c’era materiale da cui ricavare i contenuti: aggiungi materiali, scrivi il programma o consenti la ricerca su internet.",
+      "other": "Qualcosa è andato storto mentre Aula preparava il corso e non ha scritto nessun argomento. Puoi riprovare con la stessa richiesta.",
+      "stopped": "La creazione è rimasta in pausa (l’hai fermata tu o è stata chiusa Aula). Non va perso nulla: Aula può riprendere da dove si era fermata.",
+      "quota": "L’IA ha esaurito il credito o la quota prima di scrivere alcun argomento. Non va perso nulla: ricarica il credito o cambia fornitore e riprova."
+    },
+    "buildingBody": "Gli argomenti appariranno qui appena saranno scritti. Puoi seguire il lavoro del team nel monitor.",
+    "building": {
+      "title": "Aula sta ancora creando questo corso",
+      "body": "Puoi già studiare gli argomenti pronti. Quelli mancanti, il glossario, le formule e la simulazione appariranno da soli.",
+      "progress": "Creato al {{pct}}"
+    },
+    "detail": "Dettaglio dell’errore",
+    "retry": "Riprova",
+    "retryFailed": "Impossibile ripartire",
+    "openLog": "Vedi il registro della creazione",
+    "watch": "Vedi progressi",
+    "delete": "Elimina il corso",
+    "marker": {
+      "failed": "Impossibile creare",
+      "stopped": "Creazione fermata",
+      "limit": "In pausa per un limite",
+      "building": "Creazione in corso…",
+      "buildingReady": "Creazione · puoi già iniziare",
+      "partial": "Creazione in pausa"
+    },
+    "request": {
+      "title": "Verrà riprovato con",
+      "body": "La stessa richiesta: non serve riaggiungere nulla.",
+      "materials": "Materiali",
+      "noMaterials": "Nessuno: l’argomento e, se consentito, internet",
+      "ai": "Intelligenza artificiale",
+      "stopped": "Dove si è fermato",
+      "stoppedAt": "{{stage}} · {{time}}"
+    },
+    "partial": {
+      "title": {
+        "paused": "Creazione in pausa al {{pct}}",
+        "failed": "La creazione si è fermata per un errore al {{pct}}",
+        "limit": "Creazione in pausa per un limite di utilizzo ({{pct}})",
+        "quota": "Creazione in pausa: l’IA ha esaurito il credito ({{pct}})"
+      },
+      "body": "Questo corso non è completo: potrebbero mancare argomenti, il glossario, le formule o la simulazione.",
+      "resume": "Riprendi",
+      "keep": "Tieni ciò che c’è",
+      "kept": "Fatto: il corso resta com’è",
+      "quotaBody": "Ricarica il credito o cambia fornitore e premi Riprendi. Nel frattempo puoi studiare ciò che è già pronto."
+    },
+    "studyReady": "Inizia con ciò che è pronto ({{n}})",
+    "readyCount_one": "{{ready}} di {{count}} argomento pronto",
+    "readyCount_other": "{{ready}} di {{count}} argomenti pronti",
+    "limit": {
+      "renewsAt": "Il limite si rinnova verso le {{time}}.",
+      "renewsOn": "Il limite si rinnova {{day}} verso le {{time}}.",
+      "renewed": "Il limite dovrebbe essersi già rinnovato: puoi riprendere.",
+      "switchProvider": "Cambia fornitore",
+      "aiSettings": "Impostazioni IA"
+    }
+  },
+  "research": {
+    "title": "Cos’è successo con le fonti internet"
+  },
+  "examTodayAt": "alle {{time}}",
+  "examWasToday": "Era oggi",
+  "examWasAgo_one": "Era {{count}} giorno fa",
+  "examWasAgo_other": "Era {{count}} giorni fa",
+  "examPastBody": "Com’è andata? Un breve ripasso ogni tanto ti impedisce di dimenticare ciò che hai imparato; Aula continua a pianificare senza scadenza.",
+  "keepReviewing": "Continua a ripassare",
+  "addNextExam": "Aggiungi il prossimo esame",
+  "learn": {
+    "writing": "Scrittura in corso…",
+    "queued": "In coda",
+    "unwritten": "Non scritto",
+    "appendix": "Formule e glossario",
+    "continueHere": "Continua qui"
+  },
+  "overview": {
+    "gradeLine": "Tra {{low}} e {{high}} · hai visto {{seen}} del programma",
+    "gradeLineAll": "Tra {{low}} e {{high}} · hai visto tutto il programma",
+    "rangeTip": "Intervallo probabile: da {{low}} a {{high}}"
+  },
+  "review": {
+    "today": "Per oggi: {{list}} · circa {{minutes}} min",
+    "cards_one": "{{count}} flashcard",
+    "cards_other": "{{count}} flashcard",
+    "mistakes_one": "{{count}} errore",
+    "mistakes_other": "{{count}} errori",
+    "cardsOf_one": "{{fit}} della tua {{count}} flashcard",
+    "cardsOf_other": "{{fit}} delle tue {{count}} flashcard",
+    "mistakesOf_one": "{{fit}} del tuo {{count}} errore",
+    "mistakesOf_other": "{{fit}} dei tuoi {{count}} errori",
+    "practice_one": "{{count}} esercizio di pratica",
+    "practice_other": "{{count}} esercizi di pratica",
+    "start": "Inizia il ripasso",
+    "nothing": "Oggi non c’è nulla da ripassare.",
+    "nothingNew_one": "Oggi non c’è nulla da ripassare. Hai {{count}} nuova flashcard per quando vuoi.",
+    "nothingNew_other": "Oggi non c’è nulla da ripassare. Hai {{count}} nuove flashcard per quando vuoi.",
+    "cardsTitle": "Flashcard",
+    "mistakesTitle": "Quaderno degli errori",
+    "practiceTitle": "Pratica per argomento",
+    "decksDetail": "La barra indica quanto ricordi bene ogni mazzo",
+    "reviewCards": "Ripassa flashcard",
+    "mixed": "Pratica mista",
+    "right": "{{n}} su {{m}} giuste",
+    "showAll_one": "Vedi {{count}}",
+    "showAll_other": "Vedi tutti i {{count}}",
+    "showFewer": "Vedi meno"
+  },
+  "exam": {
+    "take": "Fai una simulazione",
+    "continue": "Continua la simulazione",
+    "line_one": "{{count}} domanda · {{minutes}} min · {{points}} punti",
+    "line_other": "{{count}} domande · {{minutes}} min · {{points}} punti",
+    "lineReal_one": "{{count}} domanda · {{minutes}} min · {{points}} punti, con le sezioni dell’esame reale",
+    "lineReal_other": "{{count}} domande · {{minutes}} min · {{points}} punti, con le sezioni dell’esame reale",
+    "past": "Le tue simulazioni",
+    "none": "Non hai ancora fatto nessuna simulazione."
+  },
+  "materials": {
+    "add": "Aggiungi materiali",
+    "dropHere": "Rilascia i file per aggiungerli a questo corso"
+  }
+}

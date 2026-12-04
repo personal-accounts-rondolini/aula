@@ -3,12 +3,12 @@
 import type { CalloutKind } from '@shared/schema'
 import type { DocumentKind, PrintWords } from '@shared/documents'
 
-export type DocLang = 'es' | 'en'
+export type DocLang = 'es' | 'en' | 'it'
 
-/** 'es' para cualquier español; cualquier otro idioma, inglés (como la interfaz). Sin código: español, el idioma base. */
+/** 'es' para cualquier español; 'it' para italiano; cualquier otro idioma, inglés. Sin código: español, el idioma base. */
 export function docLang(code: string | undefined): DocLang {
   const c = (code ?? '').trim().toLowerCase()
-  return !c || c.startsWith('es') ? 'es' : 'en'
+  return !c || c.startsWith('es') ? 'es' : c.startsWith('it') ? 'it' : 'en'
 }
 
 const ES = {
@@ -139,8 +139,71 @@ const EN: Words = {
   and: 'and'
 }
 
+const IT: Words = {
+  kind: { guide: 'Guida allo studio', summary: 'Riassunto', cheatsheet: 'Bigliettino di ripasso', flashcards: 'Flashcard da stampare', exam: 'Esame di pratica', slides: 'Slide' },
+  notice: 'Preparato da Aula dai tuoi materiali per aiutarti a studiare. Non è un elaborato da consegnare.',
+  formulaSheet: 'Formulario',
+  glossary: 'Glossario',
+  mistakes: 'Errori comuni',
+  myNotes: 'Le mie note',
+  lesson: (n) => `Lezione ${n}`,
+  lessonUnit: (n, u) => `Lezione ${n} · ${u}`,
+  mustKnow: 'Cosa devi sapere',
+  keyTerms: 'Termini chiave',
+  watchOut: 'Attenzione a',
+  formulas: 'Formule',
+  definitions: 'Definizioni e teoremi',
+  terms: 'Termini',
+  cards: 'Flashcard',
+  questions: 'Domande',
+  answerKey: 'Foglio delle risposte',
+  answerKeyNote: 'Correggi alla fine: copri questo foglio mentre rispondi.',
+  workedExample: 'Esempio svolto',
+  review: 'Da ripassare',
+  rubric: 'Criteri di valutazione:',
+  points: (v, one) => (one ? `${v} punto` : `${v} punti`),
+  minutes: (m) => `${m} min`,
+  examOn: (d) => `Esame: ${d}`,
+  contents: 'Indice',
+  nameDate: '**Nome:** ______________________  **Data:** ____________',
+  nameDateDocx: 'Nome: ______________________________   Data: ______________',
+  answer: 'Risposta:',
+  true: 'Vero',
+  false: 'Falso',
+  speakerNotes: 'Note:',
+  image: 'Immagine',
+  plot: 'Grafico',
+  interactivePlot: 'Grafico interattivo',
+  diagram: 'Diagramma',
+  drawing: 'Disegno',
+  numberLine: 'Retta numerica',
+  model3d: 'Modello 3D',
+  structure: 'Formula di struttura',
+  map: 'Mappa',
+  simulation: 'Simulazione',
+  labeled: 'Figura con parti',
+  interactive: 'Figura interattiva',
+  figure: 'Figura',
+  question: 'Domanda',
+  response: 'Risposta',
+  emptyScope: 'Nessuna lezione del corso corrisponde a quanto richiesto.',
+  empty: {
+    guide: 'Questo corso non ha ancora lezioni per la guida.', summary: 'Non c’è ancora nulla da riassumere in queste lezioni.',
+    cheatsheet: 'Questo corso non ha ancora formule né definizioni per il bigliettino di ripasso.', flashcards: 'Queste lezioni non hanno ancora flashcard di ripasso.',
+    exam: 'Queste lezioni non hanno ancora esercizi per l’esame.', slides: 'Queste lezioni non hanno ancora contenuti per le slide.'
+  },
+  order: 'Scrivi l’ordine (1, 2, 3…):',
+  cut: 'Ritaglia lungo la linea',
+  page: 'Pagina',
+  callouts: {
+    definition: 'Definizione', theorem: 'Teorema', remember: 'Ricorda', warning: 'Attenzione', tip: 'Consiglio', example: 'Esempio', examTip: 'Per l’esame',
+    mistake: 'Errore comune', question: 'Domanda', source: 'Fonte', note: 'Nota'
+  },
+  and: 'e'
+}
+
 export function words(lang: DocLang): Words {
-  return lang === 'en' ? EN : ES
+  return lang === 'en' ? EN : lang === 'it' ? IT : ES
 }
 
 /** «3 puntos», «1 punto», «2.5 puntos» (acotado: un 1e300 de una rúbrica dañada no rompe nada). */
@@ -160,15 +223,15 @@ export function listText(items: string[], lang: DocLang): string {
 export function longDate(iso: string, lang: DocLang): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+  return d.toLocaleDateString(lang === 'en' ? 'en-US' : lang === 'it' ? 'it-IT' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /** Los textos fijos de la vista de impresión. */
 export function printWords(lang: DocLang): PrintWords {
   const w = words(lang)
   return {
-    contents: w.contents, page: w.page, name: lang === 'en' ? 'Name' : 'Nombre', date: lang === 'en' ? 'Date' : 'Fecha', minutes: 'min',
-    points: w.points('', false).trim(), point: w.points('', true).trim(), exam: lang === 'en' ? 'Exam' : 'Examen', answer: w.answer,
+    contents: w.contents, page: w.page, name: lang === 'en' ? 'Name' : lang === 'it' ? 'Nome' : 'Nombre', date: lang === 'en' ? 'Date' : lang === 'it' ? 'Data' : 'Fecha', minutes: 'min',
+    points: w.points('', false).trim(), point: w.points('', true).trim(), exam: lang === 'en' ? 'Exam' : lang === 'it' ? 'Esame' : 'Examen', answer: w.answer,
     question: w.question, true: w.true, false: w.false, order: w.order, notes: w.speakerNotes, figure: w.figure, example: w.workedExample,
     cut: w.cut, callouts: { ...w.callouts }
   }

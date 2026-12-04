@@ -7,7 +7,8 @@ import {
 } from '@shared/automations'
 
 export function locale(): string {
-  return aiLocale() === 'en' ? 'en-US' : 'es-ES'
+  const l = aiLocale()
+  return l === 'en' ? 'en-US' : l === 'it' ? 'it-IT' : 'es-ES'
 }
 
 const fmtCache = new Map<string, Intl.DateTimeFormat>()
@@ -70,15 +71,15 @@ export function weekdayName(d: number, short = false): string {
 export function weekdaysPhrase(days: readonly number[]): string {
   const set = new Set(days.length ? days : WEEKDAYS.all)
   const same = (xs: number[]) => xs.length === set.size && xs.every((d) => set.has(d))
-  if (same(WEEKDAYS.all)) return tr('todos los días', 'every day')
-  if (same(WEEKDAYS.schoolDays)) return tr('de lunes a viernes', 'Monday to Friday')
-  if (same(WEEKDAYS.weekend)) return tr('los fines de semana', 'on weekends')
+  if (same(WEEKDAYS.all)) return tr('todos los días', 'every day', 'tutti i giorni')
+  if (same(WEEKDAYS.schoolDays)) return tr('de lunes a viernes', 'Monday to Friday', 'dal lunedì al venerdì')
+  if (same(WEEKDAYS.weekend)) return tr('los fines de semana', 'on weekends', 'nei fine settimana')
   return list(WEEKDAYS.mondayFirst.filter((d) => set.has(d)).map((d) => weekdayName(d)))
 }
 
 /** «24 h», «30 min», «2 días». */
 export function hoursText(h: number): string {
-  if (h >= 48 && h % 24 === 0) return tr(`${h / 24} días`, `${h / 24} days`)
+  if (h >= 48 && h % 24 === 0) return tr(`${h / 24} días`, `${h / 24} days`, `${h / 24} giorni`)
   if (h < 1) return `${Math.round(h * 60)} min`
   return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(h)} h`
 }
@@ -88,25 +89,25 @@ export function scheduleSummary(s: AutomationSchedule, tz: string): string {
   switch (s.kind) {
     case 'daily': {
       const hours = list([...new Set(s.times)].sort().map(timeDisplay))
-      return tr(`${capitalizeFirst(weekdaysPhrase(s.weekdays))} a las ${hours}`, `${capitalizeFirst(weekdaysPhrase(s.weekdays))} at ${hours}`)
+      return tr(`${capitalizeFirst(weekdaysPhrase(s.weekdays))} a las ${hours}`, `${capitalizeFirst(weekdaysPhrase(s.weekdays))} at ${hours}`, `${capitalizeFirst(weekdaysPhrase(s.weekdays))} alle ${hours}`)
     }
     case 'interval': {
       const every = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(effectiveInterval(s))
-      const base = tr(`Cada ${every} h, de ${timeDisplay(s.windowStart)} a ${timeDisplay(s.windowEnd)}`, `Every ${every} h, from ${timeDisplay(s.windowStart)} to ${timeDisplay(s.windowEnd)}`)
+      const base = tr(`Cada ${every} h, de ${timeDisplay(s.windowStart)} a ${timeDisplay(s.windowEnd)}`, `Every ${every} h, from ${timeDisplay(s.windowStart)} to ${timeDisplay(s.windowEnd)}`, `Ogni ${every} h, dalle ${timeDisplay(s.windowStart)} alle ${timeDisplay(s.windowEnd)}`)
       return s.weekdays.length === 0 || s.weekdays.length === 7 ? base : base + ' · ' + weekdaysPhrase(s.weekdays)
     }
     case 'once': {
       const at = s.date ? Date.parse(s.date) : NaN
-      if (Number.isNaN(at)) return tr('Una vez', 'Once')
-      return tr(`Una vez: ${longDay(at, tz)}, ${clock(at, tz)}`, `Once: ${longDay(at, tz)}, ${clock(at, tz)}`)
+      if (Number.isNaN(at)) return tr('Una vez', 'Once', 'Una volta')
+      return tr(`Una vez: ${longDay(at, tz)}, ${clock(at, tz)}`, `Once: ${longDay(at, tz)}, ${clock(at, tz)}`, `Una volta: ${longDay(at, tz)}, ${clock(at, tz)}`)
     }
     case 'beforeEvents': {
       const hs = list(s.hoursBefore.filter((h) => h > 0).sort((a, b) => b - a).map(hoursText))
       const kinds = effectiveEventKinds(s)
       const onlyAssign = kinds.size === 1 && kinds.has('assignment')
       const onlyExams = [...kinds].every((k) => k === 'exam' || k === 'quiz')
-      const what = onlyAssign ? tr('entregas', 'deadlines') : onlyExams ? tr('exámenes', 'exams') : tr('entregas y exámenes', 'deadlines and exams')
-      return tr(`${hs} antes de ${what}`, `${hs} before ${what}`)
+      const what = onlyAssign ? tr('entregas', 'deadlines', 'consegne') : onlyExams ? tr('exámenes', 'exams', 'esami') : tr('entregas y exámenes', 'deadlines and exams', 'consegne ed esami')
+      return tr(`${hs} antes de ${what}`, `${hs} before ${what}`, `${hs} prima di ${what}`)
     }
   }
 }
@@ -116,18 +117,18 @@ export function scheduleSummary(s: AutomationSchedule, tz: string): string {
 /** «hoy a las 23:59», «mañana a las 10:00», «el jueves a las 10:00», «el jueves 22 de octubre». */
 export function when(at: number, allDay: boolean, now: number, tz: string): string {
   const time = clock(at, tz)
-  if (isSameDay(at, now, tz)) return allDay ? tr('hoy', 'today') : tr(`hoy a las ${time}`, `today at ${time}`)
-  if (isSameDay(at, addDays(now, 1, tz), tz)) return allDay ? tr('mañana', 'tomorrow') : tr(`mañana a las ${time}`, `tomorrow at ${time}`)
+  if (isSameDay(at, now, tz)) return allDay ? tr('hoy', 'today', 'oggi') : tr(`hoy a las ${time}`, `today at ${time}`, `oggi alle ${time}`)
+  if (isSameDay(at, addDays(now, 1, tz), tz)) return allDay ? tr('mañana', 'tomorrow', 'domani') : tr(`mañana a las ${time}`, `tomorrow at ${time}`, `domani alle ${time}`)
   const days = daysLeft(at, now, tz)
   const day = days < 7 ? weekday(at, tz) : longDay(at, tz)
-  return allDay ? tr(`el ${day}`, `on ${day}`) : tr(`el ${day} a las ${time}`, `on ${day} at ${time}`)
+  return allDay ? tr(`el ${day}`, `on ${day}`, `${day}`) : tr(`el ${day} a las ${time}`, `on ${day} at ${time}`, `${day} alle ${time}`)
 }
 
 /** «en 2 h», «en 45 min». */
 export function inTime(seconds: number): string {
   const m = Math.round(seconds / 60)
-  if (m < 90) return tr(`en ${Math.max(1, m)} min`, `in ${Math.max(1, m)} min`)
-  return tr(`en ${Math.round(seconds / 3600)} h`, `in ${Math.round(seconds / 3600)} h`)
+  if (m < 90) return tr(`en ${Math.max(1, m)} min`, `in ${Math.max(1, m)} min`, `tra ${Math.max(1, m)} min`)
+  return tr(`en ${Math.round(seconds / 3600)} h`, `in ${Math.round(seconds / 3600)} h`, `tra ${Math.round(seconds / 3600)} h`)
 }
 
 /** Días de calendario entre hoy y `at` (0 = hoy, 1 = mañana). */
@@ -139,70 +140,70 @@ export function daysLeft(at: number, now: number, tz: string): number {
 
 export function findingKindTitle(kind: string): string {
   switch (kind) {
-    case 'assignment': return tr('Asignación', 'Assignment')
-    case 'announcement': return tr('Anuncio', 'Announcement')
-    case 'material': return tr('Material', 'Material')
-    case 'grade': return tr('Nota', 'Grade')
-    case 'exam': return tr('Examen', 'Exam')
-    case 'class': return tr('Clase', 'Class')
-    case 'message': return tr('Mensaje', 'Message')
-    default: return tr('Novedad', 'Update')
+    case 'assignment': return tr('Asignación', 'Assignment', 'Compito')
+    case 'announcement': return tr('Anuncio', 'Announcement', 'Annuncio')
+    case 'material': return tr('Material', 'Material', 'Materiale')
+    case 'grade': return tr('Nota', 'Grade', 'Voto')
+    case 'exam': return tr('Examen', 'Exam', 'Esame')
+    case 'class': return tr('Clase', 'Class', 'Lezione')
+    case 'message': return tr('Mensaje', 'Message', 'Messaggio')
+    default: return tr('Novedad', 'Update', 'Novità')
   }
 }
 
 export function inboxKindTitle(k: InboxKind): string {
   switch (k) {
-    case 'platform': return tr('Plataforma', 'Platform')
-    case 'reminder': return tr('Recordatorio', 'Reminder')
-    case 'summary': return tr('Resumen', 'Summary')
-    case 'offer': return tr('Examen sin preparar', 'Exam to prepare')
-    case 'followup': return tr('Seguimiento', 'Follow-up')
-    case 'automation': return tr('Automatización', 'Automation')
+    case 'platform': return tr('Plataforma', 'Platform', 'Piattaforma')
+    case 'reminder': return tr('Recordatorio', 'Reminder', 'Promemoria')
+    case 'summary': return tr('Resumen', 'Summary', 'Riassunto')
+    case 'offer': return tr('Examen sin preparar', 'Exam to prepare', 'Esame da preparare')
+    case 'followup': return tr('Seguimiento', 'Follow-up', 'Controllo successivo')
+    case 'automation': return tr('Automatización', 'Automation', 'Automazione')
     case 'system': return 'Aula'
-    case 'problem': return tr('Necesita tu ayuda', 'Needs you')
-    case 'digest': return tr('Resumen de avisos', 'Notification summary')
+    case 'problem': return tr('Necesita tu ayuda', 'Needs you', 'Serve il tuo aiuto')
+    case 'digest': return tr('Resumen de avisos', 'Notification summary', 'Riepilogo avvisi')
   }
 }
 
 export function routineTitle(r: ProactiveRoutine): string {
   switch (r) {
-    case 'morningBrief': return tr('Resumen de la mañana', 'Morning summary')
-    case 'platformCheck': return tr('Revisión de la plataforma', 'Platform check')
-    case 'deadlineReminders': return tr('Recordatorios de entregas y exámenes', 'Deadline and exam reminders')
-    case 'examOffers': return tr('Exámenes sin preparar', 'Exams to prepare')
-    case 'prepareAhead': return tr('Adelantar trabajo', 'Get ahead')
-    case 'weeklySummary': return tr('Resumen semanal', 'Weekly summary')
+    case 'morningBrief': return tr('Resumen de la mañana', 'Morning summary', 'Riepilogo del mattino')
+    case 'platformCheck': return tr('Revisión de la plataforma', 'Platform check', 'Controllo della piattaforma')
+    case 'deadlineReminders': return tr('Recordatorios de entregas y exámenes', 'Deadline and exam reminders', 'Promemoria di consegne ed esami')
+    case 'examOffers': return tr('Exámenes sin preparar', 'Exams to prepare', 'Esami da preparare')
+    case 'prepareAhead': return tr('Adelantar trabajo', 'Get ahead', 'Portarsi avanti')
+    case 'weeklySummary': return tr('Resumen semanal', 'Weekly summary', 'Riepilogo settimanale')
   }
 }
 
 /** Etiqueta del origen en el chat («Rutina de la mañana»). */
 export function routineOriginTitle(r: ProactiveRoutine): string {
   switch (r) {
-    case 'morningBrief': return tr('Rutina de la mañana', 'Morning routine')
-    case 'platformCheck': return tr('Revisión de tu plataforma', 'Check of your platform')
-    case 'deadlineReminders': return tr('Recordatorio', 'Reminder')
-    case 'examOffers': return tr('Se acerca un examen', 'An exam is coming up')
-    case 'prepareAhead': return tr('Aula te adelantó trabajo', 'Aula got ahead for you')
-    case 'weeklySummary': return tr('Resumen semanal', 'Weekly summary')
+    case 'morningBrief': return tr('Rutina de la mañana', 'Morning routine', 'Routine del mattino')
+    case 'platformCheck': return tr('Revisión de tu plataforma', 'Check of your platform', 'Controllo della tua piattaforma')
+    case 'deadlineReminders': return tr('Recordatorio', 'Reminder', 'Promemoria')
+    case 'examOffers': return tr('Se acerca un examen', 'An exam is coming up', 'Si avvicina un esame')
+    case 'prepareAhead': return tr('Aula te adelantó trabajo', 'Aula got ahead for you', 'Aula si è portata avanti')
+    case 'weeklySummary': return tr('Resumen semanal', 'Weekly summary', 'Riepilogo settimanale')
   }
 }
 
 export function routineDetail(r: ProactiveRoutine): string {
   switch (r) {
-    case 'morningBrief': return tr('Tus clases de hoy, lo que vence pronto y qué estudiar hoy según el plan de cada curso.', "Today's classes, what's due soon and what to study today from each course's plan.")
-    case 'platformCheck': return tr('Mira qué hay nuevo en tu plataforma (materiales, anuncios, la clase de hoy) y te prepara un repasito.', "Looks at what's new on your platform (materials, announcements, today's class) and prepares a quick review.")
-    case 'deadlineReminders': return tr('Te avisa antes de cada entrega y examen, y te propone prepararlo juntos.', 'Reminds you before each deadline and exam, and offers to prepare it together.')
-    case 'prepareAhead': return tr('Si tienes una prueba o una entrega cerca, Aula se adelanta sola: te deja hecho un repaso corto en el curso o una guía para organizar la entrega, y te avisa.', 'If a quiz or a deadline is near, Aula gets ahead on its own: it leaves a short review in the course or a guide to plan the assignment, and tells you.')
-    case 'examOffers': return tr('Si se acerca un examen y no tienes curso para él, te ofrece prepararlo con un clic.', "If an exam is coming up and you don't have a course for it, offers to prepare it in one click.")
-    case 'weeklySummary': return tr('El domingo: cómo te fue la semana y qué viene.', 'On Sunday: how your week went and what is coming.')
+    case 'morningBrief': return tr('Tus clases de hoy, lo que vence pronto y qué estudiar hoy según el plan de cada curso.', "Today's classes, what's due soon and what to study today from each course's plan.", 'Le tue lezioni di oggi, cosa scade presto e cosa studiare oggi secondo il piano di ciascun corso.')
+    case 'platformCheck': return tr('Mira qué hay nuevo en tu plataforma (materiales, anuncios, la clase de hoy) y te prepara un repasito.', "Looks at what's new on your platform (materials, announcements, today's class) and prepares a quick review.", 'Controlla cosa c’è di nuovo sulla tua piattaforma (materiali, annunci, la lezione di oggi) e ti prepara un breve ripasso.')
+    case 'deadlineReminders': return tr('Te avisa antes de cada entrega y examen, y te propone prepararlo juntos.', 'Reminds you before each deadline and exam, and offers to prepare it together.', 'Ti avvisa prima di ogni consegna ed esame, e ti propone di prepararlo insieme.')
+    case 'prepareAhead': return tr('Si tienes una prueba o una entrega cerca, Aula se adelanta sola: te deja hecho un repaso corto en el curso o una guía para organizar la entrega, y te avisa.', 'If a quiz or a deadline is near, Aula gets ahead on its own: it leaves a short review in the course or a guide to plan the assignment, and tells you.', 'Se c’è una verifica o una consegna vicina, Aula si porta avanti da sola: ti prepara un breve ripasso nel corso o una guida per organizzare la consegna, e ti avvisa.')
+    case 'examOffers': return tr('Si se acerca un examen y no tienes curso para él, te ofrece prepararlo con un clic.', "If an exam is coming up and you don't have a course for it, offers to prepare it in one click.", 'Se si avvicina un esame e non hai un corso per prepararlo, ti propone di prepararlo con un clic.')
+    case 'weeklySummary': return tr('El domingo: cómo te fue la semana y qué viene.', 'On Sunday: how your week went and what is coming.', 'La domenica: com’è andata la settimana e cosa ti aspetta.')
   }
 }
 
 /** «Rutina de la mañana», «Automatización: Revisar Canvas», «Seguimiento de Aula: …». */
 export function originTitle(a: Automation): string {
   if (a.routine) return routineOriginTitle(a.routine)
-  if (a.origin === 'aula') return tr(`Seguimiento de Aula: ${a.title}`, `Aula follow-up: ${a.title}`)
-  return tr(`Automatización: ${a.title}`, `Automation: ${a.title}`)
+  if (a.origin === 'aula') return tr(`Seguimiento de Aula: ${a.title}`, `Aula follow-up: ${a.title}`, `Controllo successivo di Aula: ${a.title}`)
+  return tr(`Automatización: ${a.title}`, `Automation: ${a.title}`, `Automazione: ${a.title}`)
 }
 
 /** Icono de Aula (nombres de `design/icons`) de una automatización. */
@@ -227,17 +228,17 @@ export function headline(news: readonly AutomationFinding[], changed: readonly A
   const q = (t: string) => `«${t}»`
   if (news.length) {
     const titles = news.slice(0, 2).map((f) => q(f.title))
-    const more = news.length > 2 ? [tr(`${news.length - 2} más`, `${news.length - 2} more`)] : []
+    const more = news.length > 2 ? [tr(`${news.length - 2} más`, `${news.length - 2} more`, `altri ${news.length - 2}`)] : []
     const l = list([...titles, ...more])
     const kinds = new Set(news.map((f) => f.kind))
     const n = news.length
     const only = (k: string) => kinds.size === 1 && kinds.has(k)
-    if (only('assignment')) return n === 1 ? tr(`1 asignación nueva: ${l}`, `1 new assignment: ${l}`) : tr(`${n} asignaciones nuevas: ${l}`, `${n} new assignments: ${l}`)
-    if (only('announcement')) return n === 1 ? tr(`1 anuncio nuevo: ${l}`, `1 new announcement: ${l}`) : tr(`${n} anuncios nuevos: ${l}`, `${n} new announcements: ${l}`)
-    if (only('material')) return n === 1 ? tr(`1 material nuevo: ${l}`, `1 new material: ${l}`) : tr(`${n} materiales nuevos: ${l}`, `${n} new materials: ${l}`)
-    return n === 1 ? tr(`1 novedad: ${l}`, `1 update: ${l}`) : tr(`${n} novedades: ${l}`, `${n} updates: ${l}`)
+    if (only('assignment')) return n === 1 ? tr(`1 asignación nueva: ${l}`, `1 new assignment: ${l}`, `1 nuovo compito: ${l}`) : tr(`${n} asignaciones nuevas: ${l}`, `${n} new assignments: ${l}`, `${n} nuovi compiti: ${l}`)
+    if (only('announcement')) return n === 1 ? tr(`1 anuncio nuevo: ${l}`, `1 new announcement: ${l}`, `1 nuovo annuncio: ${l}`) : tr(`${n} anuncios nuevos: ${l}`, `${n} new announcements: ${l}`, `${n} nuovi annunci: ${l}`)
+    if (only('material')) return n === 1 ? tr(`1 material nuevo: ${l}`, `1 new material: ${l}`, `1 nuovo materiale: ${l}`) : tr(`${n} materiales nuevos: ${l}`, `${n} new materials: ${l}`, `${n} nuovi materiali: ${l}`)
+    return n === 1 ? tr(`1 novedad: ${l}`, `1 update: ${l}`, `1 novità: ${l}`) : tr(`${n} novedades: ${l}`, `${n} updates: ${l}`, `${n} novità: ${l}`)
   }
-  return tr(`Cambió la fecha de ${list(changed.slice(0, 2).map((f) => q(f.title)))}`, `The date of ${list(changed.slice(0, 2).map((f) => q(f.title)))} changed`)
+  return tr(`Cambió la fecha de ${list(changed.slice(0, 2).map((f) => q(f.title)))}`, `The date of ${list(changed.slice(0, 2).map((f) => q(f.title)))} changed`, `È cambiata la data di ${list(changed.slice(0, 2).map((f) => q(f.title)))}`)
 }
 
 /** La primera línea con contenido, sin marcas. */

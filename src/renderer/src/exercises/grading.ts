@@ -6,7 +6,10 @@ import { makeResult, type AnswerInput, type GradeResult } from './types'
 
 /** Idioma de los mensajes del corrector: el de la interfaz (es o en). */
 export function gradeLang(lang: string | undefined): GradeLang {
-  return (lang ?? '').toLowerCase().startsWith('es') ? 'es' : 'en'
+  const lc = (lang ?? '').toLowerCase()
+  if (lc.startsWith('es')) return 'es'
+  if (lc.startsWith('it')) return 'it'
+  return 'en'
 }
 
 /** Corrige lo escrito. Nunca lanza: si algo falla, «no se pudo leer». `exactText`: la corrección del curso (idiomas: exacta). */

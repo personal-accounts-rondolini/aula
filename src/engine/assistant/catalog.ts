@@ -38,7 +38,7 @@ function skillOf(c: CatalogCourse, id: string): Skill | undefined {
 
 /** Fecha corta para un subtítulo («lunes 19 oct, 9:00»). */
 export function shortWhen(d: Date, allDay: boolean): string {
-  const locale = aiLocale() === 'en' ? 'en' : 'es'
+  const locale = aiLocale() === 'en' ? 'en' : aiLocale() === 'it' ? 'it' : 'es'
   try {
     return new Intl.DateTimeFormat(locale, allDay ? { weekday: 'long', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(d)
   } catch {
@@ -54,13 +54,13 @@ export function buildCatalog(courses: readonly CatalogCourse[], events: readonly
     const courseLine = [pack.title, pack.subject, pack.courseCode ?? '', pack.exam?.title ?? ''].filter((x) => x).join(' ')
     const sub: string[] = []
     if (pack.subject) sub.push(pack.subject)
-    sub.push(tr(`${pack.skills.length} lecciones`, `${pack.skills.length} lessons`))
+    sub.push(tr(`${pack.skills.length} lecciones`, `${pack.skills.length} lessons`, `${pack.skills.length} lezioni`))
     const courseRef: AssistantRef = { kind: 'course', courseID: pack.id, title: pack.title, subtitle: sub.join(' · '), icon: pack.icon, hue: pack.hue }
     if (pack.exam?.date) courseRef.date = pack.exam.date
     out.push({ ref: courseRef, title: foldPlain(pack.title), text: foldPlain(courseLine) })
     orderedSkills(pack).forEach((s, i) => {
       out.push({
-        ref: { kind: 'lesson', courseID: pack.id, itemID: s.id, title: s.title, subtitle: tr(`${pack.title} · Lección ${i + 1}`, `${pack.title} · Lesson ${i + 1}`), icon: pack.icon, hue: pack.hue },
+        ref: { kind: 'lesson', courseID: pack.id, itemID: s.id, title: s.title, subtitle: tr(`${pack.title} · Lección ${i + 1}`, `${pack.title} · Lesson ${i + 1}`, `${pack.title} · Lezione ${i + 1}`), icon: pack.icon, hue: pack.hue },
         title: foldPlain(s.title), text: foldPlain([s.title, s.summary ?? '', s.objectives.join(' ')].join(' '))
       })
       const skill = withExercises ? skillOf(c, s.id) : undefined
@@ -69,14 +69,14 @@ export function buildCatalog(courses: readonly CatalogCourse[], events: readonly
         if (!prompt) return
         const title = oneLine(readable(prompt), 90)
         out.push({
-          ref: { kind: 'exercise', courseID: pack.id, itemID: e.id, skillID: s.id, title, subtitle: tr(`${s.title} · Ejercicio ${k + 1}`, `${s.title} · Exercise ${k + 1}`), icon: pack.icon, hue: pack.hue },
+          ref: { kind: 'exercise', courseID: pack.id, itemID: e.id, skillID: s.id, title, subtitle: tr(`${s.title} · Ejercicio ${k + 1}`, `${s.title} · Exercise ${k + 1}`, `${s.title} · Esercizio ${k + 1}`), icon: pack.icon, hue: pack.hue },
           title: foldPlain(title), text: foldPlain(prompt + ' ' + s.title)
         })
       })
     })
     for (const m of pack.sources) {
       out.push({
-        ref: { kind: 'material', courseID: pack.id, itemID: m.id, title: m.title, subtitle: tr(`${pack.title} · Material`, `${pack.title} · Material`), icon: pack.icon, hue: pack.hue },
+        ref: { kind: 'material', courseID: pack.id, itemID: m.id, title: m.title, subtitle: tr(`${pack.title} · Material`, `${pack.title} · Material`, `${pack.title} · Materiale`), icon: pack.icon, hue: pack.hue },
         title: foldPlain(m.title), text: foldPlain(m.title + ' ' + (m.note ?? ''))
       })
     }

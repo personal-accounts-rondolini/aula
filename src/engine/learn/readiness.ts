@@ -32,14 +32,14 @@ export interface ReadinessEntry {
   mastery: SkillMastery
 }
 
-const LABELS: Record<ReadinessLabelKey, { es: string; en: string }> = {
-  noData: { es: 'Aún sin datos', en: 'No data yet' },
-  gettingStarted: { es: 'Recién empezando', en: 'Just getting started' },
-  farFromReady: { es: 'Te falta bastante', en: "You're far from ready" },
-  onTrack: { es: 'En camino', en: 'On track' },
-  doingWell: { es: 'Vas bien', en: "You're doing well" },
-  almostReady: { es: 'Casi listo', en: 'Almost ready' },
-  ready: { es: 'Listo', en: 'Ready' }
+const LABELS: Record<ReadinessLabelKey, { es: string; en: string; it: string }> = {
+  noData: { es: 'Aún sin datos', en: 'No data yet', it: 'Ancora nessun dato' },
+  gettingStarted: { es: 'Recién empezando', en: 'Just getting started', it: 'Appena iniziato' },
+  farFromReady: { es: 'Te falta bastante', en: "You're far from ready", it: 'Sei ancora lontano' },
+  onTrack: { es: 'En camino', en: 'On track', it: 'Sulla buona strada' },
+  doingWell: { es: 'Vas bien', en: "You're doing well", it: 'Stai andando bene' },
+  almostReady: { es: 'Casi listo', en: 'Almost ready', it: 'Quasi pronto' },
+  ready: { es: 'Listo', en: 'Ready', it: 'Pronto' }
 }
 
 export function readinessLabelText(key: ReadinessLabelKey, o?: TextOptions): string {

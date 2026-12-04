@@ -7,10 +7,10 @@ import { applyEngineLanguage } from '@engine/language'
 import { AppLanguage } from '@engine/base/language'
 import { getSettings, onSettingsChange } from './index'
 
-/** 'es' | 'en' a partir de la preferencia guardada ('system', 'es', 'en'…) y del locale del sistema. */
+/** 'es' | 'en' | 'it' a partir de la preferencia guardada ('system', 'es', 'en', 'it'…) y del locale del sistema. */
 export function resolveUILanguage(pref: string | null | undefined, systemLocale: string | null | undefined): AILocale {
   const code = (pref && pref !== 'system' ? pref : systemLocale || 'en').toLowerCase()
-  return code.startsWith('es') ? 'es' : 'en'
+  return code.startsWith('es') ? 'es' : code.startsWith('it') ? 'it' : 'en'
 }
 
 /** La región del sistema («es-MX» → «MX»), para formatear listas y fechas dentro de las frases. */

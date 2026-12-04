@@ -148,12 +148,12 @@ function refreshPresence(): void {
       setUnreadBadge(p.dockBadge ? unread : 0)
       if (!getSettings().persistent.enabled) { hideTray(); return }
       const active = proactiveIsActive(p)
-      let status = active ? tr('Aula siempre activa', 'Aula always on') : tr('Aula siempre activa · en pausa', 'Aula always on · paused')
+      let status = active ? tr('Aula siempre activa', 'Aula always on', 'Aula sempre attiva') : tr('Aula siempre activa · en pausa', 'Aula always on · paused', 'Aula sempre attiva · in pausa')
       if (active) {
         const next = (await center.items()).filter((i) => i.automation.enabled && i.nextRun).sort((a, b) => Date.parse(a.nextRun!) - Date.parse(b.nextRun!))[0]
         if (next?.nextRun) {
-          const at = new Intl.DateTimeFormat(tr('es-ES', 'en-US'), { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(Date.parse(next.nextRun))
-          status += ' · ' + tr(`próxima: ${at}`, `next: ${at}`)
+          const at = new Intl.DateTimeFormat(tr('es-ES', 'en-US', 'it-IT'), { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(Date.parse(next.nextRun))
+          status += ' · ' + tr(`próxima: ${at}`, `next: ${at}`, `prossima: ${at}`)
         }
       }
       showTray({

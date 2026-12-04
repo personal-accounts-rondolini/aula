@@ -24,13 +24,13 @@ export function masteryLevelOrder(l: MasteryLevel): number {
 
 /** Etiqueta del nivel («Sin ver», «Aprendiendo», «Practicando», «Sólido», «Dominado»). */
 export function masteryLevelLabel(l: MasteryLevel, o?: TextOptions): string {
-  const en = resolveText(o).lang === 'en'
+  const lang = resolveText(o).lang
   switch (l) {
-    case 'unseen': return en ? 'Unseen' : 'Sin ver'
-    case 'learning': return en ? 'Learning' : 'Aprendiendo'
-    case 'practicing': return en ? 'Practicing' : 'Practicando'
-    case 'solid': return en ? 'Solid' : 'Sólido'
-    case 'mastered': return en ? 'Mastered' : 'Dominado'
+    case 'unseen': return lang === 'en' ? 'Unseen' : lang === 'it' ? 'Mai visto' : 'Sin ver'
+    case 'learning': return lang === 'en' ? 'Learning' : lang === 'it' ? 'All’inizio' : 'Aprendiendo'
+    case 'practicing': return lang === 'en' ? 'Practicing' : lang === 'it' ? 'In pratica' : 'Practicando'
+    case 'solid': return lang === 'en' ? 'Solid' : lang === 'it' ? 'Solido' : 'Sólido'
+    case 'mastered': return lang === 'en' ? 'Mastered' : lang === 'it' ? 'Padroneggiato' : 'Dominado'
   }
 }
 

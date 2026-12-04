@@ -15,3 +15,7 @@ for (const lang of SUPPORTED) {
     i18n.addResourceBundle(lang, ns, prepareBundle(data), true, true)
   }
 }
+
+// En Vitest las pruebas existentes esperan el idioma base anterior (es/en) independientemente del locale del sistema;
+// las pruebas de italiano cambian a 'it' explícitamente.
+if (i18n.language === 'it') await i18n.changeLanguage('en')

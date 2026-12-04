@@ -111,7 +111,7 @@ export default function StructureBlock({ block, ctx }: BlockProps<BlockOf<'struc
     return (
       <section className="flex flex-col gap-3" style={ink} aria-label={[title, t('structure.broken')].filter(Boolean).join('. ')}>
         <StructureHeader eyebrow={t('structure.eyebrow')} title={title} />
-        <BrokenCard error={view.ok ? undefined : smilesErrorMessage(view.error, lang.startsWith('es') ? 'es' : 'en')} smiles={block.smiles} formula={inPrompt ? undefined : block.formula} />
+        <BrokenCard error={view.ok ? undefined : smilesErrorMessage(view.error, lang.startsWith('es') ? 'es' : lang.startsWith('it') ? 'it' : 'en')} smiles={block.smiles} formula={inPrompt ? undefined : block.formula} />
         <Caption text={block.caption} />
       </section>
     )

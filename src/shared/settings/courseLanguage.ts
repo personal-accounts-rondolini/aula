@@ -6,7 +6,7 @@ import { CourseLanguages } from '@engine/base/language'
 export const COURSE_LANGUAGE_CHOICES: readonly string[] = ['auto', ...CourseLanguages.all.map((l) => l.id)]
 
 /** Los idiomas que también tiene la interfaz. */
-const UI_LANGUAGES: readonly string[] = ['es', 'en']
+const UI_LANGUAGES: readonly string[] = ['es', 'en', 'it']
 
 /**
  * 'auto': el primer idioma preferido del sistema en el que Aula escribe cursos; si no hay ninguno, el de la interfaz. Si ese

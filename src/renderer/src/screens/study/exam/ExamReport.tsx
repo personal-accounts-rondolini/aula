@@ -167,7 +167,7 @@ export function ExamReportView({ data, done, onExit, onPractice, onAgain }: { da
   )
 }
 
-const fmtPts = (x: number): string => (Math.round(x * 10) / 10).toLocaleString(i18n.language === 'es' ? 'es-ES' : 'en-US')
+const fmtPts = (x: number): string => (Math.round(x * 10) / 10).toLocaleString(i18n.language?.startsWith('es') ? 'es-ES' : i18n.language?.startsWith('it') ? 'it-IT' : 'en-US')
 
 function ReviewRow({ data, number, exercise, points, credit, input, feedback }: { data: CourseData; number: number; exercise?: Exercise; points: number; credit: number; input?: string; feedback: string[] }) {
   const { t } = useTranslation('study')

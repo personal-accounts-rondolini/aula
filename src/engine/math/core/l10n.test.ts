@@ -26,13 +26,17 @@ describe('setMathLanguage', () => {
     expect(normalizeMathLanguage('es-ES')).toBe('es')
     expect(normalizeMathLanguage('en_US')).toBe('en')
     expect(normalizeMathLanguage('EN')).toBe('en')
+    expect(normalizeMathLanguage('it-IT')).toBe('it')
+    expect(normalizeMathLanguage('it_CH')).toBe('it')
     expect(normalizeMathLanguage('fr')).toBe('es')
     expect(normalizeMathLanguage('')).toBe('es')
     setMathLanguage('en-GB')
     expect(getMathLanguage()).toBe('en')
+    setMathLanguage('it-IT')
+    expect(getMathLanguage()).toBe('it')
   })
 
-  it('los mensajes de los verificadores salen en inglés y vuelven al español', () => {
+  it('los mensajes de los verificadores salen en inglés y en italiano y vuelven al español', () => {
     const spanish = messages()
     expect(spanish[0]).toBe('Escribe tu respuesta.')
     expect(spanish[1]).toBe('Te faltan 2 soluciones.')
@@ -45,6 +49,15 @@ describe('setMathLanguage', () => {
     expect(english[2]).toBe('The value is correct, but it needs to be rounded to 2 decimal places.')
     english.forEach((m, i) => expect(m).not.toBe(spanish[i]))
 
+    setMathLanguage('it-IT')
+    const italian = messages()
+    expect(italian[0]).toBe('Scrivi la tua risposta.')
+    expect(italian[1]).toBe('Mancano 2 soluzioni.')
+    italian.forEach((m, i) => {
+      expect(m).not.toBe(spanish[i])
+      expect(m).not.toBe(english[i])
+    })
+
     setMathLanguage('es-ES')
     expect(messages()).toEqual(spanish)
   })
@@ -55,6 +68,9 @@ describe('setMathLanguage', () => {
     setMathLanguage('en')
     expect(mathTr('Te faltan %lld soluciones.', 1)).toBe("You're missing 1 solution.")
     expect(mathTr('Te faltan %lld soluciones.', 3)).toBe("You're missing 3 solutions.")
+    setMathLanguage('it')
+    expect(mathTr('Te faltan %lld soluciones.', 1)).toBe('Manca 1 soluzione.')
+    expect(mathTr('Te faltan %lld soluciones.', 3)).toBe('Mancano 3 soluzioni.')
   })
 
   it('los errores del intérprete también se traducen', () => {

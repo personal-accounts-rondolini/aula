@@ -346,7 +346,7 @@ export interface DocumentPlan {
   /** Idioma del contenido del curso (decimales, etc.). */
   contentLanguage: string
   /** Idioma de los textos del documento. */
-  lang: 'es' | 'en'
+  lang: 'es' | 'en' | 'it'
   created: string
   /** Aviso de integridad académica y procedencia (portada y pie). */
   notice: string

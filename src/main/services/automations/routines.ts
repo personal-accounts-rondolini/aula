@@ -60,21 +60,21 @@ export function reminder(e: RoutineEvent, _slot: AutomationSlot, course: PackSum
   let text: string
   let title: string
   if (e.kind === 'assignment') {
-    text = tr(`**${capitalizeFirst(whenText)}** vence la entrega ${what}.`, `**${capitalizeFirst(whenText)}** the assignment ${what} is due.`)
+    text = tr(`**${capitalizeFirst(whenText)}** vence la entrega ${what}.`, `**${capitalizeFirst(whenText)}** the assignment ${what} is due.`, `**${capitalizeFirst(whenText)}** scade la consegna ${what}.`)
     text += '\n\n' + integrityNote()
-    title = soon ? tr(`Entrega ${inTime(left)}: ${e.title}`, `Due ${inTime(left)}: ${e.title}`) : tr(`Entrega ${when(start, e.allDay, now, tz)}: ${e.title}`, `Due ${when(start, e.allDay, now, tz)}: ${e.title}`)
+    title = soon ? tr(`Entrega ${inTime(left)}: ${e.title}`, `Due ${inTime(left)}: ${e.title}`, `Consegna ${inTime(left)}: ${e.title}`) : tr(`Entrega ${when(start, e.allDay, now, tz)}: ${e.title}`, `Due ${when(start, e.allDay, now, tz)}: ${e.title}`, `Consegna ${when(start, e.allDay, now, tz)}: ${e.title}`)
     actions.push(cardAction('ask', tr('Ayúdame a organizarla', 'Help me plan it'), {
       symbol: 'users', prominent: true,
-      value: tr(`Ayúdame a preparar la entrega «${e.title}»: explícame qué piden y hagamos un plan paso a paso (sin hacerla por mí).`, `Help me prepare the assignment “${e.title}”: explain what they ask and let's make a step-by-step plan (without doing it for me).`)
+      value: tr(`Ayúdame a preparar la entrega «${e.title}»: explícame qué piden y hagamos un plan paso a paso (sin hacerla por mí).`, `Help me prepare the assignment “${e.title}”: explain what they ask and let's make a step-by-step plan (without doing it for me).`, `Aiutami a preparare la consegna «${e.title}»: spiegami cosa richiede e facciamo un piano passo passo (senza farla al posto mio).`)
     }))
   } else if (e.kind === 'exam' || e.kind === 'quiz') {
-    const kindWord = e.kind === 'exam' ? tr('el examen', 'the exam') : tr('la prueba', 'the quiz')
-    text = tr(`**${capitalizeFirst(whenText)}** tienes ${kindWord} ${what}.`, `**${capitalizeFirst(whenText)}** you have ${kindWord} ${what}.`)
+    const kindWord = e.kind === 'exam' ? tr('el examen', 'the exam', 'l’esame') : tr('la prueba', 'the quiz', 'la verifica')
+    text = tr(`**${capitalizeFirst(whenText)}** tienes ${kindWord} ${what}.`, `**${capitalizeFirst(whenText)}** you have ${kindWord} ${what}.`, `**${capitalizeFirst(whenText)}** hai ${kindWord} ${what}.`)
     text += ' ' + (soon
       ? tr('Repasa la hoja de fórmulas y lo que más te cuesta; nada nuevo a última hora. ¡Tú puedes!', 'Go over the formula sheet and what you find hardest; nothing new at the last minute. You can do it!')
       : tr('Hoy lo que más ayuda es un simulacro corto y repasar tus errores.', 'Today, a short practice exam and reviewing your mistakes help the most.'))
     const w = soon ? inTime(left) : when(start, e.allDay, now, tz)
-    title = e.kind === 'exam' ? tr(`Examen ${w}: ${e.title}`, `Exam ${w}: ${e.title}`) : tr(`Prueba ${w}: ${e.title}`, `Quiz ${w}: ${e.title}`)
+    title = e.kind === 'exam' ? tr(`Examen ${w}: ${e.title}`, `Exam ${w}: ${e.title}`, `Esame ${w}: ${e.title}`) : tr(`Prueba ${w}: ${e.title}`, `Quiz ${w}: ${e.title}`, `Verifica ${w}: ${e.title}`)
     if (course) {
       actions.push(cardAction('open', soon ? tr('Repasar errores', 'Review mistakes') : tr('Hacer un simulacro', 'Take a practice exam'), {
         symbol: soon ? 'mistakes' : 'exam', prominent: true, value: soon ? 'mistakes' : 'exam',
@@ -91,7 +91,7 @@ export function reminder(e: RoutineEvent, _slot: AutomationSlot, course: PackSum
   actions.push(cardAction('openCalendar', tr('Ver en el calendario', 'See in the calendar'), { symbol: 'calendar', value: e.id }))
   const card = actionsCard(e.title, actions, { detail: where, icon: e.kind === 'assignment' ? 'checklist' : 'exam' })
   const body = soon
-    ? tr(`Es ${whenText}. ¡Tú puedes!`, `It's ${whenText}. You can do it!`)
+    ? tr(`Es ${whenText}. ¡Tú puedes!`, `It's ${whenText}. You can do it!`, `È ${whenText}. Ce la puoi fare!`)
     : e.kind === 'assignment'
       ? tr('Ábrela en Aula para organizarla paso a paso.', 'Open it in Aula to plan it step by step.')
       : tr('Un simulacro corto hoy te va a venir genial.', 'A short practice exam today will help a lot.')
@@ -122,16 +122,16 @@ export function examOffer(e: RoutineEvent, now: number, tz: string): Composed {
   const days = daysLeft(e.start.getTime(), now, tz)
   const whenText = when(e.start.getTime(), e.allDay, now, tz)
   const name = e.course ? `«${e.title}» (${e.course})` : `«${e.title}»`
-  const left = days <= 1 ? '' : ' ' + tr(`(en ${days} días)`, `(in ${days} days)`)
-  let text = tr(`Se acerca ${name}, ${whenText}${left}, y aún no tienes un curso para prepararlo.`, `${name} is coming up, ${whenText}${left}, and you don't have a course to prepare it yet.`)
+  const left = days <= 1 ? '' : ' ' + tr(`(en ${days} días)`, `(in ${days} days)`, `(tra ${days} giorni)`)
+  let text = tr(`Se acerca ${name}, ${whenText}${left}, y aún no tienes un curso para prepararlo.`, `${name} is coming up, ${whenText}${left}, and you don't have a course to prepare it yet.`, `Si avvicina ${name}, ${whenText}${left}, e non hai ancora un corso per prepararlo.`)
   text += ' ' + tr('¿Lo preparo? Busco en tu plataforma lo que entra y te armo lecciones, práctica y un simulacro.', "Shall I prepare it? I'll look on your platform for what's included and build lessons, practice and a practice exam.")
-  const title = tr(`¿Preparo «${e.title}»?`, `Shall I prepare “${e.title}”?`)
+  const title = tr(`¿Preparo «${e.title}»?`, `Shall I prepare “${e.title}”?`, `Preparo «${e.title}»?`)
   const card = actionsCard(title, [
     cardAction('prepareCourse', tr('Preparar el curso', 'Prepare the course'), { symbol: 'create', prominent: true, value: e.id }),
     cardAction('adjustCourse', tr('Ajustar antes', 'Adjust first'), { symbol: 'sliders', value: e.id }),
     cardAction('neverForEvent', tr('Ahora no', 'Not now'), { value: e.id })
   ], { detail: e.course, icon: 'exam' })
-  return { text, cards: [card], noticeTitle: title, noticeBody: tr(`Es ${whenText} y aún no tienes curso. Un clic y me pongo.`, `It's ${whenText} and you have no course yet. One click and I'll start.`), urgent: false }
+  return { text, cards: [card], noticeTitle: title, noticeBody: tr(`Es ${whenText} y aún no tienes curso. Un clic y me pongo.`, `It's ${whenText} and you have no course yet. One click and I'll start.`, `È ${whenText} e non hai ancora un corso. Un clic e inizio subito.`), urgent: false }
 }
 
 // MARK: Resúmenes sin IA
@@ -155,10 +155,10 @@ const isAssessment = (e: RoutineEvent) => e.kind === 'exam' || e.kind === 'quiz'
 /** Las cifras del día en trozos («1 clase», «15 min de estudio»), sin ceros. */
 export function morningFacts(n: { classes: number; due: number; exams: number; minutes: number }): string[] {
   return [
-    n.classes > 0 ? tr(`${n.classes} ${n.classes === 1 ? 'clase' : 'clases'}`, `${n.classes} ${n.classes === 1 ? 'class' : 'classes'}`) : null,
-    n.due > 0 ? tr(`${n.due} ${n.due === 1 ? 'entrega pronto' : 'entregas pronto'}`, `${n.due} ${n.due === 1 ? 'deadline' : 'deadlines'} soon`) : null,
-    n.exams > 0 ? tr(`${n.exams} ${n.exams === 1 ? 'examen cerca' : 'exámenes cerca'}`, `${n.exams} ${n.exams === 1 ? 'exam' : 'exams'} coming up`) : null,
-    n.minutes > 0 ? tr(`${n.minutes} min de estudio`, `${n.minutes} min of study`) : null
+    n.classes > 0 ? tr(`${n.classes} ${n.classes === 1 ? 'clase' : 'clases'}`, `${n.classes} ${n.classes === 1 ? 'class' : 'classes'}`, `${n.classes} ${n.classes === 1 ? 'lezione' : 'lezioni'}`) : null,
+    n.due > 0 ? tr(`${n.due} ${n.due === 1 ? 'entrega pronto' : 'entregas pronto'}`, `${n.due} ${n.due === 1 ? 'deadline' : 'deadlines'} soon`, `${n.due} ${n.due === 1 ? 'consegna vicina' : 'consegne vicine'}`) : null,
+    n.exams > 0 ? tr(`${n.exams} ${n.exams === 1 ? 'examen cerca' : 'exámenes cerca'}`, `${n.exams} ${n.exams === 1 ? 'exam' : 'exams'} coming up`, `${n.exams} ${n.exams === 1 ? 'esame vicino' : 'esami vicini'}`) : null,
+    n.minutes > 0 ? tr(`${n.minutes} min de estudio`, `${n.minutes} min of study`, `${n.minutes} min di studio`) : null
   ].filter((x): x is string => !!x)
 }
 
@@ -179,7 +179,7 @@ export function morning(events: readonly RoutineEvent[], study: HomeSummary | nu
   if (exams.length) {
     lines.push(tr('**Exámenes:** ', '**Exams:** ') + list(exams.slice(0, 3).map((e) => {
       const d = daysLeft(e.start.getTime(), now, tz)
-      return d <= 1 ? `«${e.title}» ${when(e.start.getTime(), e.allDay, now, tz)}` : tr(`«${e.title}» (en ${d} días)`, `“${e.title}” (in ${d} days)`)
+      return d <= 1 ? `«${e.title}» ${when(e.start.getTime(), e.allDay, now, tz)}` : tr(`«${e.title}» (en ${d} días)`, `“${e.title}” (in ${d} days)`, `«${e.title}» (tra ${d} giorni)`)
     })))
   }
   const plan: string[] = []
@@ -206,13 +206,13 @@ export function weekly(events: readonly RoutineEvent[], study: HomeSummary | nul
   const lines: string[] = []
   const next = events.filter((e) => (isAssessment(e) || e.kind === 'assignment') && effectiveStart(e, tz) > now && e.start.getTime() <= now + 7 * 86_400_000).sort((a, b) => a.start.getTime() - b.start.getTime())
   if (next.length) lines.push(tr('**La semana que viene:** ', '**Next week:** ') + list(next.slice(0, 5).map((e) => `«${e.title}» ${when(effectiveStart(e, tz), e.allDay, now, tz)}`)))
-  const weak = (study?.courses ?? []).filter((c) => c.dueCards + c.mistakes > 0).slice(0, 3).map((c) => tr(`${c.title}: ${c.dueCards + c.mistakes} por repasar`, `${c.title}: ${c.dueCards + c.mistakes} to review`))
+  const weak = (study?.courses ?? []).filter((c) => c.dueCards + c.mistakes > 0).slice(0, 3).map((c) => tr(`${c.title}: ${c.dueCards + c.mistakes} por repasar`, `${c.title}: ${c.dueCards + c.mistakes} to review`, `${c.title}: ${c.dueCards + c.mistakes} da ripassare`))
   if (weak.length) lines.push(tr('**Pendiente:** ', '**Pending:** ') + weak.join(' · '))
   if (!lines.length) lines.push(tr('Semana tranquila: sin exámenes ni entregas a la vista. Un repaso corto al día mantiene lo aprendido.', 'A quiet week: no exams or deadlines in sight. A short daily review keeps what you learned.'))
   const text = tr('Tu resumen de la semana:', 'Your weekly summary:') + '\n\n' + lines.map((l) => '- ' + l).join('\n')
   return {
     text, cards: [weeklyCard()], noticeTitle: tr('Tu resumen de la semana', 'Your weekly summary'),
-    noticeBody: next.length ? tr(`${next.length} ${next.length === 1 ? 'fecha importante' : 'fechas importantes'} la semana que viene.`, `${next.length} important ${next.length === 1 ? 'date' : 'dates'} next week.`) : tr('Semana tranquila a la vista.', 'A quiet week ahead.'),
+    noticeBody: next.length ? tr(`${next.length} ${next.length === 1 ? 'fecha importante' : 'fechas importantes'} la semana que viene.`, `${next.length} important ${next.length === 1 ? 'date' : 'dates'} next week.`, `${next.length} ${next.length === 1 ? 'data importante' : 'date importanti'} la prossima settimana.`) : tr('Semana tranquila a la vista.', 'A quiet week ahead.'),
     urgent: false
   }
 }

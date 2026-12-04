@@ -17,7 +17,7 @@ export function basicGrade(ex: Exercise, input: AnswerInput, lang?: GradeLang): 
 
 function basicAnswer(answer: Answer, input: AnswerInput, ex: Exercise, lang?: GradeLang): GradeResult {
   const a = answerForGrading(answer)
-  if (answerInputIsEmpty(input) && a.kind !== 'truefalse') return invalidGrade(L(lang, 'Escribe o elige una respuesta primero.', 'Write or choose an answer first.'))
+  if (answerInputIsEmpty(input) && a.kind !== 'truefalse') return invalidGrade(L(lang, 'Escribe o elige una respuesta primero.', 'Write or choose an answer first.', 'Scrivi o scegli prima una risposta.'))
   if (a.kind === 'choice' && input.kind === 'choice') {
     const correct = new Set(a.options.filter((o) => o.correct).map((o) => o.id))
     const sel = new Set(input.ids)
@@ -56,7 +56,7 @@ function basicAnswer(answer: Answer, input: AnswerInput, ex: Exercise, lang?: Gr
     return makeGrade(credit === 1 ? 'correct' : credit > 0 ? 'partial' : 'incorrect', credit, { parts })
   }
   if (a.kind === 'multi' && input.kind === 'parts') {
-    const parts = a.parts.map((p, i) => (i < input.parts.length ? basicAnswer(p.answer, input.parts[i], ex, lang) : invalidGrade(L(lang, `Falta responder la parte ${p.label}.`, `Part ${p.label} is not answered.`))))
+    const parts = a.parts.map((p, i) => (i < input.parts.length ? basicAnswer(p.answer, input.parts[i], ex, lang) : invalidGrade(L(lang, `Falta responder la parte ${p.label}.`, `Part ${p.label} is not answered.`, `Manca la risposta alla parte ${p.label}.`))))
     const total = a.parts.reduce((s, p) => s + p.points, 0)
     const credit = total > 0 ? a.parts.reduce((s, p, i) => s + p.points * parts[i].credit, 0) / total : 0
     return makeGrade(credit >= 0.999 ? 'correct' : credit > 0 ? 'partial' : 'incorrect', credit, { parts })

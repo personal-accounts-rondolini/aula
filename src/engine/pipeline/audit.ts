@@ -11,42 +11,42 @@ import { organicStructureProblems } from './structure-guide'
 /** Un hallazgo de la auditoría: texto para la IA (inglés, con instrucciones) y para la persona (idioma de la interfaz). */
 export interface AuditProblem { forAI: string; forUser: string }
 
-export type Lang = 'es' | 'en'
-const L = (lang: Lang, es: string, en: string): string => (lang === 'en' ? en : es)
+export type Lang = 'es' | 'en' | 'it'
+const L = (lang: Lang, es: string, en: string, it?: string): string => (lang === 'en' ? en : lang === 'it' ? (it ?? en) : es)
 
 /**
  * Auditoría independiente de la IA: errores del validador + mínimos de cobertura. Lista vacía = habilidad lista.
  * `validatorIssues` son los del validador ligado al curso (`checkSkill`).
  */
 export function auditSkill(skill: Skill | undefined, depth: GenerationDepth, validatorIssues: readonly ContentIssue[], lang: Lang = 'es', options: { teaching?: boolean; realPictures?: boolean } = {}): AuditProblem[] {
-  if (!skill) return [{ forAI: 'The skill has no content yet.', forUser: L(lang, 'Aún no tiene contenido.', 'It has no content yet.') }]
+  if (!skill) return [{ forAI: 'The skill has no content yet.', forUser: L(lang, 'Aún no tiene contenido.', 'It has no content yet.', 'Non ha ancora contenuto.') }]
   const out: AuditProblem[] = []
   for (const i of validatorIssues) {
     if (i.severity !== 'error') continue
     out.push({ forAI: `${i.path}: ${i.message}`, // el mensaje del validador va en español (es para el modelo): al estudiante, una frase en su idioma
-      forUser: L(lang, 'Hay contenido que Aula aún tiene que corregir.', 'Some content still needs fixing.') })
+      forUser: L(lang, 'Hay contenido que Aula aún tiene que corregir.', 'Some content still needs fixing.', 'C’è del contenuto che Aula deve ancora correggere.') })
   }
   const d = DEPTHS[depth]
   if (skill.lesson.length < d.minLessonBlocks) {
     out.push({
       forAI: `lesson: only ${skill.lesson.length} blocks; write at least ${d.minLessonBlocks} (see the lesson rhythm in the guide).`,
-      forUser: L(lang, `La lección es corta (${skill.lesson.length} bloques; se piden al menos ${d.minLessonBlocks}).`, `The lesson is short (${skill.lesson.length} blocks; at least ${d.minLessonBlocks} are required).`)
+      forUser: L(lang, `La lección es corta (${skill.lesson.length} bloques; se piden al menos ${d.minLessonBlocks}).`, `The lesson is short (${skill.lesson.length} blocks; at least ${d.minLessonBlocks} are required).`, `La lezione è breve (${skill.lesson.length} blocchi; ne servono almeno ${d.minLessonBlocks}).`)
     })
   }
   const kinds = new Set(skill.lesson.map(blockTypeName))
   if (!kinds.has('example') && skill.lesson.length) {
-    out.push({ forAI: 'lesson: it needs at least one worked `example` block.', forUser: L(lang, 'A la lección le falta un ejemplo resuelto.', 'The lesson needs a worked example.') })
+    out.push({ forAI: 'lesson: it needs at least one worked `example` block.', forUser: L(lang, 'A la lección le falta un ejemplo resuelto.', 'The lesson needs a worked example.', 'Alla lezione manca un esempio svolto.') })
   }
   if (skill.exercises.length + skill.templates.length < d.minExercises) {
     out.push({
       forAI: `exercises: ${skill.exercises.length} exercises + ${skill.templates.length} templates; write at least ${d.minExercises} exercises (levels 1–3).`,
-      forUser: L(lang, `Faltan ejercicios: tiene ${skill.exercises.length} y se piden al menos ${d.minExercises}.`, `Exercises are missing: it has ${skill.exercises.length} and at least ${d.minExercises} are required.`)
+      forUser: L(lang, `Faltan ejercicios: tiene ${skill.exercises.length} y se piden al menos ${d.minExercises}.`, `Exercises are missing: it has ${skill.exercises.length} and at least ${d.minExercises} are required.`, `Mancano esercizi: ne ha ${skill.exercises.length} e ne servono almeno ${d.minExercises}.`)
     })
   }
   if (skill.cards.length < d.minCards) {
     out.push({
       forAI: `cards: ${skill.cards.length} flashcards; write at least ${d.minCards}.`,
-      forUser: L(lang, `Faltan tarjetas: tiene ${skill.cards.length} y se piden al menos ${d.minCards}.`, `Flashcards are missing: it has ${skill.cards.length} and at least ${d.minCards} are required.`)
+      forUser: L(lang, `Faltan tarjetas: tiene ${skill.cards.length} y se piden al menos ${d.minCards}.`, `Flashcards are missing: it has ${skill.cards.length} and at least ${d.minCards} are required.`, `Mancano flashcard: ne ha ${skill.cards.length} e ne servono almeno ${d.minCards}.`)
     })
   }
   // solo al crear o ampliar un curso: un curso ya hecho no pasa a «pendiente de corregir» por reglas nuevas
@@ -58,7 +58,7 @@ export function auditSkill(skill: Skill | undefined, depth: GenerationDepth, val
       if (known.has(t)) continue
       out.push({
         forAI: `lesson: a \`tryit\` block references exercise '${t}' which does not exist.`,
-        forUser: L(lang, `Un bloque de práctica apunta a un ejercicio que no existe («${t}»).`, `A practice block points to an exercise that doesn't exist (“${t}”).`)
+        forUser: L(lang, `Un bloque de práctica apunta a un ejercicio que no existe («${t}»).`, `A practice block points to an exercise that doesn't exist (“${t}”).`, `Un blocco di pratica punta a un esercizio che non esiste («${t}»).`)
       })
     }
   }
@@ -88,7 +88,7 @@ export function teachingProblems(lesson: readonly Block[], minVisuals: number, l
   if (visuals < minVisuals) {
     out.push({
       forAI: `lesson: only ${visuals} visual block${visuals === 1 ? '' : 's'}; it needs at least ${minVisuals}. A lesson that is only text does not teach. Add the figure that makes THIS idea visible, right where the text explains it: \`plot\`/\`explore\` (a relationship between quantities; \`explore\` lets the student move a parameter), \`model3d\` (a solid, a molecule, a surface z = f(x, y), vectors or a curve in space), \`structure\` (a molecule's structural formula from SMILES), \`diagram\` with \`steps\` (a process or a method), \`chart\` (data), \`numberline\`, \`drawing\` (a geometric figure), \`timeline\`, \`map\`, \`simulation\`, or — for anything that exists in the world — a real picture: \`find_image\` then \`add_image\`, placed as an \`image\` or \`labeled\` block. Say in the text or the caption what to look at. Tables and formulas do not count as visuals.`,
-      forUser: L(lang, `A la lección le faltan figuras (tiene ${visuals}; se piden al menos ${minVisuals}).`, `The lesson needs more figures (it has ${visuals}; at least ${minVisuals} are required).`)
+      forUser: L(lang, `A la lección le faltan figuras (tiene ${visuals}; se piden al menos ${minVisuals}).`, `The lesson needs more figures (it has ${visuals}; at least ${minVisuals} are required).`, `Alla lezione mancano figure (ne ha ${visuals}; ne servono almeno ${minVisuals}).`)
     })
   }
   let run = 0
@@ -100,7 +100,7 @@ export function teachingProblems(lesson: readonly Block[], minVisuals: number, l
   if (longest > MAX_TEXT_RUN) {
     out.push({
       forAI: `lesson: ${longest} \`text\` blocks in a row. Never more than ${MAX_TEXT_RUN}: after a couple of paragraphs give the student something to look at or do (a visual block, a \`callout\`, an \`example\`, a \`predict\`). Turn a description into a figure and a list of cases into a \`table\` or \`compare\`.`,
-      forUser: L(lang, `La lección tiene ${longest} párrafos seguidos sin nada que mirar o hacer.`, `The lesson has ${longest} paragraphs in a row with nothing to look at or do.`)
+      forUser: L(lang, `La lección tiene ${longest} párrafos seguidos sin nada que mirar o hacer.`, `The lesson has ${longest} paragraphs in a row with nothing to look at or do.`, `La lezione ha ${longest} paragrafi di seguito senza nulla da guardare o fare.`)
     })
   }
   const first = types.findIndex((t) => PRACTICE_BLOCK_TYPES.includes(t))
@@ -112,7 +112,7 @@ export function teachingProblems(lesson: readonly Block[], minVisuals: number, l
     if (explained < MIN_EXPLANATION_CHARS || before.length < 2) {
       out.push({
         forAI: `lesson: the first \`${types[first]}\` (block ${first + 1}) comes before the idea has been explained. Teach first: say in plain words what the idea is and why it works, show it (a concrete case or a figure), define every term and symbol, and only then give the worked \`example\` and the questions. Move or add that explanation before block ${first + 1}.`,
-        forUser: L(lang, 'La lección pregunta o pone un ejemplo antes de explicar la idea.', 'The lesson asks a question or shows an example before explaining the idea.')
+        forUser: L(lang, 'La lección pregunta o pone un ejemplo antes de explicar la idea.', 'The lesson asks a question or shows an example before explaining the idea.', 'La lezione fa una domanda o mostra un esempio prima di spiegare l’idea.')
       })
     }
   }
@@ -121,14 +121,14 @@ export function teachingProblems(lesson: readonly Block[], minVisuals: number, l
   if (tryit >= 0 && (example < 0 || tryit < example)) {
     out.push({
       forAI: 'lesson: a `tryit` comes before any worked `example`. Show the method fully worked (every step with its reason) before asking the student to do it alone.',
-      forUser: L(lang, 'La lección pide practicar antes de mostrar un ejemplo resuelto.', 'The lesson asks for practice before showing a worked example.')
+      forUser: L(lang, 'La lección pide practicar antes de mostrar un ejemplo resuelto.', 'The lesson asks for practice before showing a worked example.', 'La lezione chiede di esercitarsi prima di mostrare un esempio svolto.')
     })
   }
   for (const [i, b] of lesson.entries()) {
     if (b.type !== 'example' || b.steps.length >= 2) continue
     out.push({
       forAI: `lesson: the \`example\` at block ${i + 1} has ${b.steps.length} step${b.steps.length === 1 ? '' : 's'}. A worked example shows the reasoning: break it into small steps and give each one a \`note\` with the rule or reason used.`,
-      forUser: L(lang, 'Un ejemplo resuelto no muestra sus pasos.', 'A worked example does not show its steps.')
+      forUser: L(lang, 'Un ejemplo resuelto no muestra sus pasos.', 'A worked example does not show its steps.', 'Un esempio svolto non mostra i suoi passaggi.')
     })
   }
   return out
@@ -144,7 +144,7 @@ const isTryIt = (b: Block): b is BlockOf<'tryit'> => b.type === 'tryit'
 export function nameSkillMentions(skill: Skill, skills: readonly { id: string; title: string }[], language: string): Skill {
   const titles = new Map(skills.filter((s) => s.id !== skill.id && s.title.trim()).map((s) => [s.id, s.title.trim()]))
   if (!titles.size) return skill
-  const [open, close] = language.toLowerCase().startsWith('es') ? ['«', '»'] : ['“', '”']
+  const [open, close] = language.toLowerCase().startsWith('es') || language.toLowerCase().startsWith('it') ? ['«', '»'] : ['“', '”']
   let changed = false
   const rename = (text: string): string =>
     text.replace(/`([\w-]{2,80})`/g, (whole, id: string) => {
@@ -285,7 +285,7 @@ export function showItProblems(lesson: readonly Block[], options: { realPictures
     if (surface >= 2 && hits >= 3) {
       out.push({
         forAI: 'lesson: it works with a function of two variables or with points and vectors in space, but shows nothing in 3D. The student has to SEE the surface, not imagine it: add a `model3d` block with `graph` (for example `{"type":"model3d","title":"…","alt":"…","graph":{"surfaces":[{"expr":"x^2 - y^2"}],"xMin":-2,"xMax":2,"yMin":-2,"yMax":2,"points":[{"x":0,"y":0,"z":0,"label":"…"}],"vectors":[…]}}`) for the surface, point, tangent plane, gradient or vectors this lesson is about, right where the text explains it, and tell the student what to look for when turning it. Keep the 2D figures (level curves, sections) next to it.',
-        forUser: L(lang, 'La lección habla de superficies o del espacio y no enseña ninguna gráfica en 3D.', 'The lesson is about surfaces or space and shows no 3D graph.')
+        forUser: L(lang, 'La lección habla de superficies o del espacio y no enseña ninguna gráfica en 3D.', 'The lesson is about surfaces or space and shows no 3D graph.', 'La lezione parla di superfici o dello spazio e non mostra alcun grafico 3D.')
       })
     }
   }
@@ -295,7 +295,7 @@ export function showItProblems(lesson: readonly Block[], options: { realPictures
     if (!real) {
       out.push({
         forAI: 'lesson: this course is about real things and the web tools are available, but the lesson shows no real picture (only drawings or diagrams). Show the real thing next to the diagram that explains it: call `find_image` with the specific thing this lesson is about (in English it finds more: "mitochondrion electron micrograph", "onion cells microscope", "Colosseum Rome", "Rosetta Stone"), pick a result that clearly shows it, call `add_image`, and place the returned block (`image`, or `labeled` with that `asset` and the parts marked) right after the paragraph that describes it, with a caption that says what to look at. Try at least three different searches (the organism or object by its scientific or English name, a more general one, a related structure) before giving up: almost every real thing has a picture on Wikimedia Commons.',
-        forUser: L(lang, 'La lección no enseña ninguna imagen real de lo que explica.', 'The lesson shows no real picture of what it explains.')
+        forUser: L(lang, 'La lección no enseña ninguna imagen real de lo que explica.', 'The lesson shows no real picture of what it explains.', 'La lezione non mostra alcuna immagine reale di ciò che spiega.')
       })
     }
   }

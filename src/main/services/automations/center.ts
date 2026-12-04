@@ -652,7 +652,7 @@ export class AutomationCenter {
       this.book.budgetNotifiedDay = day
       const text = spendingCap
         ? tr(`Hoy llegaste al tope de gasto en IA que pusiste. Lo que hago sola con una IA de pago vuelve mañana; los recordatorios siguen llegando. Si quieres, cámbialo en ${settingsPath('ai', 'es')}.`, `Today you reached the AI spending cap you set. What I do on my own with a paid AI comes back tomorrow; reminders keep coming. You can change it in ${settingsPath('ai', 'en')}.`)
-        : tr(`Hoy ya usé el presupuesto que pusiste para lo que hago sola. Lo urgente (novedades de tu plataforma, lo que vence pronto) sigue llegando; lo demás vuelve mañana. Si quieres, cámbialo en ${settingsPath('persistent', 'es')}.`, `Today I used the budget you set for what I do on my own. Urgent things (news from your platform, what’s due soon) keep coming; the rest comes back tomorrow. You can change it in ${settingsPath('persistent', 'en')}.`)
+        : tr(`Hoy ya usé el presupuesto que pusiste para lo que hago sola. Lo urgente (novedades de tu plataforma, lo que vence pronto) sigue llegando; lo demás vuelve mañana. Si quieres, cámbialo en ${settingsPath('persistent', 'es')}.`, `Today I used the budget you set for what I do on my own. Urgent things (news from your platform, what’s due soon) keep coming; the rest comes back tomorrow. You can change it in ${settingsPath('persistent', 'en')}.`, `Oggi ho già usato il budget che hai impostato per quello che faccio in autonomia. Le cose urgenti (novità dalla tua piattaforma, scadenze vicine) continuano ad arrivare; il resto torna domani. Se vuoi, modificalo in ${settingsPath('persistent', 'it')}.`)
       const card = actionsCard(tr('Presupuesto de hoy', "Today's budget"), [cardAction('openSettings', tr('Ajustar el presupuesto', 'Adjust the budget'), { value: spendingCap ? 'ai' : 'automations' })], { icon: 'activity' })
       run.messageID = (await this.publish({ automationID: a.id, runID: run.id, message: this.message(text, now, [card], this.origin(a, run.id)), kind: 'system', priority: 0, title: tr('Presupuesto de hoy usado', "Today's budget used"), notice: null, late: false, now })).id
     }
@@ -1124,7 +1124,7 @@ export class AutomationCenter {
   async add(a: Automation): Promise<AutomationItemView> {
     const now = this.now()
     if (this.list.filter((x) => !x.routine).length >= AutomationCenter.maxAutomations) {
-      throw new AutomationLimitError(tr(`Ya tienes ${AutomationCenter.maxAutomations} automatizaciones: borra alguna antes de crear otra.`, `You already have ${AutomationCenter.maxAutomations} automations: delete one before creating another.`))
+      throw new AutomationLimitError(tr(`Ya tienes ${AutomationCenter.maxAutomations} automatizaciones: borra alguna antes de crear otra.`, `You already have ${AutomationCenter.maxAutomations} automations: delete one before creating another.`, `Hai già ${AutomationCenter.maxAutomations} automazioni: eliminane una prima di crearne un’altra.`))
     }
     const x = this.validated(a, now)
     if (this.list.some((y) => y.id === x.id)) x.id = 'auto-' + IDs.short(8)
@@ -1367,20 +1367,20 @@ export class AutomationCenter {
       if (!p[r]) continue
       let w: string
       switch (r) {
-        case 'morningBrief': w = tr(`cada día a las ${timeDisplay(p.morningTime)}`, `every day at ${timeDisplay(p.morningTime)}`); break
-        case 'platformCheck': w = tr(`${weekdaysPhrase(p.platformCheckDays)} a las ${timeDisplay(p.platformCheckTime)}`, `${weekdaysPhrase(p.platformCheckDays)} at ${timeDisplay(p.platformCheckTime)}`); break
+        case 'morningBrief': w = tr(`cada día a las ${timeDisplay(p.morningTime)}`, `every day at ${timeDisplay(p.morningTime)}`, `ogni giorno alle ${timeDisplay(p.morningTime)}`); break
+        case 'platformCheck': w = tr(`${weekdaysPhrase(p.platformCheckDays)} a las ${timeDisplay(p.platformCheckTime)}`, `${weekdaysPhrase(p.platformCheckDays)} at ${timeDisplay(p.platformCheckTime)}`, `${weekdaysPhrase(p.platformCheckDays)} alle ${timeDisplay(p.platformCheckTime)}`); break
         case 'deadlineReminders': w = scheduleSummary(routineSchedule(p, r), this.tz).toLowerCase(); break
-        case 'examOffers': w = tr(`cuando falten ${p.examOfferDays} días o menos`, `when ${p.examOfferDays} days or fewer are left`); break
-        case 'prepareAhead': w = tr('cuando haya una prueba o una entrega cerca', 'when a quiz or a deadline is near'); break
-        case 'weeklySummary': w = tr(`los ${weekdayName(p.weeklyDay)} a las ${timeDisplay(p.weeklyTime)}`, `on ${weekdayName(p.weeklyDay)}s at ${timeDisplay(p.weeklyTime)}`); break
+        case 'examOffers': w = tr(`cuando falten ${p.examOfferDays} días o menos`, `when ${p.examOfferDays} days or fewer are left`, `quando mancano ${p.examOfferDays} giorni o meno`); break
+        case 'prepareAhead': w = tr('cuando haya una prueba o una entrega cerca', 'when a quiz or a deadline is near', 'quando c’è una verifica o una consegna vicina'); break
+        case 'weeklySummary': w = tr(`los ${weekdayName(p.weeklyDay)} a las ${timeDisplay(p.weeklyTime)}`, `on ${weekdayName(p.weeklyDay)}s at ${timeDisplay(p.weeklyTime)}`, `il ${weekdayName(p.weeklyDay)} alle ${timeDisplay(p.weeklyTime)}`); break
       }
       lines.push(`- **${routineTitle(r)}** · ${w}: ${routineDetail(r)}`)
     }
     const l = limitsOf(p)
-    const quiet = p.quiet.enabled ? tr(`de ${timeDisplay(p.quiet.from)} a ${timeDisplay(p.quiet.to)}`, `from ${timeDisplay(p.quiet.from)} to ${timeDisplay(p.quiet.to)}`) : tr('de 1:00 a 6:00', 'from 1:00 to 6:00')
-    let text = tr('**Aula siempre activa está encendida.** Esto es lo que haré por ti:', "**Aula always on is now on.** Here's what I'll do for you:") + '\n\n' + lines.join('\n')
-    text += '\n\n' + tr(`Como mucho ${l.noticesPerHour} avisos por hora (lo urgente siempre llega) y lo demás te espera en Novedades.`, `At most ${l.noticesPerHour} notifications per hour (urgent ones always arrive); the rest waits for you in your Inbox.`)
-    text += '\n\n' + tr(`En tu plataforma solo leo: nunca entrego tareas, empiezo exámenes, envío mensajes ni cambio nada, y no inicio sesión por mi cuenta. No te molesto ${quiet} y no paso del presupuesto diario que elegiste.`, `On your platform I only read: I never submit work, start exams, send messages or change anything, and I don't sign in on my own. I won't disturb you ${quiet} and I stay within the daily budget you chose.`)
+    const quiet = p.quiet.enabled ? tr(`de ${timeDisplay(p.quiet.from)} a ${timeDisplay(p.quiet.to)}`, `from ${timeDisplay(p.quiet.from)} to ${timeDisplay(p.quiet.to)}`, `dalle ${timeDisplay(p.quiet.from)} alle ${timeDisplay(p.quiet.to)}`) : tr('de 1:00 a 6:00', 'from 1:00 to 6:00', 'dalle 1:00 alle 6:00')
+    let text = tr('**Aula siempre activa está encendida.** Esto es lo que haré por ti:', "**Aula always on is now on.** Here's what I'll do for you:", '**Aula sempre attiva è accesa.** Ecco cosa farò per te:') + '\n\n' + lines.join('\n')
+    text += '\n\n' + tr(`Como mucho ${l.noticesPerHour} avisos por hora (lo urgente siempre llega) y lo demás te espera en Novedades.`, `At most ${l.noticesPerHour} notifications per hour (urgent ones always arrive); the rest waits for you in your Inbox.`, `Al massimo ${l.noticesPerHour} avvisi all’ora (quelli urgenti arrivano sempre); il resto ti aspetta in Novità.`)
+    text += '\n\n' + tr(`En tu plataforma solo leo: nunca entrego tareas, empiezo exámenes, envío mensajes ni cambio nada, y no inicio sesión por mi cuenta. No te molesto ${quiet} y no paso del presupuesto diario que elegiste.`, `On your platform I only read: I never submit work, start exams, send messages or change anything, and I don't sign in on my own. I won't disturb you ${quiet} and I stay within the daily budget you chose.`, `Sulla tua piattaforma leggo soltanto: non consegno mai compiti, non avvio esami, non invio messaggi né modifico nulla, e non accedo da sola. Non ti disturbo ${quiet} e rispetto il budget giornaliero che hai scelto.`)
     const card = actionsCard(tr('Aula siempre activa', 'Aula always on'), [
       cardAction('openAutomation', tr('Ver y ajustar', 'See and adjust'), { symbol: 'sliders', prominent: true }),
       cardAction('openSettings', tr('Estilo, silencio y presupuesto', 'Style, quiet hours and budget'), { value: 'automations' })

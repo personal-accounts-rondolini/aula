@@ -7,28 +7,28 @@ import { tr } from '@shared/ai/i18n'
 export type FakeIntent = 'event' | 'course' | 'quiz' | 'flashcards' | 'hint' | 'mistake' | 'code' | 'answer'
 
 const WEEKDAYS: Array<[RegExp, number]> = [
-  [/\b(sunday|domingo)\b/, 0], [/\b(monday|lunes)\b/, 1], [/\b(tuesday|martes)\b/, 2], [/\b(wednesday|miercoles)\b/, 3],
-  [/\b(thursday|jueves)\b/, 4], [/\b(friday|viernes)\b/, 5], [/\b(saturday|sabado)\b/, 6]
+  [/\b(sunday|domingo|domenica)\b/, 0], [/\b(monday|lunes|lunedi)\b/, 1], [/\b(tuesday|martes|martedi)\b/, 2], [/\b(wednesday|miercoles|mercoledi)\b/, 3],
+  [/\b(thursday|jueves|giovedi)\b/, 4], [/\b(friday|viernes|venerdi)\b/, 5], [/\b(saturday|sabado|sabato)\b/, 6]
 ]
-const EXAM_WORDS = /\b(test|exam|quiz|midterm|final|examen|prueba|parcial|control)\b/
+const EXAM_WORDS = /\b(test|exam|quiz|midterm|final|examen|prueba|parcial|control|esame|verifica|prova)\b/
 // «Explícame mi error» (práctica) y «explícame este concepto de otra forma» (lección), tras fallar un ejercicio
-const MISTAKE = /\b(my mistake|my error|why my answer|where did i go wrong|concept another way|mi error|por que mi respuesta|en que me equivoque|concepto de otra forma)\b/
+const MISTAKE = /\b(my mistake|my error|why my answer|where did i go wrong|concept another way|mi error|por que mi respuesta|en que me equivoque|concepto de otra forma|il mio errore|spiegami il mio errore|concetto in un altro modo)\b/
 // «enséñame código», «a Python function»: la respuesta lleva bloques de código (así se ve cómo se escriben en vivo)
-const CODE_ASK = /\b(code|codigo|python|javascript|typescript|snippet|script)\b/
-const COURSE_ASK = /\b(make|create|build|prepare|set up)\b.*\bcourse\b|\b(crea|creame|haz|hazme|prepara|preparame|monta|montame)\b.*\bcurso\b/
+const CODE_ASK = /\b(code|codigo|codice|python|javascript|typescript|snippet|script)\b/
+const COURSE_ASK = /\b(make|create|build|prepare|set up)\b.*\bcourse\b|\b(crea|creame|haz|hazme|prepara|preparame|monta|montame)\b.*\bcurso\b|\b(crea|cream[ii]|fammi|prepara|preparami)\b.*\bcorso\b/
 // «sin» y «tan» también son palabras españolas: solo cuentan seguidas de un ángulo o una variable
-const TRIG = /\b(trig\w*|sine|cosine|tangent|(?:sin|cos|tan)\s*(?:\d|\(|θ|[xt]\b)|cos|unit circle|reference angles?|exact values?|radians?|quadrants?|seno|coseno|tangente|circulo unidad|circunferencia unidad|angulos? de referencia|valores exactos|radianes|cuadrantes?)\b|°/
+const TRIG = /\b(trig\w*|sine|cosine|tangent|(?:sin|cos|tan)\s*(?:\d|\(|θ|[xt]\b)|cos|unit circle|reference angles?|exact values?|radians?|quadrants?|seno|coseno|tangente|circulo unidad|circunferencia unidad|circonferenza goniometrica|angulos? de referencia|angol[oi] di riferimento|valores exactos|valori esatti|radianes|radianti|cuadrantes?|quadrant[ei])\b|°/
 
 /** ¿Se habla de trigonometría? (el curso de ejemplo es «Exam #2 · MATH 101»). */
 export function isTrig(message: string): boolean {
   return TRIG.test(foldPlain(message))
 }
 
-/** ¿Cuándo? «on Monday», «tomorrow», «el lunes», «mañana»… (sin día no hay evento que apuntar). */
+/** ¿Cuándo? «on Monday», «tomorrow», «el lunes», «mañana», «domani», «lunedì»… (sin día no hay evento que apuntar). */
 function dayOffset(m: string, now: Date): number | undefined {
-  if (/\b(today|hoy)\b/.test(m)) return 0
+  if (/\b(today|hoy|oggi)\b/.test(m)) return 0
   // «mañana» es el día de después, salvo «por la mañana» / «de la mañana»
-  if (/\btomorrow\b/.test(m) || (/\bmanana\b/.test(m) && !/\b(por|de) la manana\b/.test(m))) return 1
+  if (/\b(tomorrow|domani)\b/.test(m) || (/\bmanana\b/.test(m) && !/\b(por|de) la manana\b/.test(m))) return 1
   for (const [re, day] of WEEKDAYS) {
     if (re.test(m)) {
       const d = (day - now.getDay() + 7) % 7
@@ -41,10 +41,10 @@ function dayOffset(m: string, now: Date): number | undefined {
 export function fakeIntent(message: string): FakeIntent {
   const m = foldPlain(message)
   if (COURSE_ASK.test(m)) return 'course'
-  if (EXAM_WORDS.test(m) && dayOffset(m, new Date()) !== undefined && !/\b(quiz me|ponme|hazme)\b/.test(m)) return 'event'
-  if (/\b(flashcards?|tarjetas?)\b/.test(m)) return 'flashcards'
+  if (EXAM_WORDS.test(m) && dayOffset(m, new Date()) !== undefined && !/\b(quiz me|ponme|hazme|fammi)\b/.test(m)) return 'event'
+  if (/\b(flashcards?|tarjetas?|schede)\b/.test(m)) return 'flashcards'
   if (/\b(quiz|test|cuestionario)\b/.test(m)) return 'quiz'
-  if (/\b(hint|clue|pista)\b/.test(m)) return 'hint'
+  if (/\b(hint|clue|pista|suggerimento|indizio)\b/.test(m)) return 'hint'
   if (MISTAKE.test(m)) return 'mistake'
   if (CODE_ASK.test(m)) return 'code'
   return 'answer'
@@ -69,7 +69,7 @@ export function fakeEvent(message: string, now = new Date()): FakeEvent | undefi
   if (offset === undefined) return undefined
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
   const date = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
-  const time = /\b(?:at|a las|a la)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/.exec(m) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(m)
+  const time = /\b(?:at|a las|a la|alle)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/.exec(m) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(m)
   let start = date
   if (time) {
     let h = Number(time[1])
@@ -81,16 +81,17 @@ export function fakeEvent(message: string, now = new Date()): FakeEvent | undefi
   }
   const raw = message.replace(/\s+/g, ' ')
   const kindWord = (EXAM_WORDS.exec(m)?.[1] ?? 'exam')
-  const kind: FakeEvent['kind'] = kindWord === 'quiz' ? 'quiz' : 'exam'
+  const kind: FakeEvent['kind'] = kindWord === 'quiz' || kindWord === 'verifica' ? 'quiz' : 'exam'
   // «an English test» / «my chemistry midterm»
   const en = /\b(?:an?|my|the|our)\s+((?:[A-Za-zÀ-ÿ]+\s+){0,2}?)(test|exam|quiz|midterm|final)\b/i.exec(raw)
-  // «prueba de inglés» / «examen del parcial»
-  const es = /\b(examen|prueba|parcial|control)\s+(?:de|del)\s+([A-Za-zÀ-ÿ]+)/i.exec(raw)
+  // «prueba de inglés» / «examen del parcial» / «esame di matematica»
+  const esOrIt = /\b(examen|prueba|parcial|control|esame|verifica|prova)\s+(?:de|del|di|d’|d')\s*([A-Za-zÀ-ÿ]+)/i.exec(raw)
   let title: string
   let subject = ''
-  if (es) {
-    title = cap(`${es[1].toLowerCase()} de ${es[2].toLowerCase()}`)
-    subject = cap(es[2].toLowerCase())
+  if (esOrIt) {
+    const prep = /^(?:esame|verifica|prova)$/i.test(esOrIt[1]) ? 'di' : 'de'
+    title = cap(`${esOrIt[1].toLowerCase()} ${prep} ${esOrIt[2].toLowerCase()}`)
+    subject = cap(esOrIt[2].toLowerCase())
   } else if (en) {
     subject = en[1].trim()
     title = cap(`${subject ? subject + ' ' : ''}${en[2].toLowerCase()}`)
@@ -103,7 +104,7 @@ export function fakeEvent(message: string, now = new Date()): FakeEvent | undefi
 /** Lo que el estudiante quiere estudiar («Make me a course on organic chemistry» → «Organic chemistry»). */
 export function fakeCourseTitle(message: string): string {
   const raw = message.replace(/\s+/g, ' ').trim()
-  const t = /\b(?:on|about|for|of|de|sobre|para)\s+(.+?)[.?!]*$/i.exec(raw)?.[1]?.replace(/^(?:my|mi|el|la|los|las|the)\s+/i, '').trim()
+  const t = /\b(?:on|about|for|of|de|sobre|para|su|di|per)\s+(.+?)[.?!]*$/i.exec(raw)?.[1]?.replace(/^(?:my|mi|el|la|los|las|the|il|lo|i|gli|le|l’|l')\s+/i, '').trim()
   return cap(t && t.length > 1 ? t.slice(0, 80) : tr('Mi curso', 'My course'))
 }
 
@@ -204,7 +205,7 @@ function seenLine(courses: number | undefined): string {
   if (courses === undefined) return ''
   return courses === 0
     ? tr('He mirado tu Aula: aún no tienes cursos. ', "I've looked at your Aula: you have no courses yet. ")
-    : tr(`He mirado tu Aula: tienes ${courses} ${courses === 1 ? 'curso' : 'cursos'}. `, `I've looked at your Aula: you have ${courses} ${courses === 1 ? 'course' : 'courses'}. `)
+    : tr(`He mirado tu Aula: tienes ${courses} ${courses === 1 ? 'curso' : 'cursos'}. `, `I've looked at your Aula: you have ${courses} ${courses === 1 ? 'course' : 'courses'}. `, `Ho controllato il tuo Aula: hai ${courses} ${courses === 1 ? 'corso' : 'corsi'}. `)
 }
 
 /** La respuesta de Aula simulada (con un bloque visual de verdad, para que se vea cómo se dibuja). */
@@ -212,12 +213,13 @@ export function fakeAnswer(message: string, courses: number | undefined, mention
   const asked = message.split('\n')[0].slice(0, 120)
   const seen = seenLine(courses)
   const about = mentioned.length
-    ? tr(`Lo que mencionaste: ${mentioned.map((t) => `«${t}»`).join(', ')}. `, `What you mentioned: ${mentioned.map((t) => `“${t}”`).join(', ')}. `)
+    ? tr(`Lo que mencionaste: ${mentioned.map((t) => `«${t}»`).join(', ')}. `, `What you mentioned: ${mentioned.map((t) => `“${t}”`).join(', ')}. `, `Ciò che hai menzionato: ${mentioned.map((t) => `«${t}»`).join(', ')}. `)
     : ''
   const plot = '{"type":"plot","title":"f(x) = x² − 4","xMin":-4,"xMax":4,"yMin":-5,"yMax":6,"curves":[{"expr":"x^2-4","label":"f","color":"accent"}],"points":[{"x":"-2","y":"0","label":"(-2, 0)"},{"x":"2","y":"0","label":"(2, 0)"}]}'
   return tr(
     `${seen}${about}Sobre «${asked}»: te lo explico con un ejemplo sencillo.\n\nUna función cuadrática como $f(x) = x^2 - 4$ corta el eje $x$ donde $f(x) = 0$, es decir, en $x = \\pm 2$:\n\n\`\`\`aula-block\n${plot}\n\`\`\`\n\n**Idea clave:** el vértice está en $(0, -4)$ y la parábola se abre hacia arriba porque el coeficiente de $x^2$ es positivo.\n\n¿Quieres que te ponga un test rápido para comprobarlo?`,
-    `${seen}${about}About “${asked}”: let me explain it with a simple example.\n\nA quadratic function such as $f(x) = x^2 - 4$ crosses the $x$ axis where $f(x) = 0$, that is, at $x = \\pm 2$:\n\n\`\`\`aula-block\n${plot}\n\`\`\`\n\n**Key idea:** the vertex is at $(0, -4)$ and the parabola opens upwards because the coefficient of $x^2$ is positive.\n\nWould you like a quick quiz to check it?`
+    `${seen}${about}About “${asked}”: let me explain it with a simple example.\n\nA quadratic function such as $f(x) = x^2 - 4$ crosses the $x$ axis where $f(x) = 0$, that is, at $x = \\pm 2$:\n\n\`\`\`aula-block\n${plot}\n\`\`\`\n\n**Key idea:** the vertex is at $(0, -4)$ and the parabola opens upwards because the coefficient of $x^2$ is positive.\n\nWould you like a quick quiz to check it?`,
+    `${seen}${about}Riguardo a «${asked}»: te lo spiego con un esempio semplice.\n\nUna funzione quadratica come $f(x) = x^2 - 4$ interseca l’asse $x$ dove $f(x) = 0$, cioè in $x = \\pm 2$:\n\n\`\`\`aula-block\n${plot}\n\`\`\`\n\n**Idea chiave:** il vertice si trova in $(0, -4)$ e la parabola è rivolta verso l’alto perché il coefficiente di $x^2$ è positivo.\n\nVuoi fare un quiz veloce per verificarlo?`
   )
 }
 
@@ -230,7 +232,8 @@ export function fakeCodeAnswer(): string {
   const shell = `${F}bash\npython3 squares.py > "$HOME/squares.txt"\n${F}`
   return tr(
     `Aquí tienes una función de Python: \`squares(n)\` devuelve los $n$ primeros cuadrados con una lista por comprensión.\n\n${code}\n\nImprime:\n\n${output}\n\nPara guardarlo en un archivo desde la terminal:\n\n${shell}\n\n¿Probamos una versión con un generador?`,
-    `Here's a small Python function: \`squares(n)\` returns the first $n$ squares with a list comprehension.\n\n${code}\n\nIt prints:\n\n${output}\n\nTo save it to a file from a terminal:\n\n${shell}\n\nShall we try a version with a generator?`
+    `Here's a small Python function: \`squares(n)\` returns the first $n$ squares with a list comprehension.\n\n${code}\n\nIt prints:\n\n${output}\n\nTo save it to a file from a terminal:\n\n${shell}\n\nShall we try a version with a generator?`,
+    `Ecco una semplice funzione Python: \`squares(n)\` restituisce i primi $n$ quadrati con una list comprehension.\n\n${code}\n\nStampa:\n\n${output}\n\nPer salvarlo in un file dal terminale:\n\n${shell}\n\nProviamo una versione con un generatore?`
   )
 }
 
@@ -268,7 +271,8 @@ export function fakeCitedAnswer(message: string, passage: FakePassage, courseTit
   const plot = trigPlot(message)
   return tr(
     `Lo he buscado en tus materiales de «${courseTitle}». Esto dicen:\n\n> ${quote}\n\n(Fuente: ${passage.cite})\n\nEn la gráfica se ve: el **tamaño** sale del ángulo de referencia y el **signo**, del cuadrante.\n\n\`\`\`aula-block\n${plot}\n\`\`\`\n\n¿Te pongo un test rápido de valores exactos?`,
-    `I looked it up in your materials for “${courseTitle}”. Here's what they say:\n\n> ${quote}\n\n(Source: ${passage.cite})\n\nYou can see it on the graph: the **size** comes from the reference angle and the **sign** from the quadrant.\n\n\`\`\`aula-block\n${plot}\n\`\`\`\n\nWant a quick quiz on exact values?`
+    `I looked it up in your materials for “${courseTitle}”. Here's what they say:\n\n> ${quote}\n\n(Source: ${passage.cite})\n\nYou can see it on the graph: the **size** comes from the reference angle and the **sign** from the quadrant.\n\n\`\`\`aula-block\n${plot}\n\`\`\`\n\nWant a quick quiz on exact values?`,
+    `Ho cercato nei tuoi materiali di «${courseTitle}». Ecco cosa dicono:\n\n> ${quote}\n\n(Fonte: ${passage.cite})\n\nSi vede dal grafico: il **valore assoluto** deriva dall’angolo di riferimento e il **segno** dal quadrante.\n\n\`\`\`aula-block\n${plot}\n\`\`\`\n\nVuoi fare un quiz veloce sui valori esatti?`
   )
 }
 
@@ -278,7 +282,7 @@ export function fakeHint(hints: readonly string[]): string {
     return tr('Una pista: empieza por escribir lo que sabes y lo que te piden, y busca qué los une. Dime qué te sale y lo vemos juntos.',
       "A hint: start by writing down what you know and what you're asked for, and look for what connects them. Tell me what you get and we'll check it together.")
   }
-  return tr(`Una pista, sin darte la respuesta: ${hints[0]}\n\nPruébalo y dime qué te sale.`, `A hint, without giving it away: ${hints[0]}\n\nTry it and tell me what you get.`)
+  return tr(`Una pista, sin darte la respuesta: ${hints[0]}\n\nPruébalo y dime qué te sale.`, `A hint, without giving it away: ${hints[0]}\n\nTry it and tell me what you get.`, `Un suggerimento, senza darti la risposta: ${hints[0]}\n\nProva e dimmi cosa ottieni.`)
 }
 
 /** «Explícame mi error»: el porqué del error que reconoció el corrector (o el error típico que coincide con su respuesta)
@@ -288,20 +292,22 @@ export function fakeMistake(ex: { wrongs?: unknown; hints?: unknown }, input?: s
   const wrongs = Array.isArray(ex.wrongs) ? ex.wrongs : []
   const typical = input ? wrongs.find((w) => typeof w?.input === 'string' && typeof w?.why === 'string' && norm(w.input) === norm(input))?.why : undefined
   // «No es correcto.» no es un porqué: es lo que el corrector ya dijo (citarlo como razón sonaba a respuesta enlatada)
-  const generic = !why || /^(no es correcto|that'?s not correct|that’s not correct)\.?$/iu.test(why.trim())
+  const generic = !why || /^(no es correcto|non è corretto|that'?s not correct|that’s not correct)\.?$/iu.test(why.trim())
   const reason = ((generic ? undefined : why?.trim()) || typical)?.trim()
   const hint = Array.isArray(ex.hints) ? ex.hints.find((h): h is string => typeof h === 'string' && h.trim() !== '') : undefined
   const yours = input ? (/[\\^_{}]/.test(input) && !input.includes('$') ? `$${input}$` : `**${input}**`) : undefined
-  const nudge = hint ? tr(`\n\n**Una pista para el siguiente intento:** ${hint}`, `\n\n**A nudge for your next try:** ${hint}`) : ''
+  const nudge = hint ? tr(`\n\n**Una pista para el siguiente intento:** ${hint}`, `\n\n**A nudge for your next try:** ${hint}`, `\n\n**Un suggerimento per il prossimo tentativo:** ${hint}`) : ''
   if (reason) {
     return tr(
       `${yours ? `Respondiste ${yours}. ` : ''}Esto es lo que falla:\n\n> ${reason}${nudge}\n\nCorrige eso y vuelve a intentarlo: todavía no te doy la solución completa.`,
-      `${yours ? `You answered ${yours}. ` : ''}Here's what's off:\n\n> ${reason}${nudge}\n\nFix that and try again. I won't give you the full solution yet.`
+      `${yours ? `You answered ${yours}. ` : ''}Here's what's off:\n\n> ${reason}${nudge}\n\nFix that and try again. I won't give you the full solution yet.`,
+      `${yours ? `Hai risposto ${yours}. ` : ''}Ecco cosa non torna:\n\n> ${reason}${nudge}\n\nCorreggi questo punto e riprova: non ti do ancora la soluzione completa.`
     )
   }
   return tr(
     `${yours ? `Respondiste ${yours}, y todavía no es lo que pide el enunciado. ` : ''}Vuelve a leer qué te piden y repasa cada paso.${nudge}\n\nDime qué te sale y lo vemos juntos.`,
-    `${yours ? `You answered ${yours}, which isn't quite what the question asks for yet. ` : ''}Reread what it's asking and check each step.${nudge}\n\nTell me what you get and we'll check it together.`
+    `${yours ? `You answered ${yours}, which isn't quite what the question asks for yet. ` : ''}Reread what it's asking and check each step.${nudge}\n\nTell me what you get and we'll check it together.`,
+    `${yours ? `Hai risposto ${yours}, ma non è ancora ciò che chiede il testo. ` : ''}Rileggi cosa viene richiesto e controlla ogni passaggio.${nudge}\n\nDimmi cosa ottieni e lo vediamo insieme.`
   )
 }
 
@@ -310,10 +316,11 @@ export function fakeEventWrapUp(e: { added: boolean; title: string; course?: 'cr
   if (!e.added) return tr('Vale, no lo apunto. Si cambias de idea, dímelo.', "Okay, I won't add it. If you change your mind, just tell me.")
   switch (e.course) {
     case 'created': return tr(`Listo: «${e.title}» está en tu calendario y ya estoy preparando el curso. Lo verás en la barra lateral; mientras, podemos seguir hablando.`,
-      `Done: “${e.title}” is in your calendar and I'm already preparing the course. You'll see it in the sidebar; we can keep talking meanwhile.`)
-    case 'card': return tr(`«${e.title}» ya está en tu calendario. Te he dejado una tarjeta para preparar el curso cuando quieras.`, `“${e.title}” is in your calendar. I've left you a card to prepare the course whenever you like.`)
-    case 'failed': return tr(`«${e.title}» ya está en tu calendario, pero no pude empezar el curso. Pruébalo desde «Nuevo curso».`, `“${e.title}” is in your calendar, but I couldn't start the course. Try it from “New course”.`)
-    default: return tr(`«${e.title}» ya está en tu calendario. Si quieres prepararlo más adelante, pídemelo.`, `“${e.title}” is in your calendar. If you want to prepare for it later, just ask.`)
+      `Done: “${e.title}” is in your calendar and I'm already preparing the course. You'll see it in the sidebar; we can keep talking meanwhile.`,
+      `Fatto: «${e.title}» è nel tuo calendario e sto già preparando il corso. Lo vedrai nella barra laterale; intanto possiamo continuare a parlare.`)
+    case 'card': return tr(`«${e.title}» ya está en tu calendario. Te he dejado una tarjeta para preparar el curso cuando quieras.`, `“${e.title}” is in your calendar. I've left you a card to prepare the course whenever you like.`, `«${e.title}» è già nel tuo calendario. Ti ho lasciato una scheda per preparare il corso quando vuoi.`)
+    case 'failed': return tr(`«${e.title}» ya está en tu calendario, pero no pude empezar el curso. Pruébalo desde «Nuevo curso».`, `“${e.title}” is in your calendar, but I couldn't start the course. Try it from “New course”.`, `«${e.title}» è già nel tuo calendario, ma non sono riuscito ad avviare il corso. Prova da «Nuovo corso».`)
+    default: return tr(`«${e.title}» ya está en tu calendario. Si quieres prepararlo más adelante, pídemelo.`, `“${e.title}” is in your calendar. If you want to prepare for it later, just ask.`, `«${e.title}» è già nel tuo calendario. Se vorrai prepararlo più avanti, chiedimelo pure.`)
   }
 }
 
@@ -321,8 +328,9 @@ export function fakeEventWrapUp(e: { added: boolean; title: string; course?: 'cr
 export function fakeCourseWrapUp(title: string, outcome: 'created' | 'card' | 'declined' | 'failed'): string {
   switch (outcome) {
     case 'created': return tr(`Estoy preparando «${title}»: lecciones, práctica, tarjetas y un simulacro, con las respuestas comprobadas. Lo verás en la barra lateral.`,
-      `I'm preparing “${title}”: lessons, practice, flashcards and a mock exam, with every answer checked. You'll see it in the sidebar.`)
-    case 'card': return tr(`Te he dejado una tarjeta para abrir «${title}» en «Nuevo curso», ya relleno.`, `I've left you a card to open “${title}” in “New course”, already filled in.`)
+      `I'm preparing “${title}”: lessons, practice, flashcards and a mock exam, with every answer checked. You'll see it in the sidebar.`,
+      `Sto preparando «${title}»: lezioni, pratica, flashcard e una simulazione, con tutte le risposte verificate. Lo vedrai nella barra laterale.`)
+    case 'card': return tr(`Te he dejado una tarjeta para abrir «${title}» en «Nuevo curso», ya relleno.`, `I've left you a card to open “${title}” in “New course”, already filled in.`, `Ti ho lasciato una scheda per aprire «${title}» in «Nuovo corso», già precompilato.`)
     case 'declined': return tr('Vale, no lo creo. Si cambias de idea, dímelo.', "Okay, I won't create it. If you change your mind, just tell me.")
     default: return tr('No pude empezar el curso. Pruébalo desde «Nuevo curso».', "I couldn't start the course. Try it from “New course”.")
   }

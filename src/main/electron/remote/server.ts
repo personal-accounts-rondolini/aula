@@ -47,7 +47,7 @@ export interface RemoteServerOptions {
   rendererRoot: string
   /** El icono de Aula (PNG), para «Añadir a la pantalla de inicio». */
   icon?: string
-  language: () => 'es' | 'en'
+  language: () => 'es' | 'en' | 'it'
   version: string
   /** Clave compartida con el proceso auxiliar de Tailscale: demuestra que una conexión llega por él. */
   proxyKey: string

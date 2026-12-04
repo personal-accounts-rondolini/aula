@@ -33,11 +33,14 @@ export interface InstallSamplesOptions {
 export function installSampleCourses(library: Library, opts: InstallSamplesOptions = {}): ItemID[] {
   if ((opts.onlyIfEmpty ?? true) && library.packIDs().length > 0) return []
   const ids: ItemID[] = []
-  const spanish = (opts.language ?? 'es').toLowerCase().startsWith('es')
-  // en inglés, el curso de trigonometría que viene con la app (con sus materiales); si no está, el de funciones
+  const low = (opts.language ?? 'es').toLowerCase()
+  const spanish = low.startsWith('es')
+  const italian = low.startsWith('it')
+  // en inglés/italiano, el curso de trigonometría que viene con la app (con sus materiales); si no está, el de funciones
   const bundled = !spanish && opts.bundledCourseDir ? installBundledCourse(library, opts.bundledCourseDir, opts.now) : null
   if (bundled) ids.push(bundled)
-  const courses: Array<[Pack, Skill[]]> = spanish ? [functionsCourse(opts.now), welcomeCourse()] : [...(bundled ? [] : [functionsCourse(opts.now)]), welcomeCourseEn()]
+  const welcome = spanish ? welcomeCourse() : italian ? welcomeCourseIt() : welcomeCourseEn()
+  const courses: Array<[Pack, Skill[]]> = spanish ? [functionsCourse(opts.now), welcome] : [...(bundled ? [] : [functionsCourse(opts.now)]), welcome]
   for (const [pack, skills] of courses) {
     if (library.openPack(pack.id)) continue
     // la bienvenida instalada por versiones anteriores (o en el otro idioma) no se duplica
@@ -567,5 +570,108 @@ function retrievalSkillEn(): Skill {
       })
     ],
     cards: [card('retrieval', 'Retrieval practice', 'Trying to recall the answer before looking at it; it strengthens memory more than rereading.')]
+  })
+}
+
+// MARK: Bienvenida en italiano (mismo curso, para quien usa Aula en italiano)
+
+export function welcomeCourseIt(): [Pack, Skill[]] {
+  const pack = decodePack({
+    id: WELCOME_IDS[3], title: 'Benvenuto in Aula', subject: 'Imparare a imparare', language: 'it', icon: 'idea', hue: WELCOME_HUE,
+    units: [{ id: 'u1', title: 'Studiare in modo efficace', summary: 'Le tecniche più efficaci e come le usa Aula', skillIDs: ['memory', 'retrieval'] }],
+    skills: [
+      skillRef('memory', 'u1', 'La curva dell’oblio e il ripasso spaziato', 'Perché dimentichi e come evitarlo.', ['Spiegare la curva dell’oblio', 'Pianificare i ripassi spaziati'], 50, 12, 0),
+      skillRef('retrieval', 'u1', 'Pratica di recupero', 'Rispondere senza guardare insegna più che rileggere.', ['Distinguere il rileggere dal ricordare', 'Usare la pratica di recupero'], 50, 12, 1, ['memory'])
+    ]
+  })
+  return [pack, [memorySkillIt(), retrievalSkillIt()]]
+}
+
+function memorySkillIt(): Skill {
+  return decodeSkill({
+    id: 'memory', title: 'La curva dell’oblio e il ripasso spaziato', summary: 'Perché dimentichi e come evitarlo.',
+    objectives: ['Spiegare la curva dell’oblio', 'Pianificare i ripassi spaziati'], status: 'ready',
+    lesson: [
+      text('# Perché dimentichiamo\n\nNel 1885 Hermann Ebbinghaus misurò quanto ricordava di elenchi di sillabe senza senso. Scoprì qualcosa di scomodo: **si dimentica molto in fretta all’inizio**, e poi più lentamente.'),
+      block('predict', {
+        question: 'Se studi qualcosa una sola volta e non lo rivedi più, quanto pensi che ricorderai dopo **una settimana**?',
+        options: [predictOption('Più della metà', false), predictOption('Meno di un quarto', true, 'Negli esperimenti classici resta circa il 20–25%.'), predictOption('Quasi tutto', false)],
+        explanation: 'Ecco perché rileggere la sera prima dà una falsa sensazione di padronanza.'
+      }),
+      block('chart', {
+        kind: 'line', title: 'Ciò che ricordi senza ripassare (%)', xLabel: 'Giorni', yLabel: 'Ricordo',
+        series: [{ name: 'Senza ripasso', points: [{ label: '0', x: 0, y: 100 }, { label: '1', x: 1, y: 40 }, { label: '2', x: 2, y: 30 }, { label: '7', x: 7, y: 22 }, { label: '30', x: 30, y: 15 }] }],
+        unit: '%', caption: 'Valori approssimativi della curva classica di Ebbinghaus.'
+      }),
+      callout('definition', 'Rivedere le informazioni **poco prima di dimenticarle**, a intervalli sempre più lunghi (1 giorno, 3 giorni, 1 settimana, 1 mese…). Ogni ripasso riuscito rende il ricordo più duraturo.', 'Ripasso spaziato'),
+      block('timeline', {
+        title: 'Un calendario tipico di ripasso',
+        events: [
+          { when: 'Giorno 0', title: 'Studi' }, { when: 'Giorno 1', title: '1º ripasso', md: 'Lo rivedi provando prima a ricordarlo.' },
+          { when: 'Giorno 3', title: '2º ripasso' }, { when: 'Giorno 8', title: '3º ripasso' }, { when: 'Giorno 30', title: '4º ripasso', md: 'Ora è nella memoria a lungo termine.' }
+        ]
+      }),
+      callout('tip', 'Le tue **flashcard** e il **quaderno degli errori** usano un algoritmo di ripetizione spaziata (FSRS). Tu rispondi solo «Di nuovo», «Difficile», «Bene» o «Facile»: Aula decide quando richiederlo.', 'Come lo fa Aula'),
+      block('recap', { points: ['Senza ripassare, dimentichi in fretta all’inizio.', 'Ripassare prima di dimenticare rafforza più che rileggere.', 'Gli intervalli crescono ad ogni risposta corretta.'] })
+    ],
+    exercises: [
+      ex('m-e1', 'memory', 1, 'Quando è più efficace ripassare un argomento?', choice([
+        ['a', 'Subito dopo averlo studiato, molte volte di fila', false, 'Ammassare lo studio dà l’illusione di sapere, non un ricordo duraturo.'],
+        ['b', 'Poco prima di dimenticarlo, a intervalli crescenti', true],
+        ['c', 'Solo la sera prima dell’esame', false, 'Funziona per il giorno dopo, ma si dimentica subito.']
+      ])),
+      ex('m-e2', 'memory', 1, 'Vero o falso: dimentichiamo sempre alla stessa velocità.', { kind: 'truefalse', value: false }, {
+        solution: 'Dimentichiamo molto in fretta all’inizio e più lentamente in seguito.'
+      }),
+      ex('m-e3', 'memory', 2, 'Completa: il [[1]] spaziato consiste nel rivedere le informazioni a intervalli sempre più [[2]].',
+        { kind: 'cloze', text: '', blanks: [{ accepted: ['ripasso', 'ripetizione'] }, { accepted: ['lunghi', 'ampi'] }] }),
+      ex('m-e4', 'memory', 2, 'Ordina un piano di ripasso dall’intervallo più breve al più lungo.', { kind: 'ordering', items: ['1 giorno', '3 giorni', '1 settimana', '1 mese'] })
+    ],
+    cards: [
+      card('memory', 'Cosa dice la curva dell’oblio?', 'Che si dimentica molto in fretta all’inizio e più lentamente in seguito.'),
+      card('memory', 'Ripasso spaziato', 'Rivedere le informazioni poco prima di dimenticarle, a intervalli sempre più lunghi.')
+    ]
+  })
+}
+
+function retrievalSkillIt(): Skill {
+  return decodeSkill({
+    id: 'retrieval', title: 'Pratica di recupero', summary: 'Rispondere senza guardare insegna più che rileggere.',
+    objectives: ['Distinguere il rileggere dal ricordare', 'Usare la pratica di recupero'], prerequisites: ['memory'], status: 'ready',
+    lesson: [
+      text('# Ricordare rafforza\n\nProvare a **tirare fuori la risposta dalla testa** (anche sbagliando) costruisce memoria molto più che rileggere lo stesso testo. Si chiama *pratica di recupero* o *effetto test*.'),
+      block('compare', {
+        title: 'Due modi di studiare', leftTitle: 'Rileggere', rightTitle: 'Recuperare',
+        rows: [
+          { label: 'Come sembra', left: 'Facile e comodo', right: 'Difficile (ed è un bene)' },
+          { label: 'Dopo una settimana', left: 'Si dimentica molto', right: 'Si ricorda molto di più' },
+          { label: 'Esempio', left: 'Sottolineare il libro', right: 'Fare un esercizio senza guardare la soluzione' }
+        ]
+      }),
+      callout('remember', 'Se un esercizio ti costa fatica, **non è un segno di fallimento**: quello sforzo è ciò che rafforza la memoria. Sbagliare e leggere la spiegazione insegna più che indovinare per caso.'),
+      block('steps', {
+        title: 'Come esercitarsi con Aula',
+        steps: [
+          { title: 'Impara', md: 'Segui la lezione dell’argomento.' }, { title: 'Pratica', md: 'Risolvi esercizi *senza guardare* la teoria.' },
+          { title: 'Rivedi i tuoi errori', md: 'Leggi «Cos’è successo?» per ogni errore.' },
+          { title: 'Ripeti a distanza', md: 'Le flashcard e il quaderno degli errori riportano ciò che stai per dimenticare.' }
+        ]
+      }),
+      block('recap', { points: ['Recuperare > rileggere.', 'Lo sforzo desiderabile rafforza la memoria.', 'Gli errori sono informazioni.'] })
+    ],
+    exercises: [
+      ex('r-e1', 'retrieval', 1, 'Quale tecnica si basa sul provare a ricordare la risposta prima di guardarla?', {
+        kind: 'short', accepted: ['pratica di recupero', 'recupero', 'effetto test', 'retrieval practice'], keywords: ['recuper|test|ricord']
+      }, { solution: 'Si chiama **pratica di recupero** (o effetto test).' }),
+      ex('r-e2', 'retrieval', 2, 'Spiega con parole tue perché rileggere è meno efficace che fare esercizi.', {
+        kind: 'open',
+        modelAnswer: 'Rileggere dà una sensazione di familiarità (tutto sembra noto) ma non obbliga a recuperare le informazioni; ricordarle attivamente rafforza la memoria.',
+        rubric: [
+          { text: 'Menziona che rileggere dà una falsa sensazione di padronanza / familiarità', points: 1 },
+          { text: 'Dice che recuperare o ricordare attivamente rafforza la memoria', points: 1 }
+        ]
+      })
+    ],
+    cards: [card('retrieval', 'Pratica di recupero', 'Provare a ricordare la risposta prima di guardarla; rafforza la memoria più che rileggere.')]
   })
 }

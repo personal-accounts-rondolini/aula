@@ -28,7 +28,7 @@ export type SmilesErrorKind =
   | { type: 'reactionArrows' }
   | { type: 'reactionSide'; side: 'reactants' | 'products' }
 
-type Lang = 'es' | 'en'
+type Lang = 'es' | 'en' | 'it'
 
 const atomList = (atoms: readonly number[]): string => atoms.slice(0, 8).join(', ') + (atoms.length > 8 ? '…' : '')
 
@@ -84,10 +84,37 @@ const EN: typeof ES = {
   reactionSide: (k) => (k.side === 'reactants' ? 'The reaction has no reactants.' : 'The reaction has no products.')
 }
 
-/** Mensaje de un error de SMILES (por defecto en el idioma de ChemKit; cualquier idioma que no sea español, en inglés). */
+const IT: typeof ES = {
+  empty: () => 'La stringa SMILES è vuota.',
+  tooLong: (k) => `La stringa SMILES è troppo lunga (massimo ${k.limit} caratteri).`,
+  tooManyAtoms: (k) => `La molecola è troppo grande per essere disegnata (massimo ${k.limit} atomi esclusi gli H).`,
+  unexpectedChar: (k) => `Non capisco «${k.char}» alla posizione ${k.pos} della stringa SMILES.`,
+  looksLikeFormula: (k) => `C’è un’H isolata alla posizione ${k.pos}: sembra una formula condensata. In SMILES gli idrogeni si omettono (etanolo = CCO); quando serve, va tra parentesi quadre: [NH4+].`,
+  needsBrackets: (k) => `«${k.symbol}» (posizione ${k.pos}) deve andare tra parentesi quadre, con l’eventuale carica: [${k.symbol}] o [${k.symbol}+].`,
+  danglingBond: (k) => `Il legame alla posizione ${k.pos} non unisce due atomi.`,
+  branchWithoutAtom: (k) => `La ramificazione alla posizione ${k.pos} inizia senza un atomo davanti.`,
+  unopenedBranch: (k) => `La «)» alla posizione ${k.pos} chiude una ramificazione mai aperta.`,
+  unclosedBranch: () => 'Manca la chiusura di una ramificazione: c’è una «(» senza la sua «)».',
+  ringWithoutAtom: (k) => `Il numero di anello alla posizione ${k.pos} non segue alcun atomo.`,
+  ringOnItself: (k) => `L’anello ${k.ring} si chiude sullo stesso atomo su cui si apre (posizione ${k.pos}).`,
+  unclosedRing: (k) => `L’anello ${k.ring} viene aperto e mai chiuso: manca un altro ${k.ring} più avanti.`,
+  badRingNumber: (k) => `Il numero di anello alla posizione ${k.pos} è scritto male: con «%» servono due cifre (%10).`,
+  unclosedBracket: (k) => `La parentesi quadra alla posizione ${k.pos} non viene chiusa.`,
+  badBracketAtom: (k) => `Non riesco a leggere l’atomo [${k.text}] (posizione ${k.pos}). Si scrive così: [NH4+], [O-], [13CH4], [nH].`,
+  unknownElement: (k) => `«${k.symbol}» (posizione ${k.pos}) non è un elemento chimico.`,
+  overValence: (k) => `L’atomo ${k.atom} (${k.element}) ha ${k.bonds} legami e ne ammette al massimo ${k.max}.`,
+  aromaticOutsideRing: (k) => `L’atomo ${k.atom} è in minuscolo (aromatico) ma non fa parte di alcun anello.`,
+  duplicateBond: (k) => `Gli atomi ${k.a} e ${k.b} sono uniti due volte.`,
+  notKekulizable: (k) => `L’anello aromatico degli atomi ${atomList(k.atoms)} non può avere doppi legami alternati: controlla le lettere minuscole o scrivi [nH] sull’N con un idrogeno (pirrolo = c1cc[nH]c1).`,
+  reactionArrows: () => 'Una reazione in SMILES si scrive reagenti>>prodotti (o reagenti>agenti>prodotti).',
+  reactionSide: (k) => (k.side === 'reactants' ? 'Mancano i reagenti della reazione.' : 'Mancano i prodotti della reazione.')
+}
+
+/** Mensaje de un error de SMILES (por defecto en el idioma de ChemKit; italiano/inglés/español). */
 export function smilesErrorMessage(kind: SmilesErrorKind, lang?: Lang): string {
-  const l: Lang = lang ?? (getChemLanguage() === 'es' ? 'es' : 'en')
-  const table = l === 'es' ? ES : EN
+  const chem = getChemLanguage()
+  const l: Lang = lang ?? (chem === 'es' ? 'es' : chem === 'it' ? 'it' : 'en')
+  const table = l === 'es' ? ES : l === 'it' ? IT : EN
   return (table[kind.type] as (k: SmilesErrorKind) => string)(kind)
 }
 

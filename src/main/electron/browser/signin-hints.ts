@@ -179,10 +179,11 @@ export function blockedHint(host: string, kind: BlockedAddressKind, reason: stri
 const escapeHTML = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** Página local (data:) que explica un corte cuando era la página entera (la ventana se quedaría en blanco). */
-export function blockedPageURL(hint: SignInHint, lang: 'es' | 'en'): string {
+export function blockedPageURL(hint: SignInHint, lang: 'es' | 'en' | 'it'): string {
   const next = tr(
     'Cuando lo hayas cambiado, cierra esta ventana y vuelve a pulsar «Iniciar sesión» en Aula.',
-    'Once you’ve changed it, close this window and click Sign in again in Aula.'
+    'Once you’ve changed it, close this window and click Sign in again in Aula.',
+    'Dopo averlo modificato, chiudi questa finestra e premi di nuovo «Accedi» in Aula.'
   )
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="color-scheme" content="light"><title>Aula</title><style>
 html,body{margin:0;min-height:100%;background:#f4efe6;color:#201e1a;font:500 15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}

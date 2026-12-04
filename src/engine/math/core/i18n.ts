@@ -10,7 +10,7 @@ export { MATH_MESSAGE_CATALOG, type MathCatalogEntry, type MathLanguage }
 export type MathTranslator = (key: string) => string | undefined
 
 /** Idiomas con catálogo (el primero, español, es el idioma base). */
-export const MATH_LANGUAGES: readonly MathLanguage[] = ['es', 'en']
+export const MATH_LANGUAGES: readonly MathLanguage[] = ['es', 'en', 'it']
 
 let language: MathLanguage = 'es'
 let translator: MathTranslator | null = null

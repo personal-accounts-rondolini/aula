@@ -35,24 +35,25 @@ export interface DangerAssessment {
 
 // Lo que lee el estudiante en el aviso de permiso, en el idioma de la interfaz (se elige al pedirlo, no al importar).
 const USER_REASON: Record<DangerCategory, Bilingual> = {
-  submit: { es: 'Parece que entrega un trabajo, un examen o un intento.', en: 'It looks like it submits work, an exam or an attempt.' },
+  submit: { es: 'Parece que entrega un trabajo, un examen o un intento.', en: 'It looks like it submits work, an exam or an attempt.', it: 'Sembra che invii un compito, un esame o un tentativo.' },
   assessment: {
     es: 'Podría empezar, reanudar o repetir un examen o cuestionario (con tiempo o intentos limitados).',
-    en: 'It could start, resume or retake an exam or quiz (timed or with limited attempts).'
+    en: 'It could start, resume or retake an exam or quiz (timed or with limited attempts).',
+    it: 'Potrebbe avviare, riprendere o ripetere un esame o un quiz (a tempo o con tentativi limitati).'
   },
-  delete: { es: 'Podría borrar o quitar algo.', en: 'It could delete or remove something.' },
-  message: { es: 'Enviaría, publicaría o compartiría algo en tu nombre.', en: 'It would send, post or share something on your behalf.' },
-  payment: { es: 'Podría hacer un pago, una compra o una suscripción.', en: 'It could make a payment, a purchase or a subscription.' },
-  logout: { es: 'Cerraría tu sesión.', en: 'It would sign you out.' },
-  unenroll: { es: 'Podría darte de baja o sacarte de un curso o grupo.', en: 'It could unenroll you from a course or group.' },
-  permission: { es: 'Concedería un permiso del navegador o del sistema.', en: 'It would grant a browser or system permission.' },
-  consent: { es: 'Aceptaría condiciones, cookies o una invitación en tu nombre.', en: 'It would accept terms, cookies or an invitation on your behalf.' },
-  credentials: { es: 'Es un inicio de sesión o un formulario con contraseña.', en: 'It’s a sign-in or a password form.' },
-  modify: { es: 'Cambiaría datos o ajustes de tu cuenta.', en: 'It would change your account data or settings.' },
-  upload: { es: 'Subiría archivos de tu ordenador.', en: 'It would upload files from your computer.' },
-  closeWindow: { es: 'Cerraría una ventana o una pestaña.', en: 'It would close a window or tab.' },
-  externalApp: { es: 'Abriría otra app.', en: 'It would open another app.' },
-  system: { es: 'Cerraría apps o la sesión del ordenador.', en: 'It would close apps or sign you out of your computer.' }
+  delete: { es: 'Podría borrar o quitar algo.', en: 'It could delete or remove something.', it: 'Potrebbe eliminare o rimuovere qualcosa.' },
+  message: { es: 'Enviaría, publicaría o compartiría algo en tu nombre.', en: 'It would send, post or share something on your behalf.', it: 'Invierebbe, pubblicherebbe o condividerebbe qualcosa a tuo nome.' },
+  payment: { es: 'Podría hacer un pago, una compra o una suscripción.', en: 'It could make a payment, a purchase or a subscription.', it: 'Potrebbe effettuare un pagamento, un acquisto o un abbonamento.' },
+  logout: { es: 'Cerraría tu sesión.', en: 'It would sign you out.', it: 'Chiuderebbe la tua sessione.' },
+  unenroll: { es: 'Podría darte de baja o sacarte de un curso o grupo.', en: 'It could unenroll you from a course or group.', it: 'Potrebbe annullare la tua iscrizione o rimuoverti da un corso o gruppo.' },
+  permission: { es: 'Concedería un permiso del navegador o del sistema.', en: 'It would grant a browser or system permission.', it: 'Concederebbe un permesso del browser o di sistema.' },
+  consent: { es: 'Aceptaría condiciones, cookies o una invitación en tu nombre.', en: 'It would accept terms, cookies or an invitation on your behalf.', it: 'Accetterebbe condizioni, cookie o un invito a tuo nome.' },
+  credentials: { es: 'Es un inicio de sesión o un formulario con contraseña.', en: 'It’s a sign-in or a password form.', it: 'È un accesso o un modulo con password.' },
+  modify: { es: 'Cambiaría datos o ajustes de tu cuenta.', en: 'It would change your account data or settings.', it: 'Modificherebbe dati o impostazioni del tuo account.' },
+  upload: { es: 'Subiría archivos de tu ordenador.', en: 'It would upload files from your computer.', it: 'Caricherebbe file dal tuo computer.' },
+  closeWindow: { es: 'Cerraría una ventana o una pestaña.', en: 'It would close a window or tab.', it: 'Chiuderebbe una finestra o una scheda.' },
+  externalApp: { es: 'Abriría otra app.', en: 'It would open another app.', it: 'Aprirebbe un’altra app.' },
+  system: { es: 'Cerraría apps o la sesión del ordenador.', en: 'It would close apps or sign you out of your computer.', it: 'Chiuderebbe le app o la sessione del computer.' }
 }
 
 const AI_REASON: Record<DangerCategory, string> = {
@@ -248,7 +249,7 @@ function examLaunchLink(n: string, url: string): DangerAssessment | null {
   if (!examLike) return null
   if ([...ws].some((w) => STUDY.has(w)) || STUDY_PHR.some((p) => padded.includes(` ${p} `)) || STUDY_DNS.some((d) => n.includes(d))) return null
   return assessment('assessment', 'exam-link', {
-    reason: tr('Parece un examen o cuestionario; abrirlo podría empezar un intento con tiempo.', 'It looks like an exam or quiz; opening it could start a timed attempt.'),
+    reason: tr('Parece un examen o cuestionario; abrirlo podría empezar un intento con tiempo.', 'It looks like an exam or quiz; opening it could start a timed attempt.', 'Sembra un esame o un quiz; aprirlo potrebbe avviare un tentativo a tempo.'),
     aiReason: 'this link looks like an exam/quiz launch and may start a timed attempt'
   })
 }
@@ -450,18 +451,18 @@ function classifyActivation(c: DangerContext): DangerAssessment | null {
 function classifyTextEntry(c: DangerContext): DangerAssessment | null {
   if (shortRole(c.role) === 'passwordfield') {
     return assessment('credentials', 'secure-field', {
-      forbidden: true, reason: tr('Aula nunca lee ni escribe contraseñas.', 'Aula never reads or types passwords.'), aiReason: 'Typing into password fields is never allowed.'
+      forbidden: true, reason: tr('Aula nunca lee ni escribe contraseñas.', 'Aula never reads or types passwords.', 'Aula non legge né scrive mai password.'), aiReason: 'Typing into password fields is never allowed.'
     })
   }
   if (isSensitiveFieldLabel(c.label)) {
     return assessment('credentials', 'sensitive-label', {
-      forbidden: true, reason: tr('Aula no escribe en campos de contraseñas, códigos o tarjetas.', 'Aula doesn’t type into password, code or card fields.'),
+      forbidden: true, reason: tr('Aula no escribe en campos de contraseñas, códigos o tarjetas.', 'Aula doesn’t type into password, code or card fields.', 'Aula non scrive nei campi per password, codici o carte.'),
       aiReason: 'This field looks like a password/code/card field; typing there is never allowed.'
     })
   }
   if (c.text && containsCardNumber(c.text)) {
     return assessment('payment', 'card-number', {
-      forbidden: true, reason: tr('El texto parece un número de tarjeta; Aula no lo escribe.', 'The text looks like a card number; Aula won’t type it.'),
+      forbidden: true, reason: tr('El texto parece un número de tarjeta; Aula no lo escribe.', 'The text looks like a card number; Aula won’t type it.', 'Il testo sembra un numero di carta; Aula non lo scrive.'),
       aiReason: 'The text looks like a payment card number; typing it is never allowed.'
     })
   }

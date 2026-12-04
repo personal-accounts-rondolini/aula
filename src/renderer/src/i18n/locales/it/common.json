@@ -1,0 +1,138 @@
+{
+  "app": {
+    "name": "Aula",
+    "tagline": "La tua compagna di studio"
+  },
+  "nav": {
+    "home": "Oggi",
+    "calendar": "Calendario",
+    "chat": "Aula",
+    "tools": "Strumenti",
+    "documents": "Documenti",
+    "inbox": "Novità",
+    "stats": "Statistiche",
+    "settings": "Impostazioni",
+    "courses": "I tuoi corsi",
+    "coursesShort": "Corsi",
+    "moreMenu": "Altre sezioni",
+    "newCourse": "Nuovo corso",
+    "collapse": "Comprimi la barra",
+    "expand": "Espandi la barra",
+    "back": "Indietro",
+    "forward": "Avanti",
+    "noCourses": "Non hai ancora corsi",
+    "examToday": "Esame oggi",
+    "examTomorrow": "Esame domani",
+    "examInDays_one": "Esame tra {{count}} giorno",
+    "examInDays_other": "Esame tra {{count}} giorni",
+    "sampleCourse": "Corso di esempio"
+  },
+  "search": {
+    "placeholder": "Cerca in Aula",
+    "hint": "Corsi, lezioni, strumenti, azioni",
+    "empty": "Niente qui. Prova con altre parole."
+  },
+  "actions": {
+    "cancel": "Annulla",
+    "save": "Salva",
+    "done": "Fatto",
+    "close": "Chiudi",
+    "delete": "Elimina",
+    "edit": "Modifica",
+    "retry": "Riprova",
+    "continue": "Continua",
+    "start": "Inizia",
+    "open": "Apri",
+    "more": "Altro",
+    "back": "Indietro",
+    "next": "Avanti",
+    "skip": "Salta",
+    "copy": "Copia",
+    "copied": "Copiato"
+  },
+  "time": {
+    "today": "Oggi",
+    "tomorrow": "Domani",
+    "inDays_one": "tra {{count}} giorno",
+    "inDays_other": "tra {{count}} giorni",
+    "daysAgo_one": "{{count}} giorno fa",
+    "daysAgo_other": "{{count}} giorni fa"
+  },
+  "greeting": {
+    "morning": "Buongiorno",
+    "afternoon": "Buon pomeriggio",
+    "evening": "Buonasera",
+    "withName": "{{greeting}}, {{name}}"
+  },
+  "errors": {
+    "generic": "Qualcosa è andato storto",
+    "retry": "Riprova tra un momento.",
+    "screen": "Impossibile mostrare questa schermata. I tuoi corsi e i tuoi progressi sono al sicuro.",
+    "details": "Dettagli tecnici",
+    "reloadApp": "Ricarica Aula",
+    "goHome": "Vai a Oggi",
+    "reconnecting": "Riconnessione ad Aula…"
+  },
+  "approval": {
+    "action": {
+      "click": "Aula vuole cliccare su «{{label}}»",
+      "navigate": "Aula vuole aprire «{{label}}»",
+      "download": "Aula vuole scaricare «{{label}}»",
+      "submit": "Aula vuole inviare «{{label}}»"
+    },
+    "allow": "Consenti",
+    "deny": "No",
+    "timeLeft": "Tempo per rispondere",
+    "autoDeny": "Se non rispondi, non lo farà ({{seconds}} s)",
+    "more_one": "E {{count}} altra richiesta in attesa",
+    "more_other": "E altre {{count}} richieste in attesa"
+  },
+  "aiConsent": {
+    "title": "Prima di usare l’IA",
+    "lead": "Per risponderti, correggere le tue risposte e creare i tuoi corsi, Aula sul tuo Mac invia dati a un’IA di terze parti:",
+    "leadWin": "Per risponderti, correggere le tue risposte e creare i tuoi corsi, Aula sul tuo PC Windows invia dati a un’IA di terze parti:",
+    "leadLinux": "Per risponderti, correggere le tue risposte e creare i tuoi corsi, Aula sul tuo computer Linux invia dati a un’IA di terze parti:",
+    "leadServer": "Per risponderti, correggere le tue risposte e creare i tuoi corsi, il tuo server Aula invia dati a un’IA di terze parti:",
+    "usesAnswers": "quello che scrivi e aggiungi da qui, e ciò che serve dai tuoi corsi, dai tuoi progressi e da ciò che Aula ricorda di te",
+    "usesRecordings": "le registrazioni che aggiungi, per trascriverle",
+    "policy": "Ogni servizio tratta questi dati secondo la propria informativa sulla privacy. Luum Labs non riceve nulla.",
+    "change": "Puoi scegliere un’altra IA in Impostazioni → La tua IA o, sul Mac, un modello che gira sul Mac stesso.",
+    "changeWin": "Puoi scegliere un’altra IA in Impostazioni → La tua IA o, sul tuo PC Windows, un modello che gira sul PC stesso.",
+    "changeLinux": "Puoi scegliere un’altra IA in Impostazioni → La tua IA o, sul tuo computer Linux, un modello che gira sul computer stesso.",
+    "changeServer": "Puoi scegliere un’altra IA in Impostazioni → La tua IA o un modello che gira sul server stesso.",
+    "privacy": "Informativa sulla privacy",
+    "accept": "Continua",
+    "cancel": "Annulla",
+    "declined": "Non è stato inviato nulla all’IA.",
+    "demo": "In questa dimostrazione non viene inviato nulla: le risposte sono già registrate. Sul tuo Mac, Aula invierà ciò che scrivi e quanto necessario dai tuoi corsi all’IA che scegli lì (ad esempio Anthropic, OpenAI o Google), chiedendotelo prima qui, come adesso."
+  },
+  "sample": {
+    "tag": "Esempio",
+    "hint": "È incluso in Aula per mostrarti come funziona. Puoi eliminarlo quando vuoi."
+  },
+  "live": {
+    "title": "Il browser di Aula",
+    "opening": "Apertura…",
+    "reload": "Ricarica",
+    "close": "Chiudi",
+    "yourTurn": "Tocca a te: la pagina è tua.",
+    "aulaTurn": "Aula sta guardando a che punto sei.",
+    "signInHint": "Accedi come al solito. Aula non vede né salva la tua password.",
+    "give": "Fai controllare ad Aula",
+    "take": "Prendi il controllo",
+    "confirmSignIn": "Ho effettuato l’accesso",
+    "signedIn": "Accesso effettuato su {{name}}",
+    "notSignedIn": "Aula non vede ancora l’accesso effettuato. Completa l’accesso e premi di nuovo.",
+    "aulaLooking": "Aula sta controllando la tua pagina",
+    "aulaLookingHint": "Si limita a leggere: non clicca, non scrive e non invia nulla. Te lo racconta in chat.",
+    "typeHere": "Scrivi qui",
+    "openHere": "Accedi qui",
+    "gone": "Quella finestra del browser è già chiusa. Chiedi ad Aula di riaprirla.",
+    "offLimits": "Questa pagina non si apre da qui",
+    "offLimitsHint": "Da telefono o tablet, il browser di Aula apre solo le tue piattaforme di studio e le relative pagine di accesso, e {{host}} non è tra queste.",
+    "offLimitsMac": "Puoi aprirla sul computer su cui gira Aula. Se è un passaggio per accedere alla tua università, entra da lì: Impostazioni → Le tue piattaforme.",
+    "home": "Vai alla mia piattaforma",
+    "refused": "Aula non ha aperto {{host}}: da qui apre solo le tue piattaforme e i relativi accessi.",
+    "refusedMac": "Aula non ha aperto {{host}}: l’ultima volta è stata usata da telefono o tablet, che aprono solo le tue piattaforme. Clicca sulla pagina per continuare da qui."
+  }
+}

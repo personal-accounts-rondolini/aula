@@ -33,8 +33,8 @@ export function fileName(doc: RenderedDocument): string {
 }
 
 /** Carpeta de las imágenes de un Markdown («<nombre> — imágenes»). */
-export function imageFolderName(base: string, lang: 'es' | 'en' = 'es'): string {
-  return `${base} — ${lang === 'en' ? 'images' : 'imágenes'}`
+export function imageFolderName(base: string, lang: 'es' | 'en' | 'it' = 'es'): string {
+  return `${base} — ${lang === 'en' ? 'images' : lang === 'it' ? 'immagini' : 'imágenes'}`
 }
 
 /** Una ruta libre en `folder` («Nombre.pdf», «Nombre 2.pdf»…). */
@@ -45,7 +45,7 @@ export function freePath(folder: string, base: string, ext: string): string {
 }
 
 /** Escribe el documento (y, en Markdown, su carpeta de imágenes) y devuelve la ruta final. `exact`: esa ruta (ya confirmada). */
-export function writeRendered(doc: RenderedDocument, folder: string, opts: { exactPath?: string; lang?: 'es' | 'en' } = {}): string {
+export function writeRendered(doc: RenderedDocument, folder: string, opts: { exactPath?: string; lang?: 'es' | 'en' | 'it' } = {}): string {
   mkdirSync(folder, { recursive: true })
   const ext = FORMAT_EXTENSION[doc.format]
   const target = opts.exactPath ?? freePath(folder, safeFileName(doc.baseName), ext)
@@ -119,7 +119,7 @@ export function listCourseDocuments(store: PackStore): SavedDocument[] {
 }
 
 /** Guarda un documento en el curso y lo apunta en el índice. */
-export function addCourseDocument(doc: RenderedDocument, store: PackStore, byAssistant: boolean, lang: 'es' | 'en' = 'es'): { saved: SavedDocument; path: string } {
+export function addCourseDocument(doc: RenderedDocument, store: PackStore, byAssistant: boolean, lang: 'es' | 'en' | 'it' = 'es'): { saved: SavedDocument; path: string } {
   const dir = courseDocumentsDir(store)
   mkdirSync(dir, { recursive: true })
   const path = writeRendered(doc, dir, { lang })
@@ -141,7 +141,7 @@ export function removeCourseDocument(id: string, store: PackStore): void {
     const p = d ? savedDocumentPath(d, store) : undefined
     if (d && p) {
       rmSync(p, { force: true })
-      for (const l of ['es', 'en'] as const) {
+      for (const l of ['es', 'en', 'it'] as const) {
         const images = join(dir, imageFolderName(basename(p, extname(p)), l))
         if (d.format === 'markdown' && SafePath.isInside(images, dir)) rmSync(images, { recursive: true, force: true })
       }

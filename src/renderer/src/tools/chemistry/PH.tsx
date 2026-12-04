@@ -23,7 +23,6 @@ interface Saved {
 
 export default function PH() {
   const { t, i18n } = useTranslation('tools')
-  const es = i18n.language.startsWith('es')
   const comma = useComma()
   const [s, setS] = useStored<Saved>('aula.tools.chem.ph', { mode: 'weakAcid', c: '0,1', k: '1,8e-5', n: '1', h: '1e-3', ph: '3,5' })
   const res = useMemo((): { ok: true; r: PHResult } | { ok: false; error: unknown } | null => {
@@ -78,7 +77,7 @@ export default function PH() {
         </div>
         {res && !res.ok && (
           <div className="mt-4">
-            <ErrorLine>{chemErrorText(res.error, es)}</ErrorLine>
+            <ErrorLine>{chemErrorText(res.error, i18n.language)}</ErrorLine>
           </div>
         )}
         {r && (

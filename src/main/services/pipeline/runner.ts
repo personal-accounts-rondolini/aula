@@ -125,7 +125,7 @@ export class GenerationPipeline {
 
   constructor(o: PipelineOptions) {
     const store = o.library.openPack(o.request.packID)
-    if (!store) throw new AIError('other', tr(`No encuentro el curso «${o.request.packID}».`, `I can't find the course “${o.request.packID}”.`))
+    if (!store) throw new AIError('other', tr(`No encuentro el curso «${o.request.packID}».`, `I can't find the course “${o.request.packID}”.`, `Impossibile trovare il corso «${o.request.packID}».`))
     this.store = store
     this.agents = o.agents
     this.services = o.services ?? {}
@@ -255,7 +255,7 @@ export class GenerationPipeline {
   /** Quién firma lo que escribe esta ejecución en el historial (el mismo grupo al reanudarla). */
   get changeActor(): ChangeActor {
     const r = this.state.request
-    const label = r.mode.kind === 'create' ? tr(`Crear el curso «${r.title}»`, `Create the course “${r.title}”`) : tr(`Pedir cambios: ${r.mode.instruction}`, `Requested changes: ${r.mode.instruction}`)
+    const label = r.mode.kind === 'create' ? tr(`Crear el curso «${r.title}»`, `Create the course “${r.title}”`, `Crea il corso «${r.title}»`) : tr(`Pedir cambios: ${r.mode.instruction}`, `Requested changes: ${r.mode.instruction}`, `Modifiche richieste: ${r.mode.instruction}`)
     return { kind: 'pipeline', group: `pipeline-${this.runID}`, label: Array.from(label).slice(0, 300).join(''), courseID: r.packID }
   }
 
@@ -369,8 +369,9 @@ export class GenerationPipeline {
     return { pack, firstChunk: (id) => this.store.loadChunks(id)[0]?.text, digests: loadDigests(this.store, pack) }
   }
 
-  private lang(): 'es' | 'en' {
-    return tr('es', 'en') === 'en' ? 'en' : 'es'
+  private lang(): 'es' | 'en' | 'it' {
+    const l = tr('es', 'en', 'it')
+    return l === 'en' ? 'en' : l === 'it' ? 'it' : 'es'
   }
 
   // MARK: Etapas
@@ -407,7 +408,7 @@ export class GenerationPipeline {
       try { this.store.updateProgress((p) => { p.settings.lessonMode = r.lessonMode }) } catch { /* sin progreso aún */ }
     }
     const noTopics = !r.topics.trim()
-    this.stage('prepare', 'done', hasSources ? tr(`${pack.sources.length} material(es)`, `${pack.sources.length} material(s)`)
+    this.stage('prepare', 'done', hasSources ? tr(`${pack.sources.length} material(es)`, `${pack.sources.length} material(s)`, `${pack.sources.length} materiale/i`)
       : r.gather ? tr('Sin materiales todavía: los buscaré', 'No materials yet: I will look for them')
         : noTopics && r.allowWeb ? tr('Sin materiales: investigaré en fuentes oficiales y abiertas', 'No materials: I will research official and open sources')
           : tr('Sin materiales: usaré el temario', 'No materials: I will use the topic list'))
@@ -422,7 +423,7 @@ export class GenerationPipeline {
   }
 
   private planSummary(pack: Pack): string {
-    return tr(`${pack.skills.length} habilidades en ${pack.units.length} unidades`, `${pack.skills.length} skills in ${pack.units.length} units`)
+    return tr(`${pack.skills.length} habilidades en ${pack.units.length} unidades`, `${pack.skills.length} skills in ${pack.units.length} units`, `${pack.skills.length} competenze in ${pack.units.length} unità`)
   }
 
   private async planStage(): Promise<void> {
@@ -476,17 +477,17 @@ export class GenerationPipeline {
     const browser = this.browser()
     const campus = this.services.campus
     if (!browser && !campus) {
-      const why = tr(`No hay ninguna plataforma de estudio conectada: añádela en ${settingsPath('platforms', 'es')}.`, `No study platform is connected: add it in ${settingsPath('platforms', 'en')}.`)
+      const why = tr(`No hay ninguna plataforma de estudio conectada: añádela en ${settingsPath('platforms', 'es')}.`, `No study platform is connected: add it in ${settingsPath('platforms', 'en')}.`, `Nessuna piattaforma di studio connessa: aggiungila in ${settingsPath('platforms', 'it')}.`)
       this.stage('gather', 'skipped', why)
       return
     }
     const places = browser?.places ?? []
     const place = places.length ? places.map((p) => p.name).slice(0, 3).join(', ') : tr('tu plataforma de estudio', 'your study platform')
-    this.stage('gather', 'running', tr(`Buscando tus materiales en ${place}`, `Looking for your materials in ${place}`))
+    this.stage('gather', 'running', tr(`Buscando tus materiales en ${place}`, `Looking for your materials in ${place}`, `Ricerca dei materiali in ${place}`))
     const before = new Set(this.loadPack().sources.map((s) => s.id))
     const prompt = gatherPrompt(this.state.request, g, this.promptCourse(), places, { browser: !!browser, campus: !!campus, canvas: !!campus?.canvas })
     try {
-      await this.runAgent({ role: 'gatherer', set: { kind: 'gatherer' }, stage: 'gather', prompt, maxSteps: 90, timeoutSec: 2400, system: gatherSystem(this.state.request), lane: tr(`Buscador en ${place}`, `Searcher in ${place}`), computer: true })
+      await this.runAgent({ role: 'gatherer', set: { kind: 'gatherer' }, stage: 'gather', prompt, maxSteps: 90, timeoutSec: 2400, system: gatherSystem(this.state.request), lane: tr(`Buscador en ${place}`, `Searcher in ${place}`, `Ricerca in ${place}`), computer: true })
     } catch (err) {
       if (isFatal(err) || isCancelled(err, this.controller.signal)) { if (!isCancelled(err, this.controller.signal)) this.stage('gather', 'failed', errorText(err)); throw err }
       log.warn('[pipeline] la búsqueda de materiales se cortó', err)
@@ -500,7 +501,7 @@ export class GenerationPipeline {
       this.mutate((s) => { s.request = { ...s.request, sourceIDs: [...s.request.sourceIDs, ...added.map((a) => a.id)] } })
     }
     const names = added.slice(0, 3).map((a) => a.title).join(', ') + (added.length > 3 ? '…' : '')
-    this.stage('gather', 'done', added.length ? tr(`${added.length} material(es) nuevo(s): ${names}`, `${added.length} new material(s): ${names}`) : tr('No encontré materiales nuevos', "I didn't find new materials"))
+    this.stage('gather', 'done', added.length ? tr(`${added.length} material(es) nuevo(s): ${names}`, `${added.length} new material(s): ${names}`, `${added.length} nuovo/i materiale/i: ${names}`) : tr('No encontré materiales nuevos', "I didn't find new materials"))
   }
 
   /** Equipo: varios lectores hacen a la vez la ficha de los materiales; el planificador parte de ellas. */
@@ -514,11 +515,11 @@ export class GenerationPipeline {
     const groups = readingGroups(todo.map((s) => ({ id: s.id, characters: s.characters })), r.maxParallel)
     // solo merece la pena si hay bastante que leer (al menos dos lectores) o si quedaron fichas a medias
     if (!(groups.length >= 2 || (groups.length > 0 && have.size > 0))) return
-    this.stage('plan', 'running', tr(`${groups.length} lectores leen tus materiales a la vez`, `${groups.length} readers read your materials at the same time`))
+    this.stage('plan', 'running', tr(`${groups.length} lectores leen tus materiales a la vez`, `${groups.length} readers read your materials at the same time`, `${groups.length} lettori leggono i tuoi materiali insieme`))
     const course = this.promptCourse(pack)
     await waitForAll(groups.map(async (ids) => {
       const titles = pack.sources.filter((s) => ids.includes(s.id)).map((s) => s.title)
-      const lane = titles.length === 1 ? tr(`Lector · ${titles[0]}`, `Reader · ${titles[0]}`) : tr(`Lector · ${titles.length} materiales`, `Reader · ${titles.length} materials`)
+      const lane = titles.length === 1 ? tr(`Lector · ${titles[0]}`, `Reader · ${titles[0]}`, `Lettore · ${titles[0]}`) : tr(`Lector · ${titles.length} materiales`, `Reader · ${titles.length} materials`, `Lettore · ${titles.length} materiali`)
       try {
         await this.runAgent({ role: 'reader', set: { kind: 'reader', sources: ids }, stage: 'plan', prompt: readerPrompt(r, ids, course), maxSteps: 10 + ids.length * 10, timeoutSec: 1200, system: readerSystem(r), lane })
       } catch (err) {
@@ -531,7 +532,7 @@ export class GenerationPipeline {
   private async authorStage(): Promise<void> {
     const todo = this.state.skills.filter((s) => s.status !== 'done' && s.status !== 'needsReview')
     if (!todo.length) { this.stage('author', 'done', tr('Todas las habilidades ya estaban listas', 'All skills were already ready')); return }
-    this.stage('author', 'running', tr(`${todo.length} habilidad(es) por escribir`, `${todo.length} skill(s) to write`))
+    this.stage('author', 'running', tr(`${todo.length} habilidad(es) por escribir`, `${todo.length} skill(s) to write`, `${todo.length} competenza/e da scrivere`))
     await forEachLimited(todo.map((s) => s.id), this.state.request.maxParallel, (id) => this.authorSkill(id))
     if (this.fatal) { this.stage('author', 'failed', this.fatal.message); throw this.fatal }
     this.checkCancelled()
@@ -557,7 +558,7 @@ export class GenerationPipeline {
           const prompt = skillPrompt(this.state.request, this.promptCourse(pack), ref, issues, attempt)
           await this.runAgent({
             role: 'author', set: { kind: 'skillAuthor', skill: id }, stage: 'author', skill: id, prompt, maxSteps: DEPTHS[this.state.request.depth].maxSteps, timeoutSec: 1800,
-            shared: this.sharedCourseContext(pack), lane: attempt === 1 ? tr(`Autor · ${ref.title}`, `Author · ${ref.title}`) : tr(`Repaso · ${ref.title}`, `Review · ${ref.title}`),
+            shared: this.sharedCourseContext(pack), lane: attempt === 1 ? tr(`Autor · ${ref.title}`, `Author · ${ref.title}`, `Autore · ${ref.title}`) : tr(`Repaso · ${ref.title}`, `Review · ${ref.title}`, `Revisione · ${ref.title}`),
             priority: attempt === 1 ? 'normal' : 'high'
           })
         }
@@ -612,7 +613,7 @@ export class GenerationPipeline {
     const ref = pack.skills.find((s) => s.id === id)
     if (!ref) return
     const set: ToolSet = part === 'lesson' ? { kind: 'lessonAuthor', skill: id } : { kind: 'practiceAuthor', skill: id }
-    const lane = part === 'lesson' ? tr(`Lección · ${title}`, `Lesson · ${title}`) : tr(`Ejercicios · ${title}`, `Exercises · ${title}`)
+    const lane = part === 'lesson' ? tr(`Lección · ${title}`, `Lesson · ${title}`, `Lezione · ${title}`) : tr(`Ejercicios · ${title}`, `Exercises · ${title}`, `Esercizi · ${title}`)
     try {
       await this.runAgent({
         role: 'author', set, stage: 'author', skill: id, prompt: skillPartPrompt(part, this.state.request, this.promptCourse(pack), ref),
@@ -681,9 +682,9 @@ export class GenerationPipeline {
       this.stage('author', 'failed', tr('Ninguna habilidad se completó', 'No skill was completed'))
       return new AIError('badResponse', tr('La IA no consiguió escribir ninguna habilidad. Revisa el modelo elegido o inténtalo de nuevo.', "The AI couldn't write any skill. Check the chosen model or try again."))
     }
-    const parts = [tr(`${ok} lista(s)`, `${ok} ready`)]
-    if (review) parts.push(tr(`${review} por revisar`, `${review} to review`))
-    if (failed) parts.push(tr(`${failed} fallida(s)`, `${failed} failed`))
+    const parts = [tr(`${ok} lista(s)`, `${ok} ready`, `${ok} pronte`)]
+    if (review) parts.push(tr(`${review} por revisar`, `${review} to review`, `${review} da rivedere`))
+    if (failed) parts.push(tr(`${failed} fallida(s)`, `${failed} failed`, `${failed} non riuscite`))
     this.stage('author', 'done', parts.join(', '))
     return undefined
   }
@@ -734,8 +735,8 @@ export class GenerationPipeline {
     }
     const p = this.loadPack()
     this.stage('crossCutting', 'done', p.blueprint
-      ? tr(`${p.glossary.length} términos · ${p.formulaSheet.length} grupos de fórmulas · simulacro`, `${p.glossary.length} terms · ${p.formulaSheet.length} formula groups · mock exam`)
-      : tr(`${p.glossary.length} términos · ${p.formulaSheet.length} grupos de fórmulas`, `${p.glossary.length} terms · ${p.formulaSheet.length} formula groups`))
+      ? tr(`${p.glossary.length} términos · ${p.formulaSheet.length} grupos de fórmulas · simulacro`, `${p.glossary.length} terms · ${p.formulaSheet.length} formula groups · mock exam`, `${p.glossary.length} termini · ${p.formulaSheet.length} gruppi di formule · simulazione`)
+      : tr(`${p.glossary.length} términos · ${p.formulaSheet.length} grupos de fórmulas`, `${p.glossary.length} terms · ${p.formulaSheet.length} formula groups`, `${p.glossary.length} termini · ${p.formulaSheet.length} gruppi di formule`))
   }
 
   private needsVerification(id: string): boolean {
@@ -744,7 +745,7 @@ export class GenerationPipeline {
 
   private verifySummary(): string {
     const t = this.state.aula2.verify
-    return tr(`${t.verified} verificados`, `${t.verified} verified`) + (t.fixed ? tr(` · ${t.fixed} corregidos`, ` · ${t.fixed} fixed`) : '') + (t.flagged ? tr(` · ${t.flagged} para revisar`, ` · ${t.flagged} to review`) : '')
+    return tr(`${t.verified} verificados`, `${t.verified} verified`, `${t.verified} verificati`) + (t.fixed ? tr(` · ${t.fixed} corregidos`, ` · ${t.fixed} fixed`, ` · ${t.fixed} corretti`) : '') + (t.flagged ? tr(` · ${t.flagged} para revisar`, ` · ${t.flagged} to review`, ` · ${t.flagged} da rivedere`) : '')
   }
 
   private async verifyStage(onlyChanged: boolean): Promise<void> {
@@ -767,16 +768,16 @@ export class GenerationPipeline {
     this.updateSkill(id, (s) => { s.status = 'verifying' })
     const r = this.state.request
     try {
-      await this.runAgent({ role: 'verifier', set: { kind: 'solver', skill: id }, stage: 'verify', skill: id, prompt: solverPrompt(r, ref), maxSteps: Math.min(100, 8 + skill.exercises.length * 3), timeoutSec: 1500, priority, lane: tr(`Verificador · ${ref.title}`, `Verifier · ${ref.title}`) })
+      await this.runAgent({ role: 'verifier', set: { kind: 'solver', skill: id }, stage: 'verify', skill: id, prompt: solverPrompt(r, ref), maxSteps: Math.min(100, 8 + skill.exercises.length * 3), timeoutSec: 1500, priority, lane: tr(`Verificador · ${ref.title}`, `Verifier · ${ref.title}`, `Verificatore · ${ref.title}`) })
       // algunos modelos paran tras resolver unos pocos: una segunda pasada solo con los que faltan
       const first = VerificationStore.load(this.store, this.runID, id)
       const missing = first.presented.filter((x) => first.records[x] === undefined)
       if (missing.length) {
-        await this.runAgent({ role: 'verifier', set: { kind: 'solver', skill: id }, stage: 'verify', skill: id, prompt: solverPrompt(r, ref, missing), maxSteps: Math.min(80, 6 + missing.length * 3), timeoutSec: 1200, priority: 'high', lane: tr(`Verificador · ${ref.title}`, `Verifier · ${ref.title}`) })
+        await this.runAgent({ role: 'verifier', set: { kind: 'solver', skill: id }, stage: 'verify', skill: id, prompt: solverPrompt(r, ref, missing), maxSteps: Math.min(80, 6 + missing.length * 3), timeoutSec: 1200, priority: 'high', lane: tr(`Verificador · ${ref.title}`, `Verifier · ${ref.title}`, `Verificatore · ${ref.title}`) })
       }
       const open = Object.values(VerificationStore.load(this.store, this.runID, id).records).filter((x) => x.outcome !== 'match' && !x.resolved)
       if (open.length) {
-        await this.runAgent({ role: 'adjudicator', set: { kind: 'adjudicator', skill: id }, stage: 'verify', skill: id, prompt: adjudicatorPrompt(r, ref), maxSteps: 12 + open.length * 8, timeoutSec: 1500, priority: 'high', lane: tr(`Árbitro · ${ref.title}`, `Referee · ${ref.title}`) })
+        await this.runAgent({ role: 'adjudicator', set: { kind: 'adjudicator', skill: id }, stage: 'verify', skill: id, prompt: adjudicatorPrompt(r, ref), maxSteps: 12 + open.length * 8, timeoutSec: 1500, priority: 'high', lane: tr(`Árbitro · ${ref.title}`, `Referee · ${ref.title}`, `Arbitro · ${ref.title}`) })
       }
     } catch (err) {
       if (isCancelled(err, this.controller.signal)) return
@@ -806,7 +807,7 @@ export class GenerationPipeline {
     const verify = this.state.request.verifyAnswers
     const verifyWasDone = this.state.stages.verify === 'done'
     if (!toWrite.size) this.stage('author', 'done', this.state.summaries.author || tr('Todas las habilidades ya estaban listas', 'All skills were already ready'))
-    else this.stage('author', 'running', tr(`${toWrite.size} habilidad(es) · equipo de hasta ${this.gate.limit} agentes`, `${toWrite.size} skill(s) · team of up to ${this.gate.limit} agents`))
+    else this.stage('author', 'running', tr(`${toWrite.size} habilidad(es) · equipo de hasta ${this.gate.limit} agentes`, `${toWrite.size} skill(s) · team of up to ${this.gate.limit} agents`, `${toWrite.size} competenza/e · team fino a ${this.gate.limit} agenti`))
     const written = new Countdown(toWrite.size)
     const work: Array<Promise<void>> = skills.map(async (s) => {
       if (toWrite.has(s.id)) {

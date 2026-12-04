@@ -64,7 +64,7 @@ export interface AutomationEnvironment {
   studySummary(): Promise<HomeSummary | null>
   /** La IA de Aula; `null` = no hay ninguna lista. */
   model(): Promise<ChatModel | null>
-  language(): 'es' | 'en'
+  language(): 'es' | 'en' | 'it'
   platforms(): AutomationPlatforms | null
   /** Para adelantar trabajo; `null` (o sin definir) = esta instalación no puede crear nada sola. */
   studio?(): AutomationStudio | null

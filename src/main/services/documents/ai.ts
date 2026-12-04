@@ -155,8 +155,8 @@ export async function runDocumentAI(action: DocumentAIAction, doc: DocumentPages
   })
   const text = (res.text.trim() ? res.text : acc).trim()
   if (!text) {
-    const es = opts.language.toLowerCase().startsWith('es')
-    throw new AIError('badResponse', es ? 'Aula no respondió. Prueba otra vez o cambia de IA en Ajustes.' : "Aula didn't answer. Try again or pick another AI in Settings.")
+    const l = opts.language.toLowerCase()
+    throw new AIError('badResponse', l.startsWith('es') ? 'Aula no respondió. Prueba otra vez o cambia de IA en Ajustes.' : l.startsWith('it') ? 'Aula non ha risposto. Riprova o cambia IA in Impostazioni.' : "Aula didn't answer. Try again or pick another AI in Settings.")
   }
   return { text, cards: action.type === 'cards' ? parseCards(text) : [], cited: citedPages(text, doc.pages.length) }
 }

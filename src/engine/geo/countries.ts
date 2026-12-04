@@ -98,18 +98,18 @@ function regionName(code: string, lang: string): string | undefined {
 }
 
 /** Nombres de los que no tienen código ISO (o con uno que el motor no conoce). */
-const NO_CODE: Record<string, { es: string; en: string }> = {
-  Somaliland: { es: 'Somalilandia', en: 'Somaliland' },
-  'N. Cyprus': { es: 'Chipre del Norte', en: 'Northern Cyprus' },
-  'Indian Ocean Ter.': { es: 'Territorios australianos del Índico', en: 'Australian Indian Ocean Territories' },
-  'Ashmore and Cartier Is.': { es: 'Islas Ashmore y Cartier', en: 'Ashmore and Cartier Islands' },
-  'Siachen Glacier': { es: 'Glaciar de Siachen', en: 'Siachen Glacier' }
+const NO_CODE: Record<string, { es: string; en: string; it: string }> = {
+  Somaliland: { es: 'Somalilandia', en: 'Somaliland', it: 'Somaliland' },
+  'N. Cyprus': { es: 'Chipre del Norte', en: 'Northern Cyprus', it: 'Cipro del Nord' },
+  'Indian Ocean Ter.': { es: 'Territorios australianos del Índico', en: 'Australian Indian Ocean Territories', it: 'Territori australiani dell’Oceano Indiano' },
+  'Ashmore and Cartier Is.': { es: 'Islas Ashmore y Cartier', en: 'Ashmore and Cartier Islands', it: 'Isole Ashmore e Cartier' },
+  'Siachen Glacier': { es: 'Glaciar de Siachen', en: 'Siachen Glacier', it: 'Ghiacciaio Siachen' }
 }
 
 let index: Map<string, Country> | undefined
 let byIso: Map<string, Country> | undefined
 
-/** Índice de claves → país: nombre de Natural Earth, alias, y nombres en inglés y español (por ese orden de preferencia). */
+/** Índice de claves → país: nombre de Natural Earth, alias, y nombres en inglés, español e italiano (por ese orden de preferencia). */
 function countryIndex(): Map<string, Country> {
   if (index) return index
   const m = new Map<string, Country>()
@@ -121,9 +121,9 @@ function countryIndex(): Map<string, Country> {
   }
   for (const c of COUNTRIES) add(c.ne, c)
   for (const [alias, ne] of ALIASES) add(alias, byNe.get(ne))
-  for (const lang of ['en', 'es']) {
+  for (const lang of ['en', 'es', 'it'] as const) {
     for (const c of COUNTRIES) {
-      add(c.a2 ? regionName(c.a2, lang) : NO_CODE[c.ne]?.[lang as 'es' | 'en'], c)
+      add(c.a2 ? regionName(c.a2, lang) : NO_CODE[c.ne]?.[lang], c)
       // «Myanmar (Birmania)», «Congo - Kinshasa»: también sin lo que va entre paréntesis
       const full = c.a2 ? regionName(c.a2, lang) : undefined
       if (full && /\(.*\)/.test(full)) add(full.replace(/\s*\(.*\)\s*/g, ' '), c)
@@ -153,9 +153,10 @@ export function findCountry(nameOrIso: string): Country | undefined {
 
 /** Nombre del país para el estudiante, en su lengua (Intl), o el de Natural Earth si no hay otro. */
 export function countryLabel(c: Country, lang: string): string {
-  const l = lang.toLowerCase().startsWith('es') ? 'es' : lang.toLowerCase().startsWith('en') ? 'en' : lang
+  const low = lang.toLowerCase()
+  const l = low.startsWith('es') ? 'es' : low.startsWith('it') ? 'it' : low.startsWith('en') ? 'en' : lang
   const fromIntl = c.a2 ? regionName(c.a2, l) : undefined
-  return fromIntl ?? NO_CODE[c.ne]?.[l === 'es' ? 'es' : 'en'] ?? c.ne
+  return fromIntl ?? NO_CODE[c.ne]?.[l === 'es' ? 'es' : l === 'it' ? 'it' : 'en'] ?? c.ne
 }
 
 /** Distancia de edición (Levenshtein) acotada: corta en cuanto pasa de `max`. */

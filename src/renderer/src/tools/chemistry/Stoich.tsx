@@ -8,7 +8,7 @@ import { solveStoichiometry, type StoichiometryReport } from '@engine/chem/stoic
 import { Tex } from '../shared/Tex'
 import { formatNumber, percentSign } from '../shared/lib/num'
 import { CardTitle, CountUp, ErrorLine, Examples, TextInput, mathField, useComma, useStored } from '../shared/ui'
-import { balanceView, chemErrorText } from './lib/chem'
+import { balanceView, chemErrorText, italianBalanceMessage } from './lib/chem'
 
 const EXAMPLES = ['2H2 + O2 -> 2H2O', 'N2 + H2 -> NH3', 'Fe2O3 + CO -> Fe + CO2', 'C3H8 + O2 -> CO2 + H2O']
 
@@ -21,6 +21,7 @@ interface Saved {
 export default function Stoich() {
   const { t, i18n } = useTranslation('tools')
   const es = i18n.language.startsWith('es')
+  const it = i18n.language.startsWith('it')
   const comma = useComma()
   const [s, setS] = useStored<Saved>('aula.tools.chem.stoich', { eq: '2H2 + O2 -> 2H2O', given: { H2: '4 g', O2: '16 g' }, target: 'H2O' })
   const [actual, setActual] = useState('')
@@ -56,7 +57,7 @@ export default function Stoich() {
             <Tex tex={bv.ce} />
           </div>
         )}
-        {bv && !terms.length && <div className="mt-4 t-callout text-danger">{es ? bv.message : t('chemistry.cantBalance')}</div>}
+        {bv && !terms.length && <div className="mt-4 t-callout text-danger">{es ? bv.message : it ? italianBalanceMessage(bv.status) : t('chemistry.cantBalance')}</div>}
         {terms.length > 0 && (
           <div className="mt-5 grid gap-3 @2xl:grid-cols-2">
             {reactants.map((x) => (
@@ -87,7 +88,7 @@ export default function Stoich() {
         <p className="t-footnote mt-4">{t('chemistry.amountHint')}</p>
         {result && !result.ok && (
           <div className="mt-3">
-            <ErrorLine>{chemErrorText(result.error, es)}</ErrorLine>
+            <ErrorLine>{chemErrorText(result.error, i18n.language)}</ErrorLine>
           </div>
         )}
       </Card>

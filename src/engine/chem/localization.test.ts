@@ -179,5 +179,26 @@ describe('Localización (inglés, con el catálogo de la app)', () => {
     setChemLanguage('en')
     expect(SigFigs.check('2', 2, 1).feedback).toBe('Correct! The value and the significant figure (1) are right.')
     expect(SigFigs.check('2.0', 2, 2).feedback).toBe('Correct! The value and the significant figures (2) are right.')
+    setChemLanguage('it')
+    expect(SigFigs.check('2', 2, 1).feedback).toContain('(1)')
+    expect(SigFigs.check('2.0', 2, 2).feedback).toContain('(2)')
+  })
+})
+
+describe('Localización (italiano, con el catálogo de la app)', () => {
+  afterEach(() => setChemLanguage('es'))
+
+  it('nombres, títulos, listas y mensajes en italiano', () => {
+    setChemLanguage('it-IT')
+    expect(getChemLanguage()).toBe('it')
+    expect(phrasesAreSpanish()).toBe(false)
+    expect(localizedElementName(el('Fe'))).toBe('Ferro')
+    expect(localizedCategoryTitle('halogen')).toBe('Alogeno')
+    expect(categoryTitle('halogen')).toBe('Halógeno')
+    expect(andList(['Cu', 'Fe', 'S'])).toBe('Cu, Fe e S')
+    expect(orList(['A', 'B', 'C'])).toBe('A, B o C')
+    expect(message(() => ElectronConfiguration.ion(el('Fe'), 27))).toContain('ferro')
+    expect(message(() => parseFormula(''))).not.toBe('La fórmula está vacía.')
+    expect(ChemTools.checkName('cloruro de sodio', 'NaCl').feedback).not.toBe('¡Correcto!')
   })
 })

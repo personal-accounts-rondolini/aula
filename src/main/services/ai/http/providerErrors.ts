@@ -190,7 +190,7 @@ export function waitText(seconds: number): string {
 
 /** «<mensaje> Detalle del proveedor: «<texto del proveedor>»». */
 export function withProviderDetail(base: string, detail: string): string {
-  return tr(`${base} Detalle del proveedor: «${detail}»`, `${base} Provider detail: “${detail}”`)
+  return tr(`${base} Detalle del proveedor: «${detail}»`, `${base} Provider detail: “${detail}”`, `${base} Dettaglio del fornitore: «${detail}»`)
 }
 
 export interface HTTPResult {
@@ -235,70 +235,81 @@ export function fromHTTP(status: number, body: Uint8Array | string, headers: Hea
   switch (true) {
     case spendLimit:
       base = tr(`Has llegado al tope de gasto que pusiste en tu cuenta de ${p} (${code}). Súbelo en su consola o cambia de proveedor.`,
-        `You've reached the spend limit you set on your ${p} account (${code}). Raise it in its console or switch provider.`)
+        `You've reached the spend limit you set on your ${p} account (${code}). Raise it in its console or switch provider.`,
+        `Hai raggiunto il limite di spesa impostato sul tuo account ${p} (${code}). Alzalo nella sua console o cambia fornitore.`)
       break
     case lowCredit:
       base = tr(`${p} indica que no tienes saldo suficiente (${code}). Recarga tu cuenta en su panel o cambia de proveedor.`,
-        `${p} says you don't have enough credit (${code}). Top up your account in its dashboard or switch provider.`)
+        `${p} says you don't have enough credit (${code}). Top up your account in its dashboard or switch provider.`,
+        `${p} segnala che il credito non è sufficiente (${code}). Ricarica il tuo account nel pannello o cambia fornitore.`)
       break
     case status === 401 || badKey:
       kind = 'missingKey'
       base = tr(
         `La clave de API de ${p} no es válida, ha caducado o no tiene permiso (${code}). Revísala en los ajustes de IA de Aula y vuelve a pegarla.`,
-        `The API key for ${p} isn't valid, has expired, or lacks permission (${code}). Check it in Aula's AI settings and paste it again.`
+        `The API key for ${p} isn't valid, has expired, or lacks permission (${code}). Check it in Aula's AI settings and paste it again.`,
+        `La chiave API di ${p} non è valida, è scaduta o non ha i permessi (${code}). Controllala nelle impostazioni IA di Aula e incollala di nuovo.`
       ) + (ctx.unauthorizedHint ? ' ' + ctx.unauthorizedHint : '')
       break
     case status === 402:
       base = tr(`${p} indica que no tienes saldo suficiente (402). Recarga tu cuenta en su panel y vuelve a intentarlo.`,
-        `${p} says you don't have enough credit (402). Top up your account in its dashboard and try again.`)
+        `${p} says you don't have enough credit (402). Top up your account in its dashboard and try again.`,
+        `${p} segnala che il credito non è sufficiente (402). Ricarica il tuo account nel pannello e riprova.`)
       break
     case status === 403:
       base = tr(`${p} denegó el acceso (403). Puede que tu clave no tenga permiso para el modelo «${model}», que la cuenta no esté activa o que el servicio no esté disponible en tu país.`,
-        `${p} denied access (403). Your key may not have permission for the “${model}” model, your account may not be active, or the service may not be available in your country.`)
+        `${p} denied access (403). Your key may not have permission for the “${model}” model, your account may not be active, or the service may not be available in your country.`,
+        `${p} ha negato l’accesso (403). La tua chiave potrebbe non avere i permessi per il modello «${model}», l’account potrebbe non essere attivo oppure il servizio non è disponibile nel tuo Paese.`)
       break
     case status === 404:
       base = tr(`${p} no encontró el modelo «${model}» o la dirección del servicio (404). Revisa el nombre del modelo (puedes pulsar «Actualizar modelos») y la URL base en los ajustes de IA.`,
-        `${p} couldn’t find the model “${model}” or the service endpoint (404). Check the model name (you can click “Update models”) and the base URL in AI settings.`)
+        `${p} couldn’t find the model “${model}” or the service endpoint (404). Check the model name (you can click “Update models”) and the base URL in AI settings.`,
+        `${p} non ha trovato il modello «${model}» o l’indirizzo del servizio (404). Controlla il nome del modello (puoi premere «Aggiorna modelli») e l’URL di base nelle impostazioni IA.`)
       break
     case status === 408:
-      base = tr(`${p} tardó demasiado en recibir la petición (408).`, `${p} took too long to receive the request (408).`)
+      base = tr(`${p} tardó demasiado en recibir la petición (408).`, `${p} took too long to receive the request (408).`, `${p} ha impiegato troppo tempo a ricevere la richiesta (408).`)
       break
     case status === 409:
-      base = tr(`${p} tuvo un conflicto temporal al procesar la petición (409).`, `${p} had a temporary conflict while processing the request (409).`)
+      base = tr(`${p} tuvo un conflicto temporal al procesar la petición (409).`, `${p} had a temporary conflict while processing the request (409).`, `${p} ha avuto un conflitto temporaneo durante l’elaborazione della richiesta (409).`)
       break
     case status === 413:
       base = tr(`La petición es demasiado grande para ${p} (413). Reduce el texto o las imágenes que envías.`,
-        `The request is too large for ${p} (413). Reduce the text or images you send.`)
+        `The request is too large for ${p} (413). Reduce the text or images you send.`,
+        `La richiesta è troppo grande per ${p} (413). Riduci il testo o le immagini che invii.`)
       break
     case status === 422:
-      base = tr(`${p} no aceptó algún parámetro de la petición (422).`, `${p} rejected one of the request parameters (422).`)
+      base = tr(`${p} no aceptó algún parámetro de la petición (422).`, `${p} rejected one of the request parameters (422).`, `${p} non ha accettato un parametro della richiesta (422).`)
       break
     case status === 429:
       if (quotaProblem) {
         base = tr(`Se agotó la cuota o el saldo de tu cuenta de ${p} (429). Revisa tu plan y tu facturación en su panel.`,
-          `Your ${p} account has run out of quota or balance (429). Check your plan and billing in its dashboard.`)
+          `Your ${p} account has run out of quota or balance (429). Check your plan and billing in its dashboard.`,
+          `La quota o il saldo del tuo account ${p} è esaurito (429). Controlla il piano e la fatturazione nel pannello.`)
       } else {
         kind = 'rateLimited'
         base = dailyWait !== undefined
           ? tr(`Has alcanzado el límite diario de ${p} (429). Se renueva a medianoche, hora del Pacífico (en unos ${waitText(dailyWait)}).`,
-            `You’ve reached the daily limit for ${p} (429). It renews at midnight Pacific time (in about ${waitText(dailyWait)}).`)
+            `You’ve reached the daily limit for ${p} (429). It renews at midnight Pacific time (in about ${waitText(dailyWait)}).`,
+            `Hai raggiunto il limite giornaliero di ${p} (429). Si rinnova a mezzanotte, ora del Pacifico (tra circa ${waitText(dailyWait)}).`)
           : retryAfter !== undefined && retryAfter > 0
           ? tr(`Has alcanzado el límite de uso de ${p} (429). Espera unos ${waitText(retryAfter)} y vuelve a intentarlo.`,
-            `You’ve reached the usage limit for ${p} (429). Wait about ${waitText(retryAfter)} and try again.`)
+            `You’ve reached the usage limit for ${p} (429). Wait about ${waitText(retryAfter)} and try again.`,
+            `Hai raggiunto il limite di utilizzo di ${p} (429). Attendi circa ${waitText(retryAfter)} e riprova.`)
           : tr(`Has alcanzado el límite de uso de ${p} (429). Espera un momento y vuelve a intentarlo.`,
-            `You’ve reached the usage limit for ${p} (429). Wait a moment and try again.`)
+            `You’ve reached the usage limit for ${p} (429). Wait a moment and try again.`,
+            `Hai raggiunto il limite di utilizzo di ${p} (429). Attendi un momento e riprova.`)
       }
       break
     case status === 400:
-      base = tr(`${p} rechazó la petición (400).`, `${p} rejected the request (400).`)
+      base = tr(`${p} rechazó la petición (400).`, `${p} rejected the request (400).`, `${p} ha rifiutato la richiesta (400).`)
       break
     case status >= 500 && status <= 599:
-      if (status === 529) base = tr(`${p} está saturado en este momento (529). Suele ser temporal.`, `${p} is overloaded right now (529). This is usually temporary.`)
-      else if (status === 503) base = tr(`${p} no está disponible ahora mismo (503). Suele ser temporal.`, `${p} isn’t available right now (503). This is usually temporary.`)
-      else base = tr(`${p} tuvo un fallo interno (${code}). Suele ser temporal.`, `${p} had an internal error (${code}). This is usually temporary.`)
+      if (status === 529) base = tr(`${p} está saturado en este momento (529). Suele ser temporal.`, `${p} is overloaded right now (529). This is usually temporary.`, `${p} è sovraccarico in questo momento (529). Di solito è temporaneo.`)
+      else if (status === 503) base = tr(`${p} no está disponible ahora mismo (503). Suele ser temporal.`, `${p} isn’t available right now (503). This is usually temporary.`, `${p} non è disponibile in questo momento (503). Di solito è temporaneo.`)
+      else base = tr(`${p} tuvo un fallo interno (${code}). Suele ser temporal.`, `${p} had an internal error (${code}). This is usually temporary.`, `${p} ha riscontrato un errore interno (${code}). Di solito è temporaneo.`)
       break
     default:
-      base = tr(`${p} respondió con un error inesperado (${code}).`, `${p} responded with an unexpected error (${code}).`)
+      base = tr(`${p} respondió con un error inesperado (${code}).`, `${p} responded with an unexpected error (${code}).`, `${p} ha risposto con un errore imprevisto (${code}).`)
   }
   let text = base
   let detail = ''
@@ -315,12 +326,12 @@ export function fromHTTP(status: number, body: Uint8Array | string, headers: Hea
 
 /** «Error de red con <proveedor>: <explicación>». */
 export function networkErrorText(p: string, reason: string): string {
-  return tr(`Error de red con ${p}: ${reason}`, `Network error with ${p}: ${reason}`)
+  return tr(`Error de red con ${p}: ${reason}`, `Network error with ${p}: ${reason}`, `Errore di rete con ${p}: ${reason}`)
 }
 
 /** «<proveedor> tardó demasiado en responder.» */
 export function slowResponseText(p: string): string {
-  return tr(`${p} tardó demasiado en responder.`, `${p} took too long to respond.`)
+  return tr(`${p} tardó demasiado en responder.`, `${p} took too long to respond.`, `${p} ha impiegato troppo tempo a rispondere.`)
 }
 
 /** Código de sistema de un error de `fetch` (undici lo pone en `cause.code`). */
@@ -346,35 +357,38 @@ export function fromTransport(err: unknown, ctx: ErrorContext): { error: AIError
   const net = (message: string, retryable: boolean, kind: AIErrorKind = 'network') => ({ error: new AIError(kind, message), retryable })
   const reasonText = scrubSecrets(transportReason(err), ctx.secrets)
   if (['ENETUNREACH', 'ENETDOWN', 'EHOSTUNREACH', 'ENOTCONNECTED'].includes(code)) {
-    return net(tr('No hay conexión a internet. Comprueba tu red y vuelve a intentarlo.', 'No internet connection. Check your network and try again.'), true)
+    return net(tr('No hay conexión a internet. Comprueba tu red y vuelve a intentarlo.', 'No internet connection. Check your network and try again.', 'Nessuna connessione a internet. Controlla la rete e riprova.'), true)
   }
   if (['ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'ESOCKETTIMEDOUT'].includes(code)) {
     return net(slowResponseText(p), true, 'timeout')
   }
   if (['ENOTFOUND', 'EAI_AGAIN', 'EAI_NONAME', 'EAI_FAIL'].includes(code)) {
     return net(tr(`No se encuentra el servidor de ${p}. Revisa la URL base en los ajustes de IA y tu conexión.`,
-      `The ${p} server couldn't be found. Check the base URL in your AI settings and your connection.`), true)
+      `The ${p} server couldn't be found. Check the base URL in your AI settings and your connection.`,
+      `Impossibile trovare il server di ${p}. Controlla l’URL di base nelle impostazioni IA e la connessione.`), true)
   }
   if (code === 'ECONNREFUSED') {
     // un servidor de este ordenador que rechaza la conexión no está abierto: reintentar solo retrasa el aviso (J2-10)
     if (local) {
       return net(tr(`No se pudo conectar con ${p} en este ordenador. ¿Está abierto el servidor (por ejemplo Ollama o LM Studio)?`,
-        `Couldn’t connect to ${p} on this computer. Is the server running (for example, Ollama or LM Studio)?`), false)
+        `Couldn’t connect to ${p} on this computer. Is the server running (for example, Ollama or LM Studio)?`,
+        `Impossibile connettersi a ${p} su questo computer. Il server è avviato (ad esempio Ollama o LM Studio)?`), false)
     }
-    return net(tr(`No se pudo conectar con ${p}. Revisa tu conexión y la URL base.`, `Couldn’t connect to ${p}. Check your connection and the base URL.`), true)
+    return net(tr(`No se pudo conectar con ${p}. Revisa tu conexión y la URL base.`, `Couldn’t connect to ${p}. Check your connection and the base URL.`, `Impossibile connettersi a ${p}. Controlla la connessione e l’URL di base.`), true)
   }
   if (['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET', 'UND_ERR_CLOSED', 'ECONNABORTED'].includes(code) || /terminated|other side closed|socket hang up/i.test(reasonText)) {
-    return net(tr(`Se perdió la conexión con ${p}.`, `The connection to ${p} was lost.`), true)
+    return net(tr(`Se perdió la conexión con ${p}.`, `The connection to ${p} was lost.`, `La connessione a ${p} è andata persa.`), true)
   }
   if (/CERT|SSL|TLS|EPROTO|SELF_SIGNED|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER/.test(code)) {
     return net(tr(`Falló la conexión segura (TLS) con ${p}. Revisa la URL base, la fecha del ordenador y si una VPN o un proxy intercepta el tráfico.`,
-      `The secure connection (TLS) to ${p} failed. Check the base URL, your computer's date, and whether a VPN or proxy is intercepting the traffic.`), false)
+      `The secure connection (TLS) to ${p} failed. Check the base URL, your computer's date, and whether a VPN or proxy is intercepting the traffic.`,
+      `Connessione sicura (TLS) con ${p} non riuscita. Controlla l’URL di base, la data del computer e se una VPN o un proxy intercetta il traffico.`), false)
   }
   if (code === 'ERR_INVALID_URL' || /invalid url/i.test(reasonText)) {
-    return { error: new AIError('other', tr(`La URL base de ${p} no es válida. Revísala en los ajustes de IA.`, `The base URL for ${p} isn't valid. Check it in AI settings.`), { code: 'ai_bad_url' }), retryable: false }
+    return { error: new AIError('other', tr(`La URL base de ${p} no es válida. Revísala en los ajustes de IA.`, `The base URL for ${p} isn't valid. Check it in AI settings.`, `L’URL di base di ${p} non è valido. Controllalo nelle impostazioni IA.`), { code: 'ai_bad_url' }), retryable: false }
   }
   if (['UND_ERR_INVALID_ARG', 'UND_ERR_RES_CONTENT_LENGTH_MISMATCH', 'HPE_INVALID_CONSTANT', 'HPE_INVALID_HEADER_TOKEN'].includes(code) || code.startsWith('HPE_')) {
-    return net(tr(`${p} envió una respuesta que no se pudo leer.`, `${p} sent a response that couldn't be read.`), true)
+    return net(tr(`${p} envió una respuesta que no se pudo leer.`, `${p} sent a response that couldn't be read.`, `${p} ha inviato una risposta illeggibile.`), true)
   }
   return net(networkErrorText(p, reasonText), false)
 }
@@ -403,7 +417,7 @@ function httpStatusForErrorType(type: string | undefined): number | undefined {
 
 /** «<proveedor> devolvió un error mientras respondía: «<texto>»». */
 export function streamErrorText(p: string, detail: string): string {
-  return tr(`${p} devolvió un error mientras respondía: «${detail}»`, `${p} returned an error while responding: “${detail}”`)
+  return tr(`${p} devolvió un error mientras respondía: «${detail}»`, `${p} returned an error while responding: “${detail}”`, `${p} ha restituito un errore durante la risposta: «${detail}»`)
 }
 
 /** Error que llega como un evento más del flujo (`data: {"error":…}`), ya con HTTP 200. Si trae un código HTTP, se trata como tal. */
@@ -417,15 +431,18 @@ export function fromStreamError(error: JSONValue, ctx: ErrorContext): AIError {
   const make = (kind: AIErrorKind, text: string, s: number | undefined) => new AIError(kind, text, { status: s, providerMessage: msgText })
   if (status === 401) {
     return make('missingKey', withProviderDetail(tr(`La clave de API de ${p} no es válida o ha caducado (401). Revísala en los ajustes de IA de Aula.`,
-      `The API key for ${p} isn't valid or has expired (401). Check it in Aula's AI settings.`), msgText), 401)
+      `The API key for ${p} isn't valid or has expired (401). Check it in Aula's AI settings.`,
+      `La chiave API di ${p} non è valida o è scaduta (401). Controllala nelle impostazioni IA di Aula.`), msgText), 401)
   }
   if (status === 429) {
     return make('rateLimited', withProviderDetail(tr(`Has alcanzado el límite de uso de ${p} (429). Espera un momento y vuelve a intentarlo.`,
-      `You’ve reached the usage limit for ${p} (429). Wait a moment and try again.`), msgText), 429)
+      `You’ve reached the usage limit for ${p} (429). Wait a moment and try again.`,
+      `Hai raggiunto il limite di utilizzo di ${p} (429). Attendi un momento e riprova.`), msgText), 429)
   }
   if (overloaded) {
     return make('http', withProviderDetail(tr(`${p} está saturado en este momento. Suele ser temporal; inténtalo de nuevo.`,
-      `${p} is overloaded right now. This is usually temporary; try again.`), msgText), 529)
+      `${p} is overloaded right now. This is usually temporary; try again.`,
+      `${p} è sovraccarico in questo momento. Di solito è temporaneo; riprova.`), msgText), 529)
   }
   return make('badResponse', streamErrorText(p, msgText), status)
 }
@@ -437,7 +454,8 @@ export function fromStreamError(error: JSONValue, ctx: ErrorContext): AIError {
 export function effortRejected(original: AIError, p: string, model: string, effort: string): AIError {
   const level = reasoningLevelName(effort)
   const base = tr(`${p} no admite el razonamiento «${level}» con ${model}. Cámbialo en ${settingsPath('ai', 'es')} → ${p} o en el selector del chat (o elige «Automático»).`,
-    `${p} doesn’t support the “${level}” reasoning with ${model}. Change it in ${settingsPath('ai', 'en')} → ${p} or in the chat selector (or choose “Automatic”).`)
+    `${p} doesn’t support the “${level}” reasoning with ${model}. Change it in ${settingsPath('ai', 'en')} → ${p} or in the chat selector (or choose “Automatic”).`,
+    `${p} non supporta il ragionamento «${level}» con ${model}. Cambialo in ${settingsPath('ai', 'it')} → ${p} o nel selettore della chat (oppure scegli «Automatico»).`)
   const detail = original.providerMessage ?? ''
   return new AIError(original.kind, detail ? withProviderDetail(base, detail) : base, { status: original.status, providerMessage: original.providerMessage })
 }

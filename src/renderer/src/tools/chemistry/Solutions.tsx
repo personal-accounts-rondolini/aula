@@ -44,7 +44,6 @@ export default function SolutionsTab() {
 
 function Molarity() {
   const { t, i18n } = useTranslation('tools')
-  const es = i18n.language.startsWith('es')
   const comma = useComma()
   const [s, setS] = useStored<MolSaved>('aula.tools.chem.molarity', { mode: 'molarity', formula: 'NaCl', mass: '5,85', volume: '250', molarity: '0,1' })
   const res = useMemo(() => {
@@ -106,7 +105,7 @@ function Molarity() {
       )}
       {res && !res.ok && (
         <div className="mt-4">
-          <ErrorLine>{chemErrorText(res.error, es)}</ErrorLine>
+          <ErrorLine>{chemErrorText(res.error, i18n.language)}</ErrorLine>
         </div>
       )}
     </Card>
@@ -115,7 +114,6 @@ function Molarity() {
 
 function Dilution() {
   const { t, i18n } = useTranslation('tools')
-  const es = i18n.language.startsWith('es')
   const comma = useComma()
   const [s, setS] = useStored<DilSaved>('aula.tools.chem.dilution', { solve: 'v1', c1: '2', v1: '', c2: '0,5', v2: '250' })
   const res = useMemo(() => {
@@ -181,7 +179,7 @@ function Dilution() {
       </div>
       {res && !res.ok && (
         <div className="mt-4">
-          <ErrorLine>{chemErrorText(res.error, es)}</ErrorLine>
+          <ErrorLine>{chemErrorText(res.error, i18n.language)}</ErrorLine>
         </div>
       )}
     </Card>

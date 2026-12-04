@@ -123,9 +123,15 @@ export function arcPath(cx: number, cy: number, r: number, start: number, end: n
  * Mensaje de error para la interfaz. El motor ya lo da en el idioma de la app (lo fija App con applyEngineLanguage);
  * si no es un error del motor, una frase genérica.
  */
-export function chemErrorText(error: unknown, es: boolean): string {
+export function chemErrorText(error: unknown, langOrEs: boolean | string): string {
   if (error instanceof Error && error.message) return error.message
-  return es ? 'No se pudo calcular.' : "Couldn't calculate that."
+  if (langOrEs === true) return 'No se pudo calcular.'
+  if (typeof langOrEs === 'string') {
+    const l = langOrEs.toLowerCase()
+    if (l.startsWith('es')) return 'No se pudo calcular.'
+    if (l.startsWith('it')) return 'Impossibile calcolare.'
+  }
+  return "Couldn't calculate that."
 }
 
 /** Mensaje del balanceo en inglés según su estado. */
@@ -141,5 +147,21 @@ export function englishBalanceMessage(status: BalanceStatus): string {
       return "It can't be balanced: some element appears on one side only."
     case 'invalid':
       return "I can't read that equation."
+  }
+}
+
+/** Messaggio del bilanciamento in italiano in base al suo stato. */
+export function italianBalanceMessage(status: BalanceStatus): string {
+  switch (status) {
+    case 'balanced':
+      return 'Bilanciata con i coefficienti interi minimi.'
+    case 'alreadyBalanced':
+      return 'Era già bilanciata.'
+    case 'multipleSolutions':
+      return 'Questa equazione mescola più reazioni indipendenti, quindi non esiste un unico modo di bilanciarla. È mostrata una combinazione valida.'
+    case 'impossible':
+      return 'Non si può bilanciare: qualche elemento compare solo da un lato.'
+    case 'invalid':
+      return 'Non riesco a leggere questa equazione.'
   }
 }

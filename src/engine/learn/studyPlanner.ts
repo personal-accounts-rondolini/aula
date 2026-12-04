@@ -157,8 +157,10 @@ class Builder {
     this.remaining = this.budget
   }
 
-  private tr(es: string, en: string): string {
-    return this.lang === 'en' ? en : es
+  private tr(es: string, en: string, it?: string): string {
+    if (this.lang === 'en') return en
+    if (this.lang === 'it') return it ?? en
+    return es
   }
 
   // Preparación -------------------------------------------------------------------------------------------------------
@@ -235,14 +237,15 @@ class Builder {
     let reason: string
     if (capacity >= n) {
       reason = n === 1
-        ? this.tr('Tienes 1 tarjeta vencida: repasarla ahora fija lo aprendido en pocos minutos.', "You have 1 overdue card: reviewing it now locks in what you've learned in a few minutes.")
-        : this.tr(`Tienes ${n} tarjetas vencidas: repasarlas ahora fija lo aprendido en pocos minutos.`, `You have ${n} overdue cards: reviewing them now locks in what you've learned in a few minutes.`)
+        ? this.tr('Tienes 1 tarjeta vencida: repasarla ahora fija lo aprendido en pocos minutos.', "You have 1 overdue card: reviewing it now locks in what you've learned in a few minutes.", 'Hai 1 flashcard scaduta: ripassarla ora fissa ciò che hai imparato in pochi minuti.')
+        : this.tr(`Tienes ${n} tarjetas vencidas: repasarlas ahora fija lo aprendido en pocos minutos.`, `You have ${n} overdue cards: reviewing them now locks in what you've learned in a few minutes.`, `Hai ${n} flashcard scadute: ripassarle ora fissa ciò che hai imparato in pochi minuti.`)
     } else {
       const k = Math.max(1, capacity)
       reason = this.tr(`Tienes ${n} tarjetas vencidas: hoy te da tiempo de unas ${k}; empieza por las más atrasadas.`,
-        `You have ${n} overdue cards: today you have time for about ${k}; start with the most overdue ones.`)
+        `You have ${n} overdue cards: today you have time for about ${k}; start with the most overdue ones.`,
+        `Hai ${n} flashcard scadute: oggi hai tempo per circa ${k}; inizia dalle più arretrate.`)
     }
-    this.items.push({ id: 'review', kind: 'review', skillID: null, title: this.tr('Repaso de tarjetas', 'Flashcard review'), minutes, reason, count: Math.min(n, Math.max(1, capacity)) })
+    this.items.push({ id: 'review', kind: 'review', skillID: null, title: this.tr('Repaso de tarjetas', 'Flashcard review', 'Ripasso delle flashcard'), minutes, reason, count: Math.min(n, Math.max(1, capacity)) })
   }
 
   private addMistakes(finalMode: boolean, daysLeft: number | null): void {
@@ -258,19 +261,20 @@ class Builder {
     if (capacity >= n) {
       if (n === 1) {
         reason = exam
-          ? this.tr('Tienes 1 error por repasar: corregirlo hoy evita repetirlo en el examen.', 'You have 1 mistake to review: correcting it today stops you repeating it on the exam.')
-          : this.tr('Tienes 1 error por repasar: corregirlo hoy evita repetirlo otra vez.', 'You have 1 mistake to review: correcting it today stops you repeating it.')
+          ? this.tr('Tienes 1 error por repasar: corregirlo hoy evita repetirlo en el examen.', 'You have 1 mistake to review: correcting it today stops you repeating it on the exam.', 'Hai 1 errore da ripassare: correggerlo oggi evita di ripeterlo all’esame.')
+          : this.tr('Tienes 1 error por repasar: corregirlo hoy evita repetirlo otra vez.', 'You have 1 mistake to review: correcting it today stops you repeating it.', 'Hai 1 errore da ripassare: correggerlo oggi evita di ripeterlo ancora.')
       } else {
         reason = exam
-          ? this.tr(`Tienes ${n} errores por repasar: corregirlos hoy evita repetirlos en el examen.`, `You have ${n} mistakes to review: correcting them today stops you repeating them on the exam.`)
-          : this.tr(`Tienes ${n} errores por repasar: corregirlos hoy evita repetirlos otra vez.`, `You have ${n} mistakes to review: correcting them today stops you repeating them.`)
+          ? this.tr(`Tienes ${n} errores por repasar: corregirlos hoy evita repetirlos en el examen.`, `You have ${n} mistakes to review: correcting them today stops you repeating them on the exam.`, `Hai ${n} errori da ripassare: correggerli oggi evita di ripeterli all’esame.`)
+          : this.tr(`Tienes ${n} errores por repasar: corregirlos hoy evita repetirlos otra vez.`, `You have ${n} mistakes to review: correcting them today stops you repeating them.`, `Hai ${n} errori da ripassare: correggerli oggi evita di ripeterli ancora.`)
       }
     } else {
       const k = Math.max(1, capacity)
       reason = this.tr(`Tienes ${n} errores por repasar: hoy te da tiempo de unos ${k}; empieza por los más recientes.`,
-        `You have ${n} mistakes to review: today you have time for about ${k}; start with the most recent ones.`)
+        `You have ${n} mistakes to review: today you have time for about ${k}; start with the most recent ones.`,
+        `Hai ${n} errori da ripassare: oggi hai tempo per circa ${k}; inizia dai più recenti.`)
     }
-    this.items.push({ id: 'mistakes', kind: 'mistakes', skillID: null, title: this.tr('Repaso de errores', 'Mistake review'), minutes, reason, count: Math.min(n, Math.max(1, capacity)) })
+    this.items.push({ id: 'mistakes', kind: 'mistakes', skillID: null, title: this.tr('Repaso de errores', 'Mistake review', 'Ripasso degli errori'), minutes, reason, count: Math.min(n, Math.max(1, capacity)) })
   }
 
   /** Los temas que se pueden estudiar ya (los demás solo cuentan para los pesos). */
@@ -286,9 +290,10 @@ class Builder {
     const minutes = this.take(wanted)
     if (!(minutes > 0)) return
     this.items.push({
-      id: 'diagnostic', kind: 'diagnostic', skillID: null, title: this.tr('Diagnóstico inicial', 'Initial diagnostic'), minutes,
+      id: 'diagnostic', kind: 'diagnostic', skillID: null, title: this.tr('Diagnóstico inicial', 'Initial diagnostic', 'Diagnostica iniziale'), minutes,
       reason: this.tr(`Aún no tengo datos tuyos: este diagnóstico de ${minutes} min me dice qué ya sabes y qué no para armar tu plan.`,
-        `I don’t have any data from you yet: this ${minutes}-minute diagnosis tells me what you already know and what you don’t, so I can build your plan.`)
+        `I don’t have any data from you yet: this ${minutes}-minute diagnosis tells me what you already know and what you don’t, so I can build your plan.`,
+        `Non ho ancora tuoi dati: questa diagnostica di ${minutes} min mi dice cosa sai già e cosa no per creare il tuo piano.`)
     })
   }
 
@@ -300,9 +305,10 @@ class Builder {
     if (!(minutes > 0)) return
     const seen = Spanish.percentValue(this.coverage)
     this.items.push({
-      id: 'mock', kind: 'mock', skillID: null, title: this.tr('Simulacro de examen', 'Mock exam'), minutes,
+      id: 'mock', kind: 'mock', skillID: null, title: this.tr('Simulacro de examen', 'Mock exam', 'Simulazione d’esame'), minutes,
       reason: this.tr(`Faltan ${daysLeft} días y ya has visto el ${seen} % del temario: un simulacro te dice tu nota real y qué te falta.`,
-        `${daysLeft} days to go and you've covered ${seen}% of the material: a mock exam tells you your real grade and what you still need to study.`)
+        `${daysLeft} days to go and you've covered ${seen}% of the material: a mock exam tells you your real grade and what you still need to study.`,
+        `Mancano ${daysLeft} giorni e hai già visto il ${seen}% del programma: una simulazione ti mostra il tuo voto reale e cosa ti manca.`)
     })
   }
 
@@ -312,20 +318,20 @@ class Builder {
     const minutes = this.take(wanted)
     if (!(minutes > 0)) return
     let reason: string
-    if (daysLeft === 0) reason = this.tr('Hoy es el examen: un último vistazo a tu hoja de fórmulas, sin aprender nada nuevo.', 'Today is your exam: take one last look at your formula sheet, without learning anything new.')
-    else if (daysLeft === 1) reason = this.tr('El examen es mañana: repasa tu hoja de fórmulas, es lo que más rinde por minuto la víspera.', "The exam is tomorrow: review your formula sheet — it's the highest-yield thing you can do the night before.")
-    else reason = this.tr(`Faltan ${daysLeft} días: tu hoja de fórmulas y tus errores son lo que más puntos rescata ahora.`, `${daysLeft} days left: your formula sheet and your mistakes are what save the most points now.`)
-    this.items.push({ id: 'formulas', kind: 'review', skillID: null, title: this.tr('Hoja de fórmulas', 'Formula sheet'), minutes, reason })
+    if (daysLeft === 0) reason = this.tr('Hoy es el examen: un último vistazo a tu hoja de fórmulas, sin aprender nada nuevo.', 'Today is your exam: take one last look at your formula sheet, without learning anything new.', 'Oggi è l’esame: un’ultima occhiata al tuo formulario, senza imparare nulla di nuovo.')
+    else if (daysLeft === 1) reason = this.tr('El examen es mañana: repasa tu hoja de fórmulas, es lo que más rinde por minuto la víspera.', "The exam is tomorrow: review your formula sheet — it's the highest-yield thing you can do the night before.", 'L’esame è domani: ripassa il formulario, è ciò che rende di più al minuto alla vigilia.')
+    else reason = this.tr(`Faltan ${daysLeft} días: tu hoja de fórmulas y tus errores son lo que más puntos rescata ahora.`, `${daysLeft} days left: your formula sheet and your mistakes are what save the most points now.`, `Mancano ${daysLeft} giorni: il formulario e i tuoi errori sono ciò che ti fa recuperare più punti ora.`)
+    this.items.push({ id: 'formulas', kind: 'review', skillID: null, title: this.tr('Hoja de fórmulas', 'Formula sheet', 'Formulario'), minutes, reason })
   }
 
   private addRestForEve(daysLeft: number): void {
-    const title = this.tr('Descanso', 'Break')
+    const title = this.tr('Descanso', 'Break', 'Pausa')
     if (daysLeft === 0) {
       this.items.push({ id: 'rest', kind: 'rest', skillID: null, title, minutes: 0,
-        reason: this.tr('Hoy es el examen: llega con tiempo y descansado, y confía en lo que has practicado.', "Today is your exam: arrive early and rested, and trust what you've practiced.") })
+        reason: this.tr('Hoy es el examen: llega con tiempo y descansado, y confía en lo que has practicado.', "Today is your exam: arrive early and rested, and trust what you've practiced.", 'Oggi è l’esame: arriva in anticipo e riposato, e abbi fiducia in ciò che hai praticato.') })
     } else if (daysLeft === 1) {
       this.items.push({ id: 'rest', kind: 'rest', skillID: null, title, minutes: 0,
-        reason: this.tr('Duerme bien esta noche: el sueño consolida lo que repasaste y rinde más que otra hora de estudio.', 'Sleep well tonight: sleep consolidates what you reviewed and pays off more than another hour of study.') })
+        reason: this.tr('Duerme bien esta noche: el sueño consolida lo que repasaste y rinde más que otra hora de estudio.', 'Sleep well tonight: sleep consolidates what you reviewed and pays off more than another hour of study.', 'Dormi bene stanotte: il sonno consolida ciò che hai ripassato e rende più di un’altra ora di studio.') })
     }
   }
 
@@ -334,13 +340,14 @@ class Builder {
     let reason: string
     if (timeLimited) {
       reason = this.tr(`Con ${this.budget} min no da para un bloque útil; mañana intenta reservar al menos ${C.minimumStudyBlock * 2}.`,
-        `With ${this.budget} min there's no room for a useful block; tomorrow try to reserve at least ${C.minimumStudyBlock * 2}.`)
+        `With ${this.budget} min there's no room for a useful block; tomorrow try to reserve at least ${C.minimumStudyBlock * 2}.`,
+        `Con ${this.budget} min non c’è tempo per un blocco utile; domani prova a riservare almeno ${C.minimumStudyBlock * 2} min.`)
     } else if (this.studyable().length === 0) {
-      reason = this.tr('Aún no hay temario ni repasos pendientes: cuando añadas material, aquí aparecerá tu plan.', 'No pending topics or reviews yet: when you add material, your plan will appear here.')
+      reason = this.tr('Aún no hay temario ni repasos pendientes: cuando añadas material, aquí aparecerá tu plan.', 'No pending topics or reviews yet: when you add material, your plan will appear here.', 'Non ci sono ancora argomenti o ripassi in sospeso: quando aggiungerai materiale, qui apparirà il tuo piano.')
     } else {
-      reason = this.tr('Estás al día: no hay repasos pendientes y tus temas están sólidos. Descansar también es estudiar.', "You're all caught up: no reviews are pending and your topics are solid. Resting is studying too.")
+      reason = this.tr('Estás al día: no hay repasos pendientes y tus temas están sólidos. Descansar también es estudiar.', "You're all caught up: no reviews are pending and your topics are solid. Resting is studying too.", 'Sei in pari: non ci sono ripassi in sospeso e i tuoi argomenti sono solidi. Anche riposare è studiare.')
     }
-    this.items.push({ id: 'rest', kind: 'rest', skillID: null, title: this.tr('Descanso', 'Break'), minutes: 0, reason })
+    this.items.push({ id: 'rest', kind: 'rest', skillID: null, title: this.tr('Descanso', 'Break', 'Pausa'), minutes: 0, reason })
   }
 
   // Estudio por puntos por minuto --------------------------------------------------------------------------------------
@@ -410,33 +417,77 @@ class Builder {
     if (this.i.selfPaced) return this.courseValueSentence(x, pct, lower)
     const v = this.value(x)
     const seen = x.seen
-    const en = this.lang === 'en'
     let text: string
     switch (v.t) {
       case 'none':
-        text = en ? (seen ? `It doesn’t come up directly on the exam and you’re at ${pct}%.` : "It doesn't come up directly on the exam, and you haven't covered it yet.")
-          : seen ? `No cae directamente en el examen y vas en ${pct} %.` : 'No cae directamente en el examen y aún no la has visto.'
-        if (lower) text = en ? (seen ? `doesn't come up directly on the exam and you're at ${pct}%.` : "doesn't come up directly on the exam and you haven't seen it yet.") : lowerFirst(text)
+        text = this.tr(
+          seen ? `No cae directamente en el examen y vas en ${pct} %.` : 'No cae directamente en el examen y aún no la has visto.',
+          seen ? `It doesn’t come up directly on the exam and you’re at ${pct}%.` : "It doesn't come up directly on the exam, and you haven't covered it yet.",
+          seen ? `Non esce direttamente all’esame e sei al ${pct}%.` : 'Non esce direttamente all’esame e non l’hai ancora visto.'
+        )
+        if (lower) {
+          return this.tr(
+            lowerFirst(text),
+            seen ? `doesn't come up directly on the exam and you're at ${pct}%.` : "doesn't come up directly on the exam and you haven't seen it yet.",
+            lowerFirst(text)
+          )
+        }
         return text
       case 'onePoint':
-        text = en ? (seen ? `It's worth 1 point and you're at ${pct}%.` : "Worth 1 point and you haven't seen it yet.")
-          : seen ? `Vale 1 punto y vas en ${pct} %.` : 'Vale 1 punto y aún no la has visto.'
-        if (lower) text = en ? (seen ? `is worth 1 point and you're at ${pct}%.` : "is worth 1 point and you haven't seen it yet.") : lowerFirst(text)
+        text = this.tr(
+          seen ? `Vale 1 punto y vas en ${pct} %.` : 'Vale 1 punto y aún no la has visto.',
+          seen ? `It's worth 1 point and you're at ${pct}%.` : "Worth 1 point and you haven't seen it yet.",
+          seen ? `Vale 1 punto e sei al ${pct}%.` : 'Vale 1 punto e non l’hai ancora visto.'
+        )
+        if (lower) {
+          return this.tr(
+            lowerFirst(text),
+            seen ? `is worth 1 point and you're at ${pct}%.` : "is worth 1 point and you haven't seen it yet.",
+            lowerFirst(text)
+          )
+        }
         return text
       case 'points':
-        text = en ? (seen ? `Worth ${v.pts} points and you're at ${pct}%.` : `Worth ${v.pts} points and you haven't seen it yet.`)
-          : seen ? `Vale ${v.pts} puntos y vas en ${pct} %.` : `Vale ${v.pts} puntos y aún no la has visto.`
-        if (lower) text = en ? (seen ? `is worth ${v.pts} points and you're at ${pct}%.` : `is worth ${v.pts} points and you haven't seen it yet.`) : lowerFirst(text)
+        text = this.tr(
+          seen ? `Vale ${v.pts} puntos y vas en ${pct} %.` : `Vale ${v.pts} puntos y aún no la has visto.`,
+          seen ? `Worth ${v.pts} points and you're at ${pct}%.` : `Worth ${v.pts} points and you haven't seen it yet.`,
+          seen ? `Vale ${v.pts} punti e sei al ${pct}%.` : `Vale ${v.pts} punti e non l’hai ancora visto.`
+        )
+        if (lower) {
+          return this.tr(
+            lowerFirst(text),
+            seen ? `is worth ${v.pts} points and you're at ${pct}%.` : `is worth ${v.pts} points and you haven't seen it yet.`,
+            lowerFirst(text)
+          )
+        }
         return text
       case 'underOne':
-        text = en ? (seen ? `It’s worth less than 1% of the exam and you’re at ${pct}%.` : 'It’s worth less than 1% of the exam and you haven’t seen it yet.')
-          : seen ? `Pesa menos del 1 % del examen y vas en ${pct} %.` : 'Pesa menos del 1 % del examen y aún no la has visto.'
-        if (lower) text = en ? (seen ? `accounts for less than 1% of the exam and you're at ${pct}%.` : "accounts for less than 1% of the exam and you haven't studied it yet.") : lowerFirst(text)
+        text = this.tr(
+          seen ? `Pesa menos del 1 % del examen y vas en ${pct} %.` : 'Pesa menos del 1 % del examen y aún no la has visto.',
+          seen ? `It’s worth less than 1% of the exam and you’re at ${pct}%.` : 'It’s worth less than 1% of the exam and you haven’t seen it yet.',
+          seen ? `Vale meno dell’1% dell’esame e sei al ${pct}%.` : 'Vale meno dell’1% dell’esame e non l’hai ancora visto.'
+        )
+        if (lower) {
+          return this.tr(
+            lowerFirst(text),
+            seen ? `accounts for less than 1% of the exam and you're at ${pct}%.` : "accounts for less than 1% of the exam and you haven't studied it yet.",
+            lowerFirst(text)
+          )
+        }
         return text
       case 'percent':
-        text = en ? (seen ? `It counts for ${v.share}% of the exam, and you're at ${pct}%.` : `It’s worth ${v.share}% of the exam and you haven’t seen it yet.`)
-          : seen ? `Pesa el ${v.share} % del examen y vas en ${pct} %.` : `Pesa el ${v.share} % del examen y aún no la has visto.`
-        if (lower) text = en ? (seen ? `counts for ${v.share}% of the exam and you're at ${pct}%.` : `accounts for ${v.share}% of the exam and you haven't studied it yet.`) : lowerFirst(text)
+        text = this.tr(
+          seen ? `Pesa el ${v.share} % del examen y vas en ${pct} %.` : `Pesa el ${v.share} % del examen y aún no la has visto.`,
+          seen ? `It counts for ${v.share}% of the exam, and you're at ${pct}%.` : `It’s worth ${v.share}% of the exam and you haven’t seen it yet.`,
+          seen ? `Vale il ${v.share}% dell’esame e sei al ${pct}%.` : `Vale il ${v.share}% dell’esame e non l’hai ancora visto.`
+        )
+        if (lower) {
+          return this.tr(
+            lowerFirst(text),
+            seen ? `counts for ${v.share}% of the exam and you're at ${pct}%.` : `accounts for ${v.share}% of the exam and you haven't studied it yet.`,
+            lowerFirst(text)
+          )
+        }
         return text
     }
   }
@@ -449,36 +500,43 @@ class Builder {
 
   private courseValueSentence(x: Info, pct: number, lower: boolean): string {
     const s = this.courseShare(x)
-    const en = this.lang === 'en'
     let text: string
     if (s === null) {
-      text = en ? (x.seen ? `It’s a supporting topic and you’re at ${pct} %.` : 'It’s a supporting topic and you haven’t seen it yet.')
-        : x.seen ? `Es un tema de apoyo y vas en ${pct} %.` : 'Es un tema de apoyo y aún no la has visto.'
+      text = this.tr(
+        x.seen ? `Es un tema de apoyo y vas en ${pct} %.` : 'Es un tema de apoyo y aún no la has visto.',
+        x.seen ? `It’s a supporting topic and you’re at ${pct} %.` : 'It’s a supporting topic and you haven’t seen it yet.',
+        x.seen ? `È un argomento di supporto e sei al ${pct}%.` : 'È un argomento di supporto e non l’hai ancora visto.'
+      )
     } else if (s < 1) {
-      text = en ? (x.seen ? `It’s less than 1 % of the course and you’re at ${pct} %.` : 'It’s less than 1 % of the course and you haven’t seen it yet.')
-        : x.seen ? `Es menos del 1 % del curso y vas en ${pct} %.` : 'Es menos del 1 % del curso y aún no la has visto.'
+      text = this.tr(
+        x.seen ? `Es menos del 1 % del curso y vas en ${pct} %.` : 'Es menos del 1 % del curso y aún no la has visto.',
+        x.seen ? `It’s less than 1 % of the course and you’re at ${pct} %.` : 'It’s less than 1 % of the course and you haven’t seen it yet.',
+        x.seen ? `È meno dell’1% del corso e sei al ${pct}%.` : 'È meno dell’1% del corso e non l’hai ancora visto.'
+      )
     } else {
-      text = en ? (x.seen ? `It’s ${s} % of the course and you’re at ${pct} %.` : `It’s ${s} % of the course and you haven’t seen it yet.`)
-        : x.seen ? `Es el ${s} % del curso y vas en ${pct} %.` : `Es el ${s} % del curso y aún no la has visto.`
+      text = this.tr(
+        x.seen ? `Es el ${s} % del curso y vas en ${pct} %.` : `Es el ${s} % del curso y aún no la has visto.`,
+        x.seen ? `It’s ${s} % of the course and you’re at ${pct} %.` : `It’s ${s} % of the course and you haven’t seen it yet.`,
+        x.seen ? `È il ${s}% del corso e sei al ${pct}%.` : `È il ${s}% del corso e non l’hai ancora visto.`
+      )
     }
     if (!lower) return text
-    return en ? lowerFirst(text.replace(/^It’s /, 'is ')) : lowerFirst(text)
+    return this.lang === 'en' ? lowerFirst(text.replace(/^It’s /, 'is ')) : lowerFirst(text)
   }
 
   /** Lo que vale, en corto: «20 puntos» o «12 % del examen». */
   private shortValue(x: Info): string {
-    const en = this.lang === 'en'
     if (this.i.selfPaced) {
       const s = this.courseShare(x)
-      if (s === null || s < 1) return en ? 'less than 1 % of the course' : 'menos del 1 % del curso'
-      return en ? `${s} % of the course` : `${s} % del curso`
+      if (s === null || s < 1) return this.tr('menos del 1 % del curso', 'less than 1 % of the course', 'meno dell’1% del corso')
+      return this.tr(`${s} % del curso`, `${s} % of the course`, `${s}% del corso`)
     }
     const v = this.value(x)
     switch (v.t) {
-      case 'none': case 'underOne': return en ? 'less than 1 % of the exam' : 'menos del 1 % del examen'
-      case 'onePoint': return en ? '1 point' : '1 punto'
-      case 'points': return en ? `${v.pts} points` : `${v.pts} puntos`
-      case 'percent': return en ? `${v.share}% of the exam` : `${v.share} % del examen`
+      case 'none': case 'underOne': return this.tr('menos del 1 % del examen', 'less than 1 % of the exam', 'meno dell’1% dell’esame')
+      case 'onePoint': return this.tr('1 punto', '1 point', '1 punto')
+      case 'points': return this.tr(`${v.pts} puntos`, `${v.pts} points`, `${v.pts} punti`)
+      case 'percent': return this.tr(`${v.share} % del examen`, `${v.share}% of the exam`, `${v.share}% dell’esame`)
     }
   }
 
@@ -564,7 +622,7 @@ class Builder {
       const kind: PlanKind = teach ? 'learn' : 'practice'
       this.items.push({
         id: `${kind}:${x.skill.id}`, kind, skillID: x.skill.id,
-        title: teach ? this.tr(`Aprende: ${title}`, `Learn: ${title}`) : this.tr(`Practica: ${title}`, `Practice: ${title}`),
+        title: teach ? this.tr(`Aprende: ${title}`, `Learn: ${title}`, `Impara: ${title}`) : this.tr(`Practica: ${title}`, `Practice: ${title}`, `Esercitati: ${title}`),
         minutes,
         reason: this.studyReason(x, unlocks.get(x.skill.id) ?? [], byID, daysLeft, triage)
       })
@@ -576,22 +634,28 @@ class Builder {
     const sentences = [this.valueSentence(x, urgent)]
     const d = x.seen ? this.daysSinceLastPractice(x) : null
     if (d !== null && d >= 14 && x.rawMean - x.p >= 0.08) {
-      sentences.push(this.tr(`Llevas ${d} días sin practicarla y se te está olvidando.`, `You haven’t practiced it for ${d} days, and you’re starting to forget it.`))
+      sentences.push(this.tr(`Llevas ${d} días sin practicarla y se te está olvidando.`, `You haven’t practiced it for ${d} days, and you’re starting to forget it.`, `Non lo pratichi da ${d} giorni e lo stai dimenticando.`))
     }
     if (unlocks.length > 0) {
       // los dos dependientes que más valen (a igual peso, por id): el texto no depende del orden de entrada
       const top = unlocks.map((id) => byID.get(id)).filter((v): v is Info => !!v)
         .sort((a, b) => (a.weight !== b.weight ? b.weight - a.weight : compareIds(a.skill.id, b.skill.id)))
         .slice(0, 2)
-      // las comillas van con el idioma: «…» en español, “…” en inglés
+      // las comillas van con el idioma: «…» en español e italiano, “…” en inglés
       const names = (open: string, close: string) => top.map((dep) => `${open}${dep.skill.title === '' ? dep.skill.id : dep.skill.title}${close} (${this.shortValue(dep)})`)
-      if (top.length > 0) sentences.push(this.tr(`Es la base de ${listJoin(names('«', '»'), 'es')}.`, `It’s the foundation for ${listJoin(names('“', '”'), 'en')}.`))
+      if (top.length > 0) {
+        sentences.push(this.tr(
+          `Es la base de ${listJoin(names('«', '»'), 'es')}.`,
+          `It’s the foundation for ${listJoin(names('“', '”'), 'en')}.`,
+          `È la base di ${listJoin(names('«', '»'), 'it')}.`
+        ))
+      }
     }
     const text = sentences.join(' ')
     if (triage && daysLeft !== null) {
-      if (daysLeft === 0) return this.tr(`Hoy es el examen y casi no tienes datos: ${text}`, `Today is the exam day and you have hardly any data: ${text}`)
-      if (daysLeft === 1) return this.tr(`Falta 1 día y casi no tienes datos: ${text}`, `1 day left and you have hardly any data: ${text}`)
-      return this.tr(`Faltan ${daysLeft} días y casi no tienes datos: ${text}`, `${daysLeft} days to go and you have hardly any data: ${text}`)
+      if (daysLeft === 0) return this.tr(`Hoy es el examen y casi no tienes datos: ${text}`, `Today is the exam day and you have hardly any data: ${text}`, `Oggi è l’esame e hai pochissimi dati: ${text}`)
+      if (daysLeft === 1) return this.tr(`Falta 1 día y casi no tienes datos: ${text}`, `1 day left and you have hardly any data: ${text}`, `Manca 1 giorno e hai pochissimi dati: ${text}`)
+      return this.tr(`Faltan ${daysLeft} días y casi no tienes datos: ${text}`, `${daysLeft} days to go and you have hardly any data: ${text}`, `Mancano ${daysLeft} giorni e hai pochissimi dati: ${text}`)
     }
     return text
   }

@@ -40,13 +40,13 @@ function menu(s: TrayState): Menu {
   const items: Electron.MenuItemConstructorOptions[] = []
   if (s.status) items.push({ label: s.status, enabled: false }, { type: 'separator' })
   items.push(
-    { label: tr('Abrir Aula', 'Open Aula'), click: () => h.open() },
-    { label: s.unread > 0 ? tr(`Novedades (${s.unread})`, `Inbox (${s.unread})`) : tr('Novedades', 'Inbox'), click: () => h.inbox() },
-    { label: tr('Estudiar ahora', 'Study now'), click: () => h.study() },
+    { label: tr('Abrir Aula', 'Open Aula', 'Apri Aula'), click: () => h.open() },
+    { label: s.unread > 0 ? tr(`Novedades (${s.unread})`, `Inbox (${s.unread})`, `Novità (${s.unread})`) : tr('Novedades', 'Inbox', 'Novità'), click: () => h.inbox() },
+    { label: tr('Estudiar ahora', 'Study now', 'Studia ora'), click: () => h.study() },
     { type: 'separator' },
-    { label: s.paused ? tr('Reanudar Aula siempre activa', 'Resume Aula always on') : tr('Pausar Aula siempre activa', 'Pause Aula always on'), click: () => h.togglePause() },
+    { label: s.paused ? tr('Reanudar Aula siempre activa', 'Resume Aula always on', 'Riprendi Aula sempre attiva') : tr('Pausar Aula siempre activa', 'Pause Aula always on', 'Metti in pausa Aula sempre attiva'), click: () => h.togglePause() },
     { type: 'separator' },
-    { label: tr('Salir de Aula', 'Quit Aula'), role: undefined, click: () => h.quit() }
+    { label: tr('Salir de Aula', 'Quit Aula', 'Esci da Aula'), role: undefined, click: () => h.quit() }
   )
   return Menu.buildFromTemplate(items)
 }
@@ -69,7 +69,7 @@ export function updateTray(state: TrayState): void {
   last = state
   if (!tray || !handlers) return
   tray.setContextMenu(menu(state))
-  tray.setToolTip(state.unread > 0 ? tr(`Aula · ${state.unread} sin leer`, `Aula · ${state.unread} unread`) : 'Aula')
+  tray.setToolTip(state.unread > 0 ? tr(`Aula · ${state.unread} sin leer`, `Aula · ${state.unread} unread`, `Aula · ${state.unread} non letti`) : 'Aula')
   if (process.platform === 'darwin') tray.setTitle(state.unread > 0 ? String(state.unread) : '', { fontType: 'monospacedDigit' })
 }
 

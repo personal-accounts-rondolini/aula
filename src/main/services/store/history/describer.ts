@@ -50,12 +50,12 @@ function keyed(b: V, a: V, title: (e: V) => string, added: (t: string) => string
 function pack(b: V, a: V): string[] {
   const out: string[] = []
   const bt = text(get(b, 'title')), at = text(get(a, 'title'))
-  if (bt !== undefined && at !== undefined && bt !== at) out.push(tr(`Título del curso: «${bt}» → «${at}»`, `Course title: “${bt}” → “${at}”`))
+  if (bt !== undefined && at !== undefined && bt !== at) out.push(tr(`Título del curso: «${bt}» → «${at}»`, `Course title: “${bt}” → “${at}”`, `Titolo del corso: «${bt}» → «${at}»`))
   out.push(...keyed(get(b, 'skills'), get(a, 'skills'), (e) => text(get(e, 'title')) ?? text(get(e, 'id')) ?? '',
-    (t) => tr(`Lección nueva en el plan: «${t}»`, `New lesson in the plan: “${t}”`), (t) => tr(`Lección quitada del plan: «${t}»`, `Lesson removed from the plan: “${t}”`)))
+    (t) => tr(`Lección nueva en el plan: «${t}»`, `New lesson in the plan: “${t}”`, `Nuova lezione nel piano: «${t}»`), (t) => tr(`Lección quitada del plan: «${t}»`, `Lesson removed from the plan: “${t}”`, `Lezione rimossa dal piano: «${t}»`)))
   if (!same(get(b, 'exam') ?? null, get(a, 'exam') ?? null)) out.push(tr('Datos del examen cambiados', 'Exam details changed'))
   const gb = arr(get(b, 'glossary')).length, ga = arr(get(a, 'glossary')).length
-  if (gb !== ga) out.push(tr(`Glosario: ${gb} → ${ga} términos`, `Glossary: ${gb} → ${ga} terms`))
+  if (gb !== ga) out.push(tr(`Glosario: ${gb} → ${ga} términos`, `Glossary: ${gb} → ${ga} terms`, `Glossario: ${gb} → ${ga} termini`))
   if (!out.length && b !== undefined && a !== undefined && !same(b, a)) out.push(tr('Datos del curso cambiados', 'Course details changed'))
   return out
 }
@@ -68,8 +68,8 @@ const NOUNS = (): Array<[string, { added: string; removed: string; changed: stri
 
 function skill(b: V, a: V, created: boolean, deleted: boolean): string[] {
   const title = text(get(a, 'title')) ?? text(get(b, 'title')) ?? ''
-  if (created) return [tr(`Lección nueva: «${title}»`, `New lesson: “${title}”`)]
-  if (deleted) return [tr(`Lección borrada: «${title}»`, `Lesson deleted: “${title}”`)]
+  if (created) return [tr(`Lección nueva: «${title}»`, `New lesson: “${title}”`, `Nuova lezione: «${title}»`)]
+  if (deleted) return [tr(`Lección borrada: «${title}»`, `Lesson deleted: “${title}”`, `Lezione eliminata: «${title}»`)]
   const parts: string[] = []
   if (!same(get(b, 'lesson') ?? null, get(a, 'lesson') ?? null)) parts.push(tr('texto de la lección cambiado', 'lesson text changed'))
   for (const [key, w] of NOUNS()) {
@@ -78,8 +78,8 @@ function skill(b: V, a: V, created: boolean, deleted: boolean): string[] {
     if (d.removed > 0) parts.push(`${d.removed} ${w.removed}`)
     if (d.changed > 0) parts.push(`${d.changed} ${w.changed}`)
   }
-  if (!parts.length) return [tr(`Lección «${title}» cambiada`, `Lesson “${title}” changed`)]
-  return [tr(`Lección «${title}»: ${parts.join(', ')}`, `Lesson “${title}”: ${parts.join(', ')}`)]
+  if (!parts.length) return [tr(`Lección «${title}» cambiada`, `Lesson “${title}” changed`, `Lezione «${title}» modificata`)]
+  return [tr(`Lección «${title}»: ${parts.join(', ')}`, `Lesson “${title}”: ${parts.join(', ')}`, `Lezione «${title}»: ${parts.join(', ')}`)]
 }
 
 /** Frases de lo que cambió `path` entre `before` y `after` (null = no existía / se borró). */
@@ -90,11 +90,11 @@ export function describeChange(path: string, domain: ChangeDomain, before: Buffe
   else if (path.includes('/skills/')) out = skill(b, a, before === null, after === null)
   else if (domain === 'calendar') {
     out = keyed(get(b, 'events'), get(a, 'events'), (e) => text(get(e, 'title')) ?? '',
-      (t) => tr(`Evento nuevo: «${t}»`, `New event: “${t}”`), (t) => tr(`Evento quitado: «${t}»`, `Event removed: “${t}”`), (t) => tr(`Evento cambiado: «${t}»`, `Event changed: “${t}”`))
+      (t) => tr(`Evento nuevo: «${t}»`, `New event: “${t}”`, `Nuovo evento: «${t}»`), (t) => tr(`Evento quitado: «${t}»`, `Event removed: “${t}”`, `Evento rimosso: «${t}»`), (t) => tr(`Evento cambiado: «${t}»`, `Event changed: “${t}”`, `Evento modificato: «${t}»`))
   } else if (domain === 'memory') {
     out = keyed(get(b, 'records'), get(a, 'records'), (e) => Array.from(text(get(e, 'text')) ?? '').slice(0, 80).join(''),
-      (t) => tr(`Aula recordó: «${t}»`, `Aula remembered: “${t}”`), (t) => tr(`Aula olvidó: «${t}»`, `Aula forgot: “${t}”`), (t) => tr(`Recuerdo cambiado: «${t}»`, `Memory changed: “${t}”`))
+      (t) => tr(`Aula recordó: «${t}»`, `Aula remembered: “${t}”`, `Aula ha ricordato: «${t}»`), (t) => tr(`Aula olvidó: «${t}»`, `Aula forgot: “${t}”`, `Aula ha dimenticato: «${t}»`), (t) => tr(`Recuerdo cambiado: «${t}»`, `Memory changed: “${t}”`, `Ricordo modificato: «${t}»`))
   }
-  if (!out.length) out = [tr(`Cambió «${basename(path)}»`, `Changed “${basename(path)}”`)]
+  if (!out.length) out = [tr(`Cambió «${basename(path)}»`, `Changed “${basename(path)}”`, `Modificato «${basename(path)}»`)]
   return out.map((t) => ({ path, text: t }))
 }

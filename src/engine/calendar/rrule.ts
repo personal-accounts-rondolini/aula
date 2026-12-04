@@ -226,11 +226,12 @@ export function formatRRule(rule: RecurrenceRule, opts: { allDay?: boolean; time
 
 // MARK: - En palabras
 
-export type CalendarLanguage = 'es' | 'en'
+export type CalendarLanguage = 'es' | 'en' | 'it'
 
-/** «es» salvo que el idioma empiece por «en». */
+/** «es», «it» o «en» (cualquier otro idioma, inglés o español según el uso). */
 export function calendarLanguage(locale: string | undefined | null): CalendarLanguage {
-  return locale && locale.toLowerCase().startsWith('en') ? 'en' : 'es'
+  const c = (locale ?? '').toLowerCase()
+  return c.startsWith('en') ? 'en' : c.startsWith('it') ? 'it' : 'es'
 }
 
 const WORDS = {
@@ -251,6 +252,15 @@ const WORDS = {
     until: (d: string) => `until ${d}`,
     times: (n: number) => `${n} times`,
     noEnd: 'no end'
+  },
+  it: {
+    daily: (n: number) => (n === 1 ? 'Ogni giorno' : `Ogni ${n} giorni`),
+    weekly: (n: number) => (n === 1 ? 'Ogni settimana' : `Ogni ${n} settimane`),
+    monthly: (n: number) => (n === 1 ? 'Ogni mese' : `Ogni ${n} mesi`),
+    yearly: (n: number) => (n === 1 ? 'Ogni anno' : `Ogni ${n} anni`),
+    until: (d: string) => `fino al ${d}`,
+    times: (n: number) => `${n} volte`,
+    noEnd: 'senza fine'
   }
 }
 

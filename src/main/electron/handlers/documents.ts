@@ -107,7 +107,7 @@ function requestArg(raw: unknown): DocumentRequest {
   }
 }
 
-function uiLang(): 'es' | 'en' {
+function uiLang(): 'es' | 'en' | 'it' {
   return uiLanguage()
 }
 
@@ -182,9 +182,9 @@ export function register(): void {
   handle('documents.import', (args, ctx) => doImport(pathsArg(args, ctx.remote?.deviceId)))
   handle('documents.pick', async (_args, ctx) => {
     const opts: OpenDialogOptions = {
-      title: uiLang() === 'en' ? 'Add documents' : 'Añadir documentos',
+      title: uiLang() === 'en' ? 'Add documents' : uiLang() === 'it' ? 'Aggiungi documenti' : 'Añadir documentos',
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: uiLang() === 'en' ? 'Documents' : 'Documentos', extensions: IMPORT_EXTENSIONS }]
+      filters: [{ name: uiLang() === 'en' ? 'Documents' : uiLang() === 'it' ? 'Documenti' : 'Documentos', extensions: IMPORT_EXTENSIONS }]
     }
     const win = parent(ctx)
     const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
@@ -254,14 +254,17 @@ export function register(): void {
     const ref = a.ref === undefined ? undefined : parseDocRef(a.ref)
     const p = a.page === undefined ? undefined : page(a.page)
     const lang = uiLang()
-    // la etiqueta se guarda dentro del curso: va en el idioma del curso (si no es español, en inglés)
-    let courseLang: 'es' | 'en' = lang
-    try { courseLang = store.loadPack().language.toLowerCase().startsWith('es') ? 'es' : 'en' } catch { /* sin curso legible: la interfaz */ }
-    let label = courseLang === 'en' ? 'Cards from a document' : 'Tarjetas de un documento'
+    // la etiqueta se guarda dentro del curso: va en el idioma del curso (si no es español/italiano, en inglés)
+    let courseLang: 'es' | 'en' | 'it' = lang
+    try {
+      const l = store.loadPack().language.toLowerCase()
+      courseLang = l.startsWith('es') ? 'es' : l.startsWith('it') ? 'it' : 'en'
+    } catch { /* sin curso legible: la interfaz */ }
+    let label = courseLang === 'en' ? 'Cards from a document' : courseLang === 'it' ? 'Flashcard da un documento' : 'Tarjetas de un documento'
     let source
     if (ref) {
       const doc = locate(ref)
-      label = courseLang === 'en' ? `Cards from “${doc.title}”` : `Tarjetas de «${doc.title}»`
+      label = courseLang === 'en' ? `Cards from “${doc.title}”` : courseLang === 'it' ? `Flashcard da «${doc.title}»` : `Tarjetas de «${doc.title}»`
       if (ref.kind === 'source' && ref.packId === store.id) source = { source: ref.sourceId, ...(p ? { page: p } : {}) }
     }
     const saved = saveDocumentCards(store, str(a, 'skillId', 200), cardsArg(a.cards), { label, lang, ...(source ? { source } : {}) })
@@ -292,7 +295,7 @@ export function register(): void {
       return { path, savedId: saved.id }
     }
     const opts: SaveDialogOptions = {
-      title: lang === 'en' ? 'Save document' : 'Guardar documento',
+      title: lang === 'en' ? 'Save document' : lang === 'it' ? 'Salva documento' : 'Guardar documento',
       defaultPath: join(app.getPath('downloads'), `${doc.baseName}.${FORMAT_EXTENSION[doc.format]}`),
       filters: [FILTERS[doc.format]]
     }

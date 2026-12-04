@@ -251,7 +251,8 @@ export function isAssessmentKind(k: CalendarEventKind): boolean {
 
 const KIND_TITLES: Record<CalendarLanguage, Record<CalendarEventKind, string>> = {
   es: { exam: 'Examen', quiz: 'Prueba corta', assignment: 'Entrega', lecture: 'Clase', study: 'Estudio', event: 'Evento' },
-  en: { exam: 'Exam', quiz: 'Quiz', assignment: 'Due date', lecture: 'Class', study: 'Study', event: 'Event' }
+  en: { exam: 'Exam', quiz: 'Quiz', assignment: 'Due date', lecture: 'Class', study: 'Study', event: 'Event' },
+  it: { exam: 'Esame', quiz: 'Verifica breve', assignment: 'Consegna', lecture: 'Lezione', study: 'Studio', event: 'Evento' }
 }
 
 /** Nombre del tipo («Examen», «Prueba corta»…). */

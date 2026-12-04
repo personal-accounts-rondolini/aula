@@ -1,0 +1,158 @@
+{
+  "title": "Statistiche",
+  "allCourses": "Tutti i corsi",
+  "pickCourse": "Scegli quale corso vedere",
+  "loading": "Caricamento delle statistiche",
+  "summary": {
+    "lead_one": "Nelle ultime 12 settimane hai studiato {{time}} in {{days}} giorno.",
+    "lead_other": "Nelle ultime 12 settimane hai studiato {{time}} in {{days}} giorni.",
+    "leadAccuracy_one": "Nelle ultime 12 settimane hai studiato {{time}} in {{days}} giorno, con il {{percent}} di risposte esatte.",
+    "leadAccuracy_other": "Nelle ultime 12 settimane hai studiato {{time}} in {{days}} giorni, con il {{percent}} di risposte esatte.",
+    "underMinute": "meno di un minuto",
+    "streakBest": "Sei a {{current}} giorni di fila (il tuo record: {{best}}).",
+    "streakIsBest": "Sei a {{current}} giorni di fila, il tuo miglior risultato finora.",
+    "streakOne": "Sei a 1 giorno: domani inizia la serie.",
+    "bestOnly": "Il tuo record: {{best}} giorni."
+  },
+  "heat": {
+    "title": "Costanza",
+    "detail": "Minuti di studio di ogni giorno",
+    "less": "Meno",
+    "more": "Più",
+    "cell": "{{date}}: {{minutes}}",
+    "cellNone": "{{date}}: nessuno studio",
+    "cellExercises_one": "{{date}}: {{minutes}} · {{count}} esercizio",
+    "cellExercises_other": "{{date}}: {{minutes}} · {{count}} esercizi",
+    "cellOnlyExercises_one": "{{date}}: {{count}} esercizio",
+    "cellOnlyExercises_other": "{{date}}: {{count}} esercizi"
+  },
+  "rhythm": {
+    "title": "Il tuo ritmo",
+    "avg": "Media per giorno di studio",
+    "bestDay": "Il tuo giorno migliore della settimana",
+    "bestWeek": "La tua settimana più lunga",
+    "weekOf": "{{minutes}} · settimana del {{date}}",
+    "empty": "Quando studierai, qui vedrai la tua media, il tuo giorno migliore e la tua settimana più lunga.",
+    "byWeekday": "Minuti per giorno della settimana"
+  },
+  "levels": {
+    "title": "Padronanza per settimana",
+    "detail": "Argomenti per livello, settimana dopo settimana",
+    "today": "Oggi",
+    "weekOf": "Settimana del {{date}}",
+    "empty": "Ancora nessuna padronanza da mostrare",
+    "emptyBody": "Man mano che fai pratica, gli argomenti passeranno da «Mai visto» a «Padroneggiato».",
+    "names": {
+      "unseen": "Mai visto",
+      "learning": "All’inizio",
+      "practicing": "In pratica",
+      "solid": "Solido",
+      "mastered": "Padroneggiato"
+    }
+  },
+  "topics": {
+    "title": "Precisione per argomento",
+    "detail": "Con gli esercizi di queste 12 settimane",
+    "exercises_one": "{{count}} esercizio",
+    "exercises_other": "{{count}} esercizi",
+    "empty": "Risolvi esercizi e qui vedrai in quali argomenti fai più centro e in quali meno.",
+    "showAll_one": "Vedi {{count}} argomento",
+    "showAll_other": "Vedi tutti i {{count}} argomenti",
+    "showLess": "Vedi meno"
+  },
+  "score": {
+    "title": "Voto stimato",
+    "detail": "Con il suo intervallo: più probabile, minimo e massimo",
+    "expected": "di voto stimato",
+    "between": "tra {{low}} e {{high}}",
+    "covered": "{{percent}} del programma svolto",
+    "noEstimate": "Ancora nessun voto stimato: esercitati su qualche argomento e apparirà qui con il suo intervallo.",
+    "needTwoDays": "L’andamento apparirà quando avrai svolto esercizi in almeno due giorni.",
+    "pass": "Sufficienza",
+    "exam": "Esame",
+    "footnote": "È ricostruito dai tuoi esercizi salvati; l’ultimo punto è lo stato di oggi (include le flashcard).",
+    "open": "Vedi «{{course}}»"
+  },
+  "empty": {
+    "noCourses": "Non c’è ancora nulla da misurare",
+    "noCoursesBody": "Crea il tuo primo corso e qui vedrai costanza, precisione per argomento e come sale il tuo voto stimato.",
+    "create": "Crea un corso con Aula",
+    "nothing": "Non hai ancora studiato",
+    "nothingBody": "Fai il piano di oggi e torna: vedrai i tuoi minuti, la tua serie e i tuoi progressi argomento per argomento.",
+    "goToday": "Vai a Oggi"
+  },
+  "error": "Impossibile calcolare le statistiche.",
+  "achievements": {
+    "title": "Traguardi",
+    "count": "{{earned}} di {{total}}",
+    "done": "Raggiunto",
+    "progress": "{{value}} di {{goal}}",
+    "unlocked": "Traguardo raggiunto!",
+    "items": {
+      "firstAnswer": {
+        "name": "Prima risposta",
+        "how": "Risolvi il tuo primo esercizio."
+      },
+      "creator": {
+        "name": "Il tuo primo corso",
+        "how": "Crea un corso con Aula."
+      },
+      "streak3": {
+        "name": "Tre giorni di fila",
+        "how": "Studia per tre giorni consecutivi."
+      },
+      "streak7": {
+        "name": "Una settimana intera",
+        "how": "Studia per sette giorni consecutivi."
+      },
+      "streak30": {
+        "name": "Un mese senza sosta",
+        "how": "Studia per trenta giorni consecutivi."
+      },
+      "hour1": {
+        "name": "Prima ora",
+        "how": "Accumula un’ora di studio."
+      },
+      "hours10": {
+        "name": "Dieci ore",
+        "how": "Accumula dieci ore di studio."
+      },
+      "correct100": {
+        "name": "Cento risposte esatte",
+        "how": "Indovina cento esercizi."
+      },
+      "correct1000": {
+        "name": "Mille risposte esatte",
+        "how": "Indovina mille esercizi."
+      },
+      "cards100": {
+        "name": "Cento ripassi",
+        "how": "Ripassa cento flashcard."
+      },
+      "cards1000": {
+        "name": "Mille ripassi",
+        "how": "Ripassa mille flashcard."
+      },
+      "firstMastered": {
+        "name": "Primo argomento padroneggiato",
+        "how": "Padroneggia un argomento per intero."
+      },
+      "mastered10": {
+        "name": "Dieci argomenti padroneggiati",
+        "how": "Padroneggia dieci argomenti."
+      },
+      "mistakes10": {
+        "name": "Errori risolti",
+        "how": "Risolvi dieci errori dal tuo quaderno."
+      },
+      "mockPassed": {
+        "name": "Simulazione superata",
+        "how": "Supera una simulazione."
+      },
+      "courseReady": {
+        "name": "Pronto per l’esame",
+        "how": "Raggiungi «Pronto» in un corso."
+      }
+    }
+  }
+}

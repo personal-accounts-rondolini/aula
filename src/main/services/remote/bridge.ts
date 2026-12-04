@@ -49,12 +49,12 @@ export const REMOTE_BRIDGE_JS = String.raw`(function () {
   var server = host === 'server'
   var windows = host === 'windows'
   var linux = host === 'linux'
-  // los avisos del puente, en el idioma de la interfaz (lo pone en <html lang> al elegirlo; como ella: lo que no es español
-  // va en inglés)
-  function say(es, en) {
+  // los avisos del puente, en el idioma de la interfaz (lo pone en <html lang> al elegirlo)
+  function say(es, en, it) {
     var lang = ''
     try { lang = (document.documentElement && document.documentElement.lang) || navigator.language || '' } catch (err) { /* sin documento */ }
-    return String(lang).toLowerCase().indexOf('es') === 0 ? es : en
+    var c = String(lang).toLowerCase()
+    return c.indexOf('es') === 0 ? es : c.indexOf('it') === 0 ? (it || en) : en
   }
   function deliver(event, payload) {
     if (event === 'remote.permissions' && payload && typeof payload.manageAI === 'boolean' && window.aula) {
@@ -128,10 +128,10 @@ export const REMOTE_BRIDGE_JS = String.raw`(function () {
       var ready = uploads.length && body.indexOf('aula-upload://') >= 0 ? Promise.all(uploads.slice()) : Promise.resolve()
       return ready.then(function () { return fetch('/rpc', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: body }) })
         .then(function (res) {
-          if (res.status === 401) { gone(); return { ok: false, error: { message: say('Este dispositivo ya no está vinculado.', 'This device is no longer linked.'), code: 'forbidden' } } }
+          if (res.status === 401) { gone(); return { ok: false, error: { message: say('Este dispositivo ya no está vinculado.', 'This device is no longer linked.', 'Questo dispositivo non è più collegato.'), code: 'forbidden' } } }
           return res.json()
         })
-        .catch(function () { return { ok: false, error: { message: server ? say('No se pudo conectar con tu servidor de Aula.', 'Could not reach your Aula server.') : windows ? say('No se pudo conectar con Aula en tu PC con Windows.', 'Could not reach Aula on your Windows PC.') : linux ? say('No se pudo conectar con Aula en tu equipo Linux.', 'Could not reach Aula on your Linux computer.') : say('No se pudo conectar con Aula en tu Mac.', 'Could not reach Aula on your Mac.'), code: 'offline' } } })
+        .catch(function () { return { ok: false, error: { message: server ? say('No se pudo conectar con tu servidor de Aula.', 'Could not reach your Aula server.', 'Impossibile raggiungere il tuo server Aula.') : windows ? say('No se pudo conectar con Aula en tu PC con Windows.', 'Could not reach Aula on your Windows PC.', 'Impossibile raggiungere Aula sul tuo PC Windows.') : linux ? say('No se pudo conectar con Aula en tu equipo Linux.', 'Could not reach Aula on your Linux computer.', 'Impossibile raggiungere Aula sul tuo computer Linux.') : say('No se pudo conectar con Aula en tu Mac.', 'Could not reach Aula on your Mac.', 'Impossibile raggiungere Aula sul tuo Mac.'), code: 'offline' } } })
     },
     on: function (event, fn) {
       if (!listeners[event]) listeners[event] = []
@@ -153,19 +153,22 @@ export const REMOTE_MANIFEST = JSON.stringify({
 /** Lo que dice la página de vincular cuando Aula es un servidor (no hay Mac): dónde se consigue el código. */
 const SERVER_PAIRING = {
   en: { lead: 'Type the code your Aula server shows when it starts (or run “aula-server link” on the server for a new one). Once you have a device, its owner can also give codes in Settings.', expired: 'That code expired. Run “aula-server link” on the server for a new one.', tooMany: 'Too many attempts. Run “aula-server link” on the server for a new code.', noCode: 'Aula is not waiting for a device. Run “aula-server link” on the server.', full: 'There are too many linked devices. An owner can remove one in Settings.', offline: 'Could not reach your Aula server.' },
-  es: { lead: 'Escribe el código que enseña tu servidor de Aula al arrancar (o pídele otro con «aula-server link» en el servidor). Cuando ya tengas un dispositivo, su propietario también da códigos en Ajustes.', expired: 'Ese código caducó. Pide otro con «aula-server link» en el servidor.', tooMany: 'Demasiados intentos. Pide un código nuevo con «aula-server link» en el servidor.', noCode: 'Aula no está esperando a ningún dispositivo. Pide un código con «aula-server link» en el servidor.', full: 'Hay demasiados dispositivos vinculados. Un propietario puede quitar alguno en Ajustes.', offline: 'No se pudo conectar con tu servidor de Aula.' }
+  es: { lead: 'Escribe el código que enseña tu servidor de Aula al arrancar (o pídele otro con «aula-server link» en el servidor). Cuando ya tengas un dispositivo, su propietario también da códigos en Ajustes.', expired: 'Ese código caducó. Pide otro con «aula-server link» en el servidor.', tooMany: 'Demasiados intentos. Pide un código nuevo con «aula-server link» en el servidor.', noCode: 'Aula no está esperando a ningún dispositivo. Pide un código con «aula-server link» en el servidor.', full: 'Hay demasiados dispositivos vinculados. Un propietario puede quitar alguno en Ajustes.', offline: 'No se pudo conectar con tu servidor de Aula.' },
+  it: { lead: 'Inserisci il codice mostrato dal tuo server Aula all’avvio (oppure esegui «aula-server link» sul server per averne uno nuovo). Quando avrai un dispositivo, il proprietario potrà generare codici anche in Impostazioni.', expired: 'Questo codice è scaduto. Esegui «aula-server link» sul server per averne uno nuovo.', tooMany: 'Troppi tentativi. Esegui «aula-server link» sul server per un nuovo codice.', noCode: 'Aula non è in attesa di alcun dispositivo. Esegui «aula-server link» sul server.', full: 'Ci sono troppi dispositivi collegati. Un proprietario può rimuoverne uno in Impostazioni.', offline: 'Impossibile raggiungere il tuo server Aula.' }
 } as const
 
 /** Lo que dice la página de vincular cuando Aula corre en un PC con Windows. */
 const WINDOWS_PAIRING = {
   en: { lead: `On your Windows PC, open Aula → ${settingsPath('devices', 'en')} and choose “Link”. Type the code it shows.`, expired: 'That code expired. Ask for a new one on your Windows PC.', tooMany: 'Too many attempts. Ask for a new code on your Windows PC.', noCode: 'Aula is not waiting for a device. Choose “Link” on your Windows PC.', full: 'There are too many linked devices. Remove one on your Windows PC.', offline: 'Could not reach Aula on your Windows PC.' },
-  es: { lead: `En tu PC con Windows, abre Aula → ${settingsPath('devices', 'es')} y elige «Vincular». Escribe el código que te enseña.`, expired: 'Ese código caducó. Pide uno nuevo en tu PC con Windows.', tooMany: 'Demasiados intentos. Pide un código nuevo en tu PC con Windows.', noCode: 'Aula no está esperando a ningún dispositivo. Elige «Vincular» en tu PC con Windows.', full: 'Hay demasiados dispositivos vinculados. Quita alguno en tu PC con Windows.', offline: 'No se pudo conectar con Aula en tu PC con Windows.' }
+  es: { lead: `En tu PC con Windows, abre Aula → ${settingsPath('devices', 'es')} y elige «Vincular». Escribe el código que te enseña.`, expired: 'Ese código caducó. Pide uno nuevo en tu PC con Windows.', tooMany: 'Demasiados intentos. Pide un código nuevo en tu PC con Windows.', noCode: 'Aula no está esperando a ningún dispositivo. Elige «Vincular» en tu PC con Windows.', full: 'Hay demasiados dispositivos vinculados. Quita alguno en tu PC con Windows.', offline: 'No se pudo conectar con Aula en tu PC con Windows.' },
+  it: { lead: `Sul tuo PC Windows, apri Aula → ${settingsPath('devices', 'it')} e scegli «Collega». Inserisci il codice mostrato.`, expired: 'Questo codice è scaduto. Richiedine uno nuovo sul tuo PC Windows.', tooMany: 'Troppi tentativi. Richiedi un nuovo codice sul tuo PC Windows.', noCode: 'Aula non è in attesa di alcun dispositivo. Scegli «Collega» sul tuo PC Windows.', full: 'Ci sono troppi dispositivi collegati. Rimuovine uno sul tuo PC Windows.', offline: 'Impossibile raggiungere Aula sul tuo PC Windows.' }
 } as const
 
 /** Lo que dice la página de vincular cuando Aula corre en un equipo Linux. */
 const LINUX_PAIRING = {
   en: { lead: `On your Linux computer, open Aula → ${settingsPath('devices', 'en')} and choose “Link”. Type the code it shows.`, expired: 'That code expired. Ask for a new one on your Linux computer.', tooMany: 'Too many attempts. Ask for a new code on your Linux computer.', noCode: 'Aula is not waiting for a device. Choose “Link” on your Linux computer.', full: 'There are too many linked devices. Remove one on your Linux computer.', offline: 'Could not reach Aula on your Linux computer.' },
-  es: { lead: `En tu equipo Linux, abre Aula → ${settingsPath('devices', 'es')} y elige «Vincular». Escribe el código que te enseña.`, expired: 'Ese código caducó. Pide uno nuevo en tu equipo Linux.', tooMany: 'Demasiados intentos. Pide un código nuevo en tu equipo Linux.', noCode: 'Aula no está esperando a ningún dispositivo. Elige «Vincular» en tu equipo Linux.', full: 'Hay demasiados dispositivos vinculados. Quita alguno en tu equipo Linux.', offline: 'No se pudo conectar con Aula en tu equipo Linux.' }
+  es: { lead: `En tu equipo Linux, abre Aula → ${settingsPath('devices', 'es')} y elige «Vincular». Escribe el código que te enseña.`, expired: 'Ese código caducó. Pide uno nuevo en tu equipo Linux.', tooMany: 'Demasiados intentos. Pide un código nuevo en tu equipo Linux.', noCode: 'Aula no está esperando a ningún dispositivo. Elige «Vincular» en tu equipo Linux.', full: 'Hay demasiados dispositivos vinculados. Quita alguno en tu equipo Linux.', offline: 'No se pudo conectar con Aula en tu equipo Linux.' },
+  it: { lead: `Sul tuo computer Linux, apri Aula → ${settingsPath('devices', 'it')} e scegli «Collega». Inserisci il codice mostrato.`, expired: 'Questo codice è scaduto. Richiedine uno nuovo sul tuo computer Linux.', tooMany: 'Troppi tentativi. Richiedi un nuovo codice sul tuo computer Linux.', noCode: 'Aula non è in attesa di alcun dispositivo. Scegli «Collega» sul tuo computer Linux.', full: 'Ci sono troppi dispositivi collegati. Rimuovine uno sul tuo computer Linux.', offline: 'Impossibile raggiungere Aula sul tuo computer Linux.' }
 } as const
 
 /**
@@ -178,10 +181,12 @@ export const DEVICE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fi
 /** Página mínima para vincular un dispositivo: pide el código que enseña Aula en el Mac, Windows, Linux o el servidor. Sin dependencias. Los
  *  ajustes «de app» (sin destello al tocar, sin arrastrar la página) van en su propio <style> con nonce: la política de la
  *  página no deja que la app nativa añada uno. */
-export function pairingPage(lang: 'es' | 'en', nonce: string, host: 'mac' | 'windows' | 'linux' | 'server' = 'mac'): string {
+export function pairingPage(lang: 'es' | 'en' | 'it', nonce: string, host: 'mac' | 'windows' | 'linux' | 'server' = 'mac'): string {
   const base = lang === 'en'
     ? { title: 'Link this device to Aula', lead: `On your Mac, open Aula → ${settingsPath('devices', 'en')} and choose “Link”. Type the code it shows.`, name: 'Name of this device', code: 'Code', go: 'Link', wrong: 'That code is not right.', expired: 'That code expired. Ask for a new one on your Mac.', tooMany: 'Too many attempts. Ask for a new code on your Mac.', noCode: 'Aula is not waiting for a device. Choose “Link” on your Mac.', full: 'There are too many linked devices. Remove one on your Mac.', offline: 'Could not reach Aula on your Mac.' }
-    : { title: 'Vincula este dispositivo con Aula', lead: `En tu Mac, abre Aula → ${settingsPath('devices', 'es')} y elige «Vincular». Escribe el código que te enseña.`, name: 'Nombre de este dispositivo', code: 'Código', go: 'Vincular', wrong: 'Ese código no es correcto.', expired: 'Ese código caducó. Pide uno nuevo en tu Mac.', tooMany: 'Demasiados intentos. Pide un código nuevo en tu Mac.', noCode: 'Aula no está esperando a ningún dispositivo. Elige «Vincular» en tu Mac.', full: 'Hay demasiados dispositivos vinculados. Quita alguno en tu Mac.', offline: 'No se pudo conectar con Aula en tu Mac.' }
+    : lang === 'it'
+      ? { title: 'Collega questo dispositivo ad Aula', lead: `Sul tuo Mac, apri Aula → ${settingsPath('devices', 'it')} e scegli «Collega». Inserisci il codice mostrato.`, name: 'Nome di questo dispositivo', code: 'Codice', go: 'Collega', wrong: 'Questo codice non è corretto.', expired: 'Questo codice è scaduto. Richiedine uno nuovo sul tuo Mac.', tooMany: 'Troppi tentativi. Richiedi un nuovo codice sul tuo Mac.', noCode: 'Aula non è in attesa di alcun dispositivo. Scegli «Collega» sul tuo Mac.', full: 'Ci sono troppi dispositivi collegati. Rimuovine uno sul tuo Mac.', offline: 'Impossibile raggiungere Aula sul tuo Mac.' }
+      : { title: 'Vincula este dispositivo con Aula', lead: `En tu Mac, abre Aula → ${settingsPath('devices', 'es')} y elige «Vincular». Escribe el código que te enseña.`, name: 'Nombre de este dispositivo', code: 'Código', go: 'Vincular', wrong: 'Ese código no es correcto.', expired: 'Ese código caducó. Pide uno nuevo en tu Mac.', tooMany: 'Demasiados intentos. Pide un código nuevo en tu Mac.', noCode: 'Aula no está esperando a ningún dispositivo. Elige «Vincular» en tu Mac.', full: 'Hay demasiados dispositivos vinculados. Quita alguno en tu Mac.', offline: 'No se pudo conectar con Aula en tu Mac.' }
   const t = host === 'server' ? { ...base, ...SERVER_PAIRING[lang] } : host === 'windows' ? { ...base, ...WINDOWS_PAIRING[lang] } : host === 'linux' ? { ...base, ...LINUX_PAIRING[lang] } : base
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="${DEVICE_VIEWPORT}"><title>Aula</title>
 <style nonce="${nonce}">
@@ -205,7 +210,7 @@ button{margin-top:22px;width:100%;height:50px;border:0;border-radius:14px;backgr
 var wide=Math.min(screen.width,screen.height)>=700,ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 var android=/Android/.test(navigator.userAgent)
 var platform=ios?(wide?'ipad':'iphone'):android?'android':'web'
-document.getElementById('name').value=platform==='ipad'?'iPad':platform==='iphone'?'iPhone':platform==='android'?'Android':${JSON.stringify(lang === 'en' ? 'Browser' : 'Navegador')}
+document.getElementById('name').value=platform==='ipad'?'iPad':platform==='iphone'?'iPhone':platform==='android'?'Android':${JSON.stringify(lang === 'en' ? 'Browser' : lang === 'it' ? 'Browser' : 'Navegador')}
 document.getElementById('f').addEventListener('submit',function(e){e.preventDefault()
 var go=document.getElementById('go'),err=document.getElementById('err');go.disabled=true;err.textContent=''
 fetch('/pair/complete',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({code:document.getElementById('code').value,name:document.getElementById('name').value,platform:platform})})

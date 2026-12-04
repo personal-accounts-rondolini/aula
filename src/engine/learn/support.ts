@@ -1,17 +1,17 @@
-// Utilidades internas de LearnKit: acotado numérico, redondeo como Swift y formato de números y textos (es / en).
+// Utilidades internas de LearnKit: acotado numérico, redondeo como Swift y formato de números y textos (es / en / it).
 
 /** Idiomas en los que el motor escribe sus frases (el resto de la interfaz va con i18n). */
-export type Lang = 'es' | 'en'
+export type Lang = 'es' | 'en' | 'it'
 
-/** Opciones de texto: idioma y separador decimal visible (por defecto, coma en español y punto en inglés). */
+/** Opciones de texto: idioma y separador decimal visible (por defecto, coma en español/italiano y punto en inglés). */
 export interface TextOptions {
   lang?: Lang
   decimalSeparator?: ',' | '.'
 }
 
 export function resolveText(o?: TextOptions): { lang: Lang; comma: boolean } {
-  const lang = o?.lang === 'en' ? 'en' : 'es'
-  const comma = o?.decimalSeparator ? o.decimalSeparator === ',' : lang === 'es'
+  const lang: Lang = o?.lang === 'en' ? 'en' : o?.lang === 'it' ? 'it' : 'es'
+  const comma = o?.decimalSeparator ? o.decimalSeparator === ',' : lang !== 'en'
   return { lang, comma }
 }
 
@@ -67,7 +67,7 @@ export function listJoin(items: readonly string[], lang: Lang = 'es'): string {
     return new Intl.ListFormat(lang, { type: 'conjunction' }).format(items)
   } catch {
     if (items.length <= 1) return items.join('')
-    const and = lang === 'en' ? ' and ' : ' y '
+    const and = lang === 'en' ? ' and ' : lang === 'it' ? ' e ' : ' y '
     return items.slice(0, -1).join(', ') + and + items[items.length - 1]
   }
 }

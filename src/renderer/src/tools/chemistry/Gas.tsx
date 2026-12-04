@@ -24,7 +24,6 @@ interface Saved {
 
 export default function Gas() {
   const { t, i18n } = useTranslation('tools')
-  const es = i18n.language.startsWith('es')
   const comma = useComma()
   const [s, setS] = useStored<Saved>('aula.tools.chem.gas', { solve: 'P', P: '1', V: '22,4', n: '1', T: '273,15' })
   const res = useMemo(() => {
@@ -80,7 +79,7 @@ export default function Gas() {
         )}
         {res && !res.ok && (
           <div className="mt-4">
-            <ErrorLine>{chemErrorText(res.error, es)}</ErrorLine>
+            <ErrorLine>{chemErrorText(res.error, i18n.language)}</ErrorLine>
           </div>
         )}
         <p className="t-footnote mt-4">R = 0{comma ? ',' : '.'}082057 L·atm/(mol·K)</p>

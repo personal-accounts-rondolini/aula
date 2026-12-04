@@ -1,0 +1,94 @@
+{
+  "draft": {
+    "discard": "Scarta bozza",
+    "discardTitle": "Scartare questa bozza?",
+    "discardBody": "Verranno eliminati il titolo, le note e i materiali che Aula ha già letto per questo corso.",
+    "discardConfirm": "Scarta",
+    "keep": "Continua con la bozza",
+    "replaceTitle": "Hai un corso già iniziato",
+    "replaceBody": "Avevi già iniziato a preparare «{{title}}». Vuoi scartarlo per preparare quest’altro?",
+    "replaceBodyUntitled": "Avevi già iniziato a preparare un altro corso. Vuoi scartarlo per preparare questo?",
+    "replaceConfirm": "Scarta e inizia questo"
+  },
+  "title": "Nuovo corso",
+  "heading": "Cosa vuoi studiare?",
+  "subheading": "Scrivi la materia o l’esame. Con i tuoi appunti viene meglio, ma non è necessario.",
+  "titlePlaceholder": "Analisi I · Parziale 2, Inglese B2, Storia dell’arte…",
+  "examDate": "Data dell’esame",
+  "addDate": "Aggiungi la data",
+  "clearDate": "Rimuovi la data",
+  "level": "Livello",
+  "levels": {
+    "school": "Scuole medie",
+    "highschool": "Scuole superiori",
+    "university": "Università",
+    "official": "Concorso",
+    "language": "Lingue",
+    "hobby": "Per piacere"
+  },
+  "materials": "I tuoi materiali",
+  "materialsHint": "Trascina PDF, Word, PowerPoint, foto di appunti o della lavagna, esami di prova, registrazioni delle lezioni (audio o video)…",
+  "materialsHint_touch": "Aggiungi PDF, Word, PowerPoint, foto di appunti o della lavagna, esami di prova, registrazioni delle lezioni (audio o video)…",
+  "drop": "Rilascia qui i tuoi file",
+  "drop_touch": "Aggiungi qui i tuoi file",
+  "browse": "Scegli file",
+  "pasteText": "Incolla testo",
+  "addLink": "Aggiungi link",
+  "add": "Aggiungi",
+  "addText": "Aggiungi questo testo ai tuoi materiali",
+  "addLinkNow": "Aggiungi questo link ai tuoi materiali",
+  "linkPlaceholder": "https://…",
+  "textPlaceholder": "Incolla qui appunti o ciò che ha detto il docente…",
+  "official": "Ufficiale del docente",
+  "pages_one": "{{count}} pagina",
+  "pages_other": "{{count}} pagine",
+  "reading": "Lettura…",
+  "fromPlatform": "Cerca i miei materiali su {{platform}}",
+  "fromPlatformHint": "Aula usa la tua sessione, legge soltanto e porta ciò che entra nell’esame.",
+  "more": "Più dettagli (opzionale)",
+  "topics": "Programma d’esame",
+  "topicsPlaceholder": "Capitoli 3 e 4: identità trigonometriche, equazioni…",
+  "examNotes": "Formato dell’esame",
+  "examNotesPlaceholder": "100 punti, calcolatrice consentita, richiesto lo svolgimento…",
+  "lessonMode": "Come vuoi le lezioni",
+  "lessonModes": {
+    "stepByStep": {
+      "title": "Passo dopo passo",
+      "body": "Ti spiega e verifica che tu abbia capito prima di proseguire."
+    },
+    "explore": {
+      "title": "Esplora",
+      "body": "Vai al tuo ritmo; le domande sono facoltative."
+    },
+    "read": {
+      "title": "Solo lettura",
+      "body": "Una lezione da leggere, senza domande in mezzo."
+    }
+  },
+  "courseLanguage": "Lingua del corso",
+  "courseLanguageHint": "Aula ti spiega tutto in questa lingua e la ricorda per i tuoi prossimi corsi.",
+  "depth": "Dimensione del corso",
+  "depths": {
+    "quick": {
+      "title": "Rapido",
+      "body": "L’essenziale. Se l’esame è domani."
+    },
+    "standard": {
+      "title": "Standard",
+      "body": "Corso completo con pratica, flashcard e verifica."
+    },
+    "deep": {
+      "title": "Approfondito",
+      "body": "Più argomenti, esercizi e slide. Richiede più tempo."
+    }
+  },
+  "web": "Cerca su internet se manca qualcosa",
+  "verify": "Verifica le risposte con un’altra IA",
+  "create": "Crea corso",
+  "creating": "Preparazione…",
+  "needTitle": "Scrivi cosa vuoi studiare",
+  "noAI": "Per creare corsi serve un’IA",
+  "noAIBody": "Scegline una in Impostazioni: Aula rileva quelle che hai già.",
+  "chooseAI": "Scegli IA",
+  "removed": "Materiale rimosso"
+}

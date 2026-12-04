@@ -9,9 +9,9 @@ import { AulaError } from '../errors'
 import { ChangeContext, getLibrary, notifyCourseChanged, type PackStore } from '../store'
 
 /** Guarda las tarjetas válidas en la lección. Devuelve cuántas. Lanza si ninguna vale o la lección no existe. */
-export function saveDocumentCards(store: PackStore, skillID: string, cards: DocumentCardDraft[], opts: { source?: SourceRef; label: string; lang?: 'es' | 'en' }): number {
+export function saveDocumentCards(store: PackStore, skillID: string, cards: DocumentCardDraft[], opts: { source?: SourceRef; label: string; lang?: 'es' | 'en' | 'it' }): number {
   const pack = store.loadPack()
-  if (!pack.skills.some((s) => s.id === skillID)) throw new AulaError('not_found', opts.lang === 'en' ? "That lesson doesn't exist." : 'Esa lección no existe.')
+  if (!pack.skills.some((s) => s.id === skillID)) throw new AulaError('not_found', opts.lang === 'en' ? "That lesson doesn't exist." : opts.lang === 'it' ? 'Questa lezione non esiste.' : 'Esa lección no existe.')
   const validator = new ContentValidator()
   const ok: Flashcard[] = []
   for (const c of cards.slice(0, 24)) {
@@ -21,7 +21,7 @@ export function saveDocumentCards(store: PackStore, skillID: string, cards: Docu
     if (validator.checkCard(card, 'card').some((i) => i.severity === 'error')) continue
     ok.push(card)
   }
-  if (!ok.length) throw new AulaError('invalid_cards', opts.lang === 'en' ? 'The cards are not valid.' : 'Las tarjetas no son válidas.')
+  if (!ok.length) throw new AulaError('invalid_cards', opts.lang === 'en' ? 'The cards are not valid.' : opts.lang === 'it' ? 'Le flashcard non sono valide.' : 'Las tarjetas no son válidas.')
   const actor = ChangeContext.newActor('other', opts.label, store.id)
   ChangeContext.run(actor, () => store.updateSkill(skillID, (s) => { s.cards.push(...ok) }))
   notifyCourseChanged(store.id)

@@ -303,19 +303,29 @@ function words(): {
   exportTitle: string; importTitle: string; packFilter: string; duplicate: (t: string) => string; duplicateDetail: (t: string) => string
   keepBoth: string; replace: string; cancel: string
 } {
-  return uiLanguage() === 'es'
-    ? {
-        exportTitle: 'Exportar curso', importTitle: 'Importar curso', packFilter: 'Curso de Aula',
-        duplicate: (t) => `«${t}» ya está en Aula`,
-        duplicateDetail: (t) => `«Conservar los dos» lo añade como «${t} (2)». «Sustituir» cambia el que tienes por este: tu progreso se mantiene y el anterior se guarda en la carpeta de datos de Aula.`,
-        keepBoth: 'Conservar los dos', replace: 'Sustituir', cancel: 'Cancelar'
-      }
-    : {
-        exportTitle: 'Export course', importTitle: 'Import course', packFilter: 'Aula course',
-        duplicate: (t) => `“${t}” is already in Aula`,
-        duplicateDetail: (t) => `“Keep both” adds it as “${t} (2)”. “Replace” swaps the one you have for this one: your progress is kept and the old one is saved in Aula’s data folder.`,
-        keepBoth: 'Keep both', replace: 'Replace', cancel: 'Cancel'
-      }
+  const lang = uiLanguage()
+  if (lang === 'es') {
+    return {
+      exportTitle: 'Exportar curso', importTitle: 'Importar curso', packFilter: 'Curso de Aula',
+      duplicate: (t) => `«${t}» ya está en Aula`,
+      duplicateDetail: (t) => `«Conservar los dos» lo añade como «${t} (2)». «Sustituir» cambia el que tienes por este: tu progreso se mantiene y el anterior se guarda en la carpeta de datos de Aula.`,
+      keepBoth: 'Conservar los dos', replace: 'Sustituir', cancel: 'Cancelar'
+    }
+  }
+  if (lang === 'it') {
+    return {
+      exportTitle: 'Esporta corso', importTitle: 'Importa corso', packFilter: 'Corso di Aula',
+      duplicate: (t) => `«${t}» è già in Aula`,
+      duplicateDetail: (t) => `«Tieni entrambi» lo aggiunge come «${t} (2)». «Sostituisci» scambia quello che hai con questo: i tuoi progressi restano e il precedente viene salvato nella cartella dati di Aula.`,
+      keepBoth: 'Tieni entrambi', replace: 'Sostituisci', cancel: 'Annulla'
+    }
+  }
+  return {
+    exportTitle: 'Export course', importTitle: 'Import course', packFilter: 'Aula course',
+    duplicate: (t) => `“${t}” is already in Aula`,
+    duplicateDetail: (t) => `“Keep both” adds it as “${t} (2)”. “Replace” swaps the one you have for this one: your progress is kept and the old one is saved in Aula’s data folder.`,
+    keepBoth: 'Keep both', replace: 'Replace', cancel: 'Cancel'
+  }
 }
 
 function duplicateChoiceArg(args: unknown): DuplicateChoice | undefined {

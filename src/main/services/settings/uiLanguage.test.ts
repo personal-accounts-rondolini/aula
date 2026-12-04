@@ -6,14 +6,17 @@ import { tr } from '@shared/ai/i18n'
 describe('idioma de la interfaz en el proceso principal', () => {
   afterEach(() => { applyUILanguage('es', 'es-ES') })
 
-  it('resuelve «system» como la interfaz: español solo si el sistema es español', () => {
+  it('resuelve «system» como la interfaz: español/italiano si coincide el sistema, inglés por defecto', () => {
     expect(resolveUILanguage('system', 'es-MX')).toBe('es')
+    expect(resolveUILanguage('system', 'it-IT')).toBe('it')
+    expect(resolveUILanguage('system', 'it-CH')).toBe('it')
     expect(resolveUILanguage('system', 'en-US')).toBe('en')
     expect(resolveUILanguage('system', 'fr-FR')).toBe('en')
     expect(resolveUILanguage('system', 'de')).toBe('en')
     expect(resolveUILanguage('system', '')).toBe('en')
     expect(resolveUILanguage('es', 'en-US')).toBe('es')
     expect(resolveUILanguage('en', 'es-ES')).toBe('en')
+    expect(resolveUILanguage('it', 'en-US')).toBe('it')
   })
 
   it('un Mac en francés con «system» da inglés en tr(), en las listas y en uiLanguage()', () => {
@@ -27,5 +30,12 @@ describe('idioma de la interfaz en el proceso principal', () => {
     applyUILanguage('es', 'es-ES')
     expect(tr('Hola', 'Hello')).toBe('Hola')
     expect(AppLanguage.list(['Canvas', 'Moodle'])).toBe('Canvas y Moodle')
+  })
+
+  it('en italiano une con «e» y devuelve textos en italiano', () => {
+    applyUILanguage('it', 'it-IT')
+    expect(uiLanguage()).toBe('it')
+    expect(tr('Hola', 'Hello', 'Ciao')).toBe('Ciao')
+    expect(AppLanguage.list(['Canvas', 'Moodle'])).toBe('Canvas e Moodle')
   })
 })

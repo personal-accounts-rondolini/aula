@@ -122,8 +122,8 @@ export function parseOpenReview(text: string, rubric: readonly RubricItem[]): Op
 /** Comprueba que se puede corregir y devuelve la parte abierta (lanza un Error con el motivo, en el idioma pedido). */
 export function openPartOf(exercise: Exercise, answer: string, lang?: GradeLang): AnswerOf<'open'> {
   const a: Answer = exercise.answer
-  if (a.kind !== 'open') throw new Error(L(lang, 'Este ejercicio no es de respuesta abierta.', 'This is not an open-answer exercise.'))
-  if (!answer.trim()) throw new Error(L(lang, 'Escribe tu respuesta antes de pedir la corrección.', 'Write your answer before asking for grading.'))
+  if (a.kind !== 'open') throw new Error(L(lang, 'Este ejercicio no es de respuesta abierta.', 'This is not an open-answer exercise.', 'Questo esercizio non è a risposta aperta.'))
+  if (!answer.trim()) throw new Error(L(lang, 'Escribe tu respuesta antes de pedir la corrección.', 'Write your answer before asking for grading.', 'Scrivi la tua risposta prima di chiedere la correzione.'))
   return a
 }
 

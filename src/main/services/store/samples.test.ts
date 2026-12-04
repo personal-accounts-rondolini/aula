@@ -71,6 +71,19 @@ describe('cursos de ejemplo', () => {
     expect(installSampleCourses(lib, { language: 'en', bundledCourseDir: join(root, 'no-existe') })).toEqual([DEMO_MATH_ID, WELCOME_IDS[1]])
   })
 
+  it('en italiano: la bienvenida traducida con la misma estructura y un solo curso de bienvenida', () => {
+    const lib = new Library(root)
+    const now = new Date(2026, 9, 26, 15, 30)
+    expect(installSampleCourses(lib, { language: 'it-IT', bundledCourseDir, now })).toEqual(['exam-2-math112', WELCOME_IDS[3]])
+    const welcome = lib.openPack(WELCOME_IDS[3])!.loadPack()
+    expect(welcome).toMatchObject({ title: 'Benvenuto in Aula', language: 'it' })
+    const es = new Library(mkdtempSync(join(tmpdir(), 'aula-samples-es-it-')))
+    installSampleCourses(es)
+    const shape = (l: Library, id: string) => l.openPack(id)!.loadSkills().map((s) => [s.lesson.map((b) => b.type), s.exercises.map((e) => e.answer.kind), s.cards.length])
+    expect(shape(lib, WELCOME_IDS[3])).toEqual(shape(es, WELCOME_IDS[0]))
+    expect(installSampleCourses(lib, { onlyIfEmpty: false, language: 'es' })).toEqual([DEMO_MATH_ID])
+  })
+
   it('se instalan en una biblioteca vacía y solo una vez', () => {
     const lib = new Library(root)
     expect(installSampleCourses(lib)).toEqual([DEMO_MATH_ID, WELCOME_IDS[0]])

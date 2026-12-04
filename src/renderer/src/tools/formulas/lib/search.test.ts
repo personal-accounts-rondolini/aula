@@ -6,7 +6,7 @@ import { fold, groupByTopic, localizeDecimal, searchConstants, searchFormulas } 
 
 describe('hoja de fórmulas', () => {
   it('todas las fórmulas y constantes son LaTeX válido', () => {
-    for (const f of FORMULAS) for (const lang of ['es', 'en'] as const) expect(() => katex.renderToString(texOf(f, lang), { throwOnError: true, displayMode: true }), `${f.id} (${lang})`).not.toThrow()
+    for (const f of FORMULAS) for (const lang of ['es', 'en', 'it'] as const) expect(() => katex.renderToString(texOf(f, lang), { throwOnError: true, displayMode: true }), `${f.id} (${lang})`).not.toThrow()
     for (const c of CONSTANTS) expect(() => katex.renderToString(`${c.symbol} = ${c.value}`, { throwOnError: true }), c.id).not.toThrow()
   })
   it('A4-P1-2: en inglés, ninguna fórmula lleva palabras ni notación en español', () => {
@@ -24,6 +24,7 @@ describe('hoja de fórmulas', () => {
   it('se busca en el LaTeX del idioma de la interfaz', () => {
     expect(searchFormulas('solute', 'en').map((f) => f.id)).toContain('molarity')
     expect(searchFormulas('soluto', 'es').map((f) => f.id)).toContain('molarity')
+    expect(searchFormulas('soluzione', 'it').map((f) => f.id)).toContain('molarity')
   })
   it('los identificadores no se repiten', () => {
     expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(FORMULAS.length)
@@ -36,9 +37,10 @@ describe('búsqueda', () => {
     expect(fold('Péndulo')).toBe('pendulo')
     expect(searchFormulas('pendulo', 'es')[0].id).toBe('pendulum')
   })
-  it('busca en los dos idiomas y prioriza el nombre', () => {
+  it('busca en los tres idiomas y prioriza el nombre', () => {
     expect(searchFormulas('pythagorean', 'en')[0].id).toBe('pythagoras')
     expect(searchFormulas('ideal', 'en')[0].id).toBe('idealgas')
+    expect(searchFormulas('pitagora', 'it')[0].id).toBe('pythagoras')
   })
   it('exige todas las palabras y filtra por materia', () => {
     expect(searchFormulas('ley ohm', 'es').map((f) => f.id)).toContain('ohm')
@@ -48,10 +50,13 @@ describe('búsqueda', () => {
   it('busca constantes por nombre o símbolo', () => {
     expect(searchConstants('avogadro', 'es')[0].id).toBe('NA')
     expect(searchConstants('planck', 'en')[0].id).toBe('h')
+    expect(searchConstants('faraday', 'it')[0].id).toBe('F')
   })
   it('agrupa por tema y cambia el decimal', () => {
     const g = groupByTopic(searchFormulas('', 'es', 'math'), 'es')
     expect(g[0].topic).toBe('Álgebra')
+    expect(groupByTopic(searchFormulas('', 'it', 'math'), 'it')[0].topic).toBe('Algebra')
     expect(localizeDecimal('1{,}0\\times10^{-14}', 'en')).toBe('1.0\\times10^{-14}')
+    expect(localizeDecimal('1{,}0\\times10^{-14}', 'it')).toBe('1{,}0\\times10^{-14}')
   })
 })

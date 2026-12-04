@@ -2,7 +2,7 @@
 // variables y el propio LaTeX; todas las palabras tienen que aparecer. Los resultados del nombre van primero.
 import { CONSTANTS, FORMULAS, texOf, type Constant, type FormulaEntry, type Subject } from './data'
 
-export type Lang = 'es' | 'en'
+export type Lang = 'es' | 'en' | 'it'
 
 export const fold = (s: string): string =>
   s
@@ -14,7 +14,7 @@ export const fold = (s: string): string =>
 const texWords = (tex: string) => tex.replace(/\\([a-zA-Z]+)/g, ' $1 ').replace(/[{}^_\\]/g, ' ')
 
 function score(e: FormulaEntry, words: string[], lang: Lang): number {
-  const name = fold(e.name[lang] + ' ' + e.name[lang === 'es' ? 'en' : 'es'])
+  const name = fold(e.name[lang] + ' ' + e.name[lang === 'en' ? 'es' : 'en'])
   const rest = fold([e.topic[lang], e.when[lang], e.vars?.[lang] ?? '', texWords(texOf(e, lang)), e.id].join(' '))
   let s = 0
   for (const w of words) {
@@ -40,7 +40,7 @@ export function searchConstants(query: string, _lang: Lang): Constant[] {
   const words = fold(query).split(/\s+/).filter(Boolean)
   if (!words.length) return CONSTANTS
   return CONSTANTS.filter((c) => {
-    const hay = fold([c.name.es, c.name.en, c.symbol, c.unit, c.id].join(' '))
+    const hay = fold([c.name.es, c.name.en, c.name.it, c.symbol, c.unit, c.id].join(' '))
     return words.every((w) => hay.includes(w))
   })
 }
@@ -59,5 +59,5 @@ export function groupByTopic(list: FormulaEntry[], lang: Lang): { topic: string;
 
 /** LaTeX con el separador decimal del idioma (la hoja se escribe con «{,}»). */
 export function localizeDecimal(tex: string, lang: Lang): string {
-  return lang === 'es' ? tex : tex.replace(/\{,\}/g, '.')
+  return lang === 'es' || lang === 'it' ? tex : tex.replace(/\{,\}/g, '.')
 }

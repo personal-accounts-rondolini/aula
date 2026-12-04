@@ -18,7 +18,7 @@ export function diagramFormMarkdown(b: DiagramBlock, lang: DocLang): string | un
       const name = new Map(m.sets.map((s) => [s.id, one(s.label)]))
       return vennRegions(m).map((r) => {
         const sets = r.sets.map((id) => name.get(id) ?? id)
-        const head = !sets.length ? (lang === 'en' ? 'In none of the sets' : 'Fuera de los conjuntos')
+        const head = !sets.length ? (lang === 'en' ? 'In none of the sets' : lang === 'it' ? 'Fuori dagli insiemi' : 'Fuera de los conjuntos')
           : sets.length === 1 ? (lang === 'en' ? `Only ${sets[0]}` : `Solo ${sets[0]}`)
             : listText(sets, lang)
         return `- **${head}:** ${r.items.map((i) => one(i.node.label)).join('; ')}`

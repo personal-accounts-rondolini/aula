@@ -7,13 +7,14 @@ import { Card, cx, spring, useTheme } from '@renderer/design'
 import { ChemicalEquation } from '@engine/chem/equation'
 import { Tex } from '../shared/Tex'
 import { CardTitle, Examples, TextInput, useStored } from '../shared/ui'
-import { balanceView, englishBalanceMessage } from './lib/chem'
+import { balanceView, englishBalanceMessage, italianBalanceMessage } from './lib/chem'
 
 const EXAMPLES = ['Fe + O2 -> Fe2O3', 'C3H8 + O2 -> CO2 + H2O', 'Al + H2SO4 -> Al2(SO4)3 + H2', 'KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2', 'NH3 + O2 -> NO + H2O']
 
 export default function Balance() {
   const { t, i18n } = useTranslation('tools')
   const es = i18n.language.startsWith('es')
+  const it = i18n.language.startsWith('it')
   const [text, setText] = useStored('aula.tools.chem.balance', 'C3H8 + O2 -> CO2 + H2O')
   const v = useMemo(() => balanceView(text), [text])
   // átomos tal como se escribió (para ver qué fallaba antes de balancear)
@@ -31,7 +32,7 @@ export default function Balance() {
     }
   }, [text])
   const ok = v?.status === 'balanced' || v?.status === 'alreadyBalanced' || v?.status === 'multipleSolutions'
-  const message = v ? (es ? v.message.replace(/^Ecuación balanceada: .*/, t('chemistry.balancedOk')) : englishBalanceMessage(v.status)) : ''
+  const message = v ? (es ? v.message.replace(/^Ecuación balanceada: .*/, t('chemistry.balancedOk')) : it ? italianBalanceMessage(v.status) : englishBalanceMessage(v.status)) : ''
 
   return (
     <div className="grid grid-cols-12 gap-4">

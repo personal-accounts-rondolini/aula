@@ -33,13 +33,13 @@ export function prepareBundle(raw: Record<string, unknown>): Record<string, unkn
   return copy
 }
 
-export const SUPPORTED = ['es', 'en'] as const
+export const SUPPORTED = ['es', 'en', 'it'] as const
 export type UILang = (typeof SUPPORTED)[number]
 
 export function pickLanguage(pref: string | undefined, system: string): UILang {
-  if (pref === 'es' || pref === 'en') return pref
+  if (pref === 'es' || pref === 'en' || pref === 'it') return pref
   const s = (system || 'en').toLowerCase()
-  return s.startsWith('es') ? 'es' : 'en'
+  return s.startsWith('es') ? 'es' : s.startsWith('it') ? 'it' : 'en'
 }
 
 const initialLng = pickLanguage(undefined, typeof navigator !== 'undefined' ? navigator.language : 'en')

@@ -2,8 +2,8 @@
 // en el primer arranque como visita guiada. No son del estudiante: la interfaz los marca como «Ejemplo» y su examen no cuenta
 // como uno de verdad (ni en el resumen del calendario ni en los avisos: A4-P1-1).
 
-/** Ids del curso de bienvenida (en español, en inglés y el que usaban las versiones anteriores). */
-export const WELCOME_COURSE_IDS: readonly string[] = ['bienvenida-aula', 'welcome-aula', 'bienvenida-mimir']
+/** Ids del curso de bienvenida (en español, en inglés, el antiguo y en italiano). */
+export const WELCOME_COURSE_IDS: readonly string[] = ['bienvenida-aula', 'welcome-aula', 'bienvenida-mimir', 'benvenuto-aula']
 /** El curso de ejemplo de matemáticas (funciones cuadráticas). */
 export const DEMO_MATH_COURSE_ID = 'demo-cuadraticas'
 /** El curso de trigonometría que viene con la app («Exam #2 · MATH 101», en `resources/demo-course`). */

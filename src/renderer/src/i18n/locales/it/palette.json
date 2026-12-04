@@ -1,0 +1,35 @@
+{
+  "inCourses": "Nei tuoi corsi",
+  "searching": "Ricerca nei tuoi corsi…",
+  "page": "p. {{page}}",
+  "groups": {
+    "study": "Studia",
+    "actions": "Azioni",
+    "navigate": "Vai a",
+    "courses": "Corsi",
+    "tools": "Strumenti",
+    "appearance": "Aspetto"
+  },
+  "kinds": {
+    "lesson": "Lezione",
+    "exercise": "Esercizio",
+    "glossary": "Glossario",
+    "formula": "Formula",
+    "material": "Materiale"
+  },
+  "actions": {
+    "importCourse": "Importa un corso (.aulapack)",
+    "memory": "Cosa ricorda Aula",
+    "themeDark": "Modalità scura",
+    "themeLight": "Modalità chiara",
+    "cursorSystem": "Usa il cursore di sistema",
+    "cursorSun": "Usa il cursore sole"
+  },
+  "study": {
+    "continue": "Continua con il piano di oggi",
+    "review": "Ripassa {{course}}",
+    "exam": "Simulazione: {{course}}",
+    "materials": "Aggiungi materiali a {{course}}",
+    "ask": "Chiedi ad Aula"
+  }
+}

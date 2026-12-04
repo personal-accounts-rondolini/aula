@@ -50,7 +50,7 @@ export function pct(v: number | undefined): number | null {
 
 /** «lunes, 19 de octubre, 9:00» (o sin hora si es de todo el día). */
 export function when(d: Date, allDay = false): string {
-  const locale = aiLocale() === 'en' ? 'en' : 'es'
+  const locale = aiLocale() === 'en' ? 'en' : aiLocale() === 'it' ? 'it' : 'es'
   const opts: Intl.DateTimeFormatOptions = allDay ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }
   try {
     return new Intl.DateTimeFormat(locale, opts).format(d)
@@ -151,7 +151,7 @@ export function showItems(env: ToolEnv, title: string, items: AssistantRef[], ic
 }
 
 export function langCode(): string {
-  return tr('es', 'en')
+  return tr('es', 'en', 'it')
 }
 
 /** Reenvía los argumentos a otra herramienta sin `course_id`. */

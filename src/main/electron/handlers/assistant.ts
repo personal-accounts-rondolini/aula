@@ -67,7 +67,8 @@ function messageText(o: Obj): string {
   if (typeof v === 'string' && v.length > MAX_MESSAGE_CHARS) {
     throw new AulaError('too_long', tr(
       `Ese mensaje es demasiado largo (más de ${MAX_MESSAGE_CHARS.toLocaleString('es')} caracteres). Guárdalo en un archivo y adjúntalo.`,
-      `That message is too long (over ${MAX_MESSAGE_CHARS.toLocaleString('en')} characters). Save it as a file and attach it.`
+      `That message is too long (over ${MAX_MESSAGE_CHARS.toLocaleString('en')} characters). Save it as a file and attach it.`,
+      `Questo messaggio è troppo lungo (oltre ${MAX_MESSAGE_CHARS.toLocaleString('it-IT')} caratteri). Salvalo in un file e allegalo.`
     ))
   }
   return str(o, 'text', MAX_MESSAGE_CHARS, false) ?? ''

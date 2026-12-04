@@ -475,4 +475,456 @@ export const MESSAGE_CATALOG: Partial<Record<ChemLanguage, Readonly<Record<strin
     "¿De qué sustancia? Escribe la fórmula, por ejemplo «HCl 0.01 M».":
       "What substance? Type the formula, for example “HCl 0.01 M”.",
   },
+  "it": {
+    "%@ está vacía.":
+      "%@ è vuota.",
+    "%@ tiene que ser un volumen (me has dado %@).":
+      "%1$@ deve essere un volume (hai inserito %2$@).",
+    "%@ tiene que ser una presión (me has dado %@).":
+      "%1$@ deve essere una pressione (hai inserito %2$@).",
+    "%@ tiene que ser una temperatura (me has dado %@).":
+      "%1$@ deve essere una temperatura (hai inserito %2$@).",
+    "(sin electrones)":
+      "(nessun elettrone)",
+    "A «%@» le falta la unidad (g, mol, mL, atm, °C…).":
+      "A «%@» manca l’unità (g, mol, mL, atm, °C…).",
+    "Alguna fórmula está escrita de otra forma, pero representa la misma sustancia.":
+      "Qualche formula è scritta in modo diverso, ma rappresenta la stessa sostanza.",
+    "Con solo un volumen no puedo saber los moles: añade la concentración si es una disolución («25 mL 0.10 M») o, si es un gas, las condiciones («5.6 L CN» o «5.0 L a 25 °C y 1 atm»).":
+      "Con un solo volume non posso calcolare le moli: aggiungi la concentrazione se è una soluzione («25 mL 0.10 M») o, se è un gas, le condizioni («5.6 L CN» o «5.0 L a 25 °C e 1 atm»).",
+    "Con un solo producto conocido basta: los demás se deducen de la ecuación.":
+      "Basta un solo prodotto noto: gli altri si ricavano dall’equazione.",
+    "Correcto: %@ tiene los mismos átomos que %@ (la has escrito de forma desarrollada).":
+      "Corretto: %1$@ ha gli stessi atomi di %2$@ (l’hai scritta in forma estesa).",
+    "Dame solo reactivos (para calcular lo que se forma) o solo un producto (para calcular lo que hace falta). Si tienes la cantidad obtenida, pásala como rendimiento real.":
+      "Fornisci solo i reagenti (per calcolare cosa si forma) oppure un solo prodotto (per calcolare cosa serve). Se hai la quantità ottenuta, indicala come resa reale.",
+    "Debería haber %lld %@ y tienes %lld.":
+      "Dovrebbero esserci %1$lld atomi di %2$@ e ne hai %3$lld.",
+    "Después de «^%@» tiene que ir el símbolo del isótopo (por ejemplo ^{14}C). Las cargas van al final: SO4^2-.":
+      "Dopo «^%@» deve esserci il simbolo dell’isotopo (ad esempio ^{14}C). Le cariche vanno alla fine: SO4^2-.",
+    "Dime la cantidad de al menos una especie (por ejemplo «Fe: 10 g»).":
+      "Indica la quantità di almeno una specie (ad esempio «Fe: 10 g»).",
+    "El %@ es un producto, no un reactivo.":
+      "%@ è un prodotto, non un reagente.",
+    "El %@ es un reactivo, no un producto.":
+      "%@ è un reagente, non un prodotto.",
+    "El coeficiente debería ser %@.":
+      "Il coefficiente dovrebbe essere %@.",
+    "El coeficiente no puede ser 0.":
+      "Il coefficiente non può essere 0.",
+    "El coeficiente tiene que ser positivo.":
+      "Il coefficiente deve essere positivo.",
+    "El electrón no tiene número de oxidación.":
+      "L’elettrone non ha numero di ossidazione.",
+    "El estado debería ser (%@), %@, no (%@).":
+      "Lo stato dovrebbe essere (%1$@), %2$@, non (%3$@).",
+    "El nombre correcto es %@.":
+      "Il nome corretto è %@.",
+    "El número «%@» es demasiado grande.":
+      "Il numero «%@» è troppo grande.",
+    "El número «%@» está en un sitio raro: los subíndices van justo detrás del símbolo o del paréntesis.":
+      "Il numero «%@» è in una posizione insolita: i pedici vanno subito dopo il simbolo o la parentesi.",
+    "El pH tiene que ser un número.":
+      "Il pH deve essere un numero.",
+    "El pOH tiene que ser un número.":
+      "Il pOH deve essere un numero.",
+    "El punto de los hidratos («·») no puede ir dentro de un paréntesis.":
+      "Il punto degli idrati («·») non può stare dentro una parentesi.",
+    "El rendimiento real no puede ser negativo.":
+      "La resa reale non può essere negativa.",
+    "El rendimiento teórico es 0.":
+      "La resa teorica è 0.",
+    "El resultado es demasiado grande":
+      "Il risultato è troppo grande",
+    "El texto es demasiado largo (máximo %@ caracteres).":
+      "Il testo è troppo lungo (massimo %@ caratteri).",
+    "El valor es correcto, pero con los datos dados corresponden %lld cifras significativas, no %lld: escribe %@.":
+      "Il valore è corretto, ma con i dati forniti corrispondono %1$lld cifre significative, non %2$lld: scrivi %3$@.",
+    "El valor es correcto, pero con los datos dados corresponden %lld cifras significativas, no entre %lld y %lld (ambiguo): escribe %@.":
+      "Il valore è corretto, ma con i dati forniti corrispondono %1$lld cifre significative, non tra %2$lld e %3$lld (ambiguo): scrivi %4$@.",
+    "El valor no es correcto: debería salir %@ (%lld cifras significativas).":
+      "Il valore non è corretto: dovrebbe risultare %1$@ (%2$lld cifre significative).",
+    "El valor no es correcto: debería salir ≈ %@.":
+      "Il valore non è corretto: dovrebbe risultare ≈ %@.",
+    "El volumen de disolución tiene que ser positivo.":
+      "Il volume della soluzione deve essere positivo.",
+    "El volumen de disolución tiene que ser un volumen (me has dado %@).":
+      "Il volume della soluzione deve essere un volume (hai inserito %@).",
+    "El volumen de la disolución tiene que ser positivo.":
+      "Il volume della soluzione deve essere positivo.",
+    "El volumen de la disolución tiene que ser un volumen (me has dado %@).":
+      "Il volume della soluzione deve essere un volume (hai inserito %@).",
+    "El volumen tiene que ser positivo.":
+      "Il volume deve essere positivo.",
+    "El volumen tiene que ser un volumen (me has dado %@).":
+      "Il volume deve essere un volume (hai inserito %@).",
+    "El «%@» se cierra con «%@»: usa el mismo tipo de paréntesis para abrir y cerrar.":
+      "«%1$@» si chiude con «%2$@»: usa lo stesso tipo di parentesi per aprire e chiudere.",
+    "En %@ deberían ir %lld y has puesto %lld.":
+      "In %1$@ dovrebbero esserci %2$lld, ma hai inserito %3$lld.",
+    "En C₁V₁ = C₂V₂ tiene que faltar exactamente un dato (faltan %lld).": {
+      one: "In C₁V₁ = C₂V₂ deve mancare esattamente un dato (ne manca %lld).",
+      other: "In C₁V₁ = C₂V₂ deve mancare esattamente un dato (ne mancano %lld).",
+    },
+    "En PV = nRT tiene que faltar exactamente una magnitud (faltan %lld).": {
+      one: "In PV = nRT deve mancare esattamente una grandezza (ne manca %lld).",
+      other: "In PV = nRT deve mancare esattamente una grandezza (ne mancano %lld).",
+    },
+    "En P₁V₁/T₁ = P₂V₂/T₂ tiene que faltar exactamente un dato.":
+      "In P₁V₁/T₁ = P₂V₂/T₂ deve mancare esattamente un dato.",
+    "En la subcapa %@ caben como mucho %lld electrones, no %lld.":
+      "Il sottolivello %1$@ può contenere al massimo %2$lld elettroni, non %3$lld.",
+    "En «%@»: %@":
+      "In «%1$@»: %2$@",
+    "Es un equilibrio: usa la doble flecha (⇌).":
+      "È un equilibrio: usa la doppia freccia (⇌).",
+    "Escribe solo el resultado, sin operaciones: por ejemplo 0.0450 o 4.50e-2.":
+      "Scrivi solo il risultato, senza operazioni: ad esempio 0.0450 o 4.50e-2.",
+    "Escribe tu respuesta primero.":
+      "Scrivi prima la tua risposta.",
+    "Ese nombre corresponde a %@, no a %@.":
+      "Questo nome corrisponde a %1$@, non a %2$@.",
+    "Esta reacción se escribe con una flecha simple (→).":
+      "Questa reazione si scrive con una freccia semplice (→).",
+    "Está balanceada, pero aquí se piden los coeficientes de la clave (por ejemplo, por mol de la sustancia que se forma): %@.":
+      "È bilanciata, ma qui sono richiesti i coefficienti della soluzione (ad esempio, per mole di sostanza formata): %@.",
+    "Está balanceada, pero con coeficientes fraccionarios; con enteros mínimos queda %@.":
+      "È bilanciata, ma con coefficienti frazionari; con i minimi interi diventa %@.",
+    "Está balanceada, pero los coeficientes no son los mínimos: divídelos todos entre %@ → %@.":
+      "È bilanciata, ma i coefficienti non sono minimi: dividili tutti per %1$@ → %2$@.",
+    "Falta cerrar un corchete «%@».":
+      "Manca una chiusura «%@».",
+    "Falta cerrar un paréntesis.":
+      "Manca una parentesi chiusa.",
+    "Falta el %@ (debería haber %lld).":
+      "Manca %1$@ (dovrebbero esserci %2$lld).",
+    "Falta el %@ en los productos.":
+      "Manca %@ nei prodotti.",
+    "Falta el %@ en los reactivos.":
+      "Manca %@ nei reagenti.",
+    "Falta la flecha (→) entre reactivos y productos.":
+      "Manca la freccia (→) tra reagenti e prodotti.",
+    "Falta la fórmula antes del «·».":
+      "Manca la formula prima di «·».",
+    "Falta la fórmula después del «·».":
+      "Manca la formula dopo «·».",
+    "Faltan datos para la dilución.":
+      "Mancano dati per la diluizione.",
+    "Faltan datos para la ley combinada.":
+      "Mancano dati per la legge combinata dei gas.",
+    "Faltan datos para la ley de los gases.":
+      "Mancano dati per la legge dei gas.",
+    "Faltan datos.":
+      "Mancano dati.",
+    "Faltan la temperatura y la presión del gas.":
+      "Mancano la temperatura e la pressione del gas.",
+    "Faltan los %@ de la ecuación.":
+      "Mancano i %@ dell’equazione.",
+    "Faltan los productos de la ecuación.":
+      "Mancano i prodotti dell’equazione.",
+    "Faltan los reactivos de la ecuación.":
+      "Mancano i reagenti dell’equazione.",
+    "Has aplicado la regla de Madelung, pero este caso es una excepción (o es un ion, que pierde primero los electrones ns).":
+      "Hai applicato la regola di Madelung, ma questo caso è un’eccezione (o è uno ione, che perde prima gli elettroni ns).",
+    "Has escrito el nombre; se pide la fórmula: %@.":
+      "Hai scritto il nome; è richiesta la formula: %@.",
+    "Has escrito la reacción al revés: los reactivos son %@ y los productos %@.":
+      "Hai scritto la reazione al contrario: i reagenti sono %1$@ e i prodotti %2$@.",
+    "Has escrito un nombre (%@) y además no es la sustancia pedida.":
+      "Hai scritto un nome (%@) e per di più non è la sostanza richiesta.",
+    "Has escrito una fórmula; se pide el nombre.":
+      "Hai scritto una formula; è richiesto il nome.",
+    "Has escrito una fórmula; se pide el nombre: %@.":
+      "Hai scritto una formula; è richiesto il nome: %@.",
+    "Hay %@ %@ a la izquierda y %@ a la derecha.":
+      "Ci sono %1$@ %2$@ a sinistra e %3$@ a destra.",
+    "Hay demasiados paréntesis anidados (máximo %@ niveles).":
+      "Ci sono troppe parentesi annidate (massimo %@ livelli).",
+    "Hay un paréntesis vacío.":
+      "C’è una parentesi vuota.",
+    "Hay un «%@» en medio de la fórmula. La carga va al final (SO4^2-) y las especies se separan con « + » en las ecuaciones.":
+      "C’è un «%@» nel mezzo della formula. La carica va alla fine (SO4^2-) e le specie nelle equazioni si separano con « + ».",
+    "Hay un «+» o «-» en medio de la fórmula «%@». La carga va al final (SO4^2-) y las especies se separan con « + » en las ecuaciones.":
+      "C’è un «+» o un «-» nel mezzo della formula «%@». La carica va alla fine (SO4^2-) e le specie nelle equazioni si separano con « + ».",
+    "La cantidad de %@ tiene que ser positiva.":
+      "La quantità di %@ deve essere positiva.",
+    "La cantidad de %@ tiene que ser un número positivo.":
+      "La quantità di %@ deve essere un numero positivo.",
+    "La cantidad de gas tiene que darse en moles o en gramos.":
+      "La quantità di gas deve essere espressa in moli o in grammi.",
+    "La cantidad de gas tiene que ser positiva.":
+      "La quantità di gas deve essere positiva.",
+    "La cantidad de soluto tiene que ser positiva.":
+      "La quantità di soluto deve essere positiva.",
+    "La cantidad de soluto tiene que ser una masa, unos moles o un número de partículas.":
+      "La quantità di soluto deve essere una massa, delle moli o un numero di particelle.",
+    "La carga debería ser %@.":
+      "La carica dovrebbe essere %@.",
+    "La carga total es %@ a la izquierda y %@ a la derecha: no se conserva.":
+      "La carica totale è %1$@ a sinistra e %2$@ a destra: non si conserva.",
+    "La carga «%@» no está bien escrita: usa, por ejemplo, Fe3+, SO4^2- o NH4+.":
+      "La carica «%@» non è scritta correttamente: usa, ad esempio, Fe3+, SO4^2- o NH4+.",
+    "La clave de este ejercicio no es un número válido.":
+      "La chiave di questo esercizio non è un numero valido.",
+    "La concentración de H₃O⁺ tiene que ser positiva.":
+      "La concentrazione di H₃O⁺ deve essere positiva.",
+    "La concentración tiene que ser positiva.":
+      "La concentrazione deve essere positiva.",
+    "La concentración tiene que ser una molaridad (me has dado %@).":
+      "La concentrazione deve essere una molarità (hai inserito %@).",
+    "La concentración y Ka tienen que ser positivas.":
+      "La concentrazione e Ka devono essere positive.",
+    "La concentración y Kb tienen que ser positivas.":
+      "La concentrazione e Kb devono essere positive.",
+    "La configuración electrónica está vacía.":
+      "La configurazione elettronica è vuota.",
+    "La correcta es %@.":
+      "Quella corretta è %@.",
+    "La descripción está vacía.":
+      "La descrizione è vuota.",
+    "La ecuación de referencia no se puede leer: %@":
+      "Impossibile leggere l’equazione di riferimento: %@",
+    "La ecuación está vacía.":
+      "L’equazione è vuota.",
+    "La ecuación tiene más de una flecha: escribe una sola reacción.":
+      "L’equazione ha più di una freccia: scrivi una sola reazione.",
+    "La fórmula %@ está bien.":
+      "La formula %@ è corretta.",
+    "La fórmula de referencia «%@» no se puede leer: %@":
+      "Impossibile leggere la formula di riferimento «%1$@»: %2$@",
+    "La fórmula empírica no tiene masa.":
+      "La formula empirica non ha massa.",
+    "La fórmula está vacía.":
+      "La formula è vuota.",
+    "La fórmula tiene cantidades demasiado grandes.":
+      "La formula contiene quantità troppo grandi.",
+    "La masa de disolución tiene que ser positiva.":
+      "La massa della soluzione deve essere positiva.",
+    "La masa de disolución tiene que ser una masa (me has dado %@).":
+      "La massa della soluzione deve essere una massa (hai inserito %@).",
+    "La masa de disolvente tiene que ser positiva.":
+      "La massa del solvente deve essere positiva.",
+    "La masa de disolvente tiene que ser una masa (me has dado %@).":
+      "La massa del solvente deve essere una massa (hai inserito %@).",
+    "La masa de soluto tiene que ser positiva.":
+      "La massa del soluto deve essere positiva.",
+    "La masa de soluto tiene que ser una masa (me has dado %@).":
+      "La massa del soluto deve essere una massa (hai inserito %@).",
+    "La masa molar (%@ g/mol) no es un múltiplo entero de la masa de %@ (%@ g/mol): n = %@. Revisa los datos.":
+      "La massa molare (%1$@ g/mol) non è un multiplo intero della massa di %2$@ (%3$@ g/mol): n = %4$@. Controlla i dati.",
+    "La masa molar no encaja con la fórmula empírica %@: revisa los datos.":
+      "La massa molare non corrisponde alla formula empirica %@: controlla i dati.",
+    "La masa molar tiene que ser un número positivo.":
+      "La massa molare deve essere un numero positivo.",
+    "La presión tiene que ser positiva.":
+      "La pressione deve essere positiva.",
+    "La presión tiene que ser una presión (me has dado %@).":
+      "La pressione deve essere una pressione (hai inserito %@).",
+    "La proporción de átomos es correcta, pero no el número: %@ tiene %lld átomos y %@ tiene %lld. ¿Has escrito la fórmula empírica en lugar de la molecular (o al revés)?":
+      "La proporzione di atomi è giusta, ma non il numero: %1$@ ha %2$lld atomi e %3$@ ne ha %4$lld. Hai scritto la formula empirica invece di quella molecolare (o viceversa)?",
+    "La subcapa %@ aparece dos veces.":
+      "Il sottolivello %@ compare due volte.",
+    "La temperatura absoluta tiene que ser mayor que 0 K.":
+      "La temperatura assoluta deve essere maggiore di 0 K.",
+    "La temperatura tiene que ser una temperatura (me has dado %@).":
+      "La temperatura deve essere una temperatura (hai inserito %@).",
+    "La temperatura y la presión tienen que ser positivas.":
+      "La temperatura e la pressione devono essere positive.",
+    "Las cifras significativas están bien, pero el valor no: debería salir %@.":
+      "Le cifre significative sono giuste, ma il valore no: dovrebbe risultare %@.",
+    "Las especies no coinciden con las de la reacción: %@":
+      "Le specie non coincidono con quelle della reazione: %@",
+    "Las especies son las correctas, pero no está balanceada.":
+      "Le specie sono corrette, ma l’equazione non è bilanciata.",
+    "Las proporciones entre elementos salen desorbitadas (más de 1000 a 1): revisa los datos.":
+      "I rapporti tra gli elementi sono sproporzionati (oltre 1000 a 1): controlla i dati.",
+    "Los números de oxidación de %@ suman %@ y la carga de la especie es %@: la fórmula no cuadra con las reglas. Revisa la fórmula o consulta los estados de oxidación posibles.":
+      "I numeri di ossidazione di %1$@ sommano %2$@ ma la carica della specie è %3$@: la formula non rispetta le regole. Controlla la formula o verifica gli stati di ossidazione possibili.",
+    "Los subíndices tienen que ser números enteros («%@…» no vale).":
+      "I pedici devono essere numeri interi («%@…» non è valido).",
+    "Los símbolos empiezan por mayúscula: ¿%@?":
+      "I simboli iniziano con la maiuscola: intendevi %@?",
+    "Los símbolos empiezan por mayúscula: ¿quisiste decir %@?":
+      "I simboli iniziano con la maiuscola: volevi dire %@?",
+    "Los átomos están bien, pero la especie debería ser de carga %@ y la has escrito con carga %@.":
+      "Gli atomi sono giusti, ma la specie dovrebbe avere carica %1$@ e l’hai scritta con carica %2$@.",
+    "Los átomos están bien, pero la especie debería ser de carga %@ y la has escrito sin carga.":
+      "Gli atomi sono giusti, ma la specie dovrebbe avere carica %@ e l’hai scritta senza carica.",
+    "Los átomos están bien, pero la especie debería ser neutra y la has escrito con carga %@.":
+      "Gli atomi sono giusti, ma la specie dovrebbe essere neutra e l’hai scritta con carica %@.",
+    "Los átomos y la carga cuadran, pero los coeficientes no guardan la proporción de esta reacción: con los mínimos queda %@.":
+      "Gli atomi e la carica tornano, ma i coefficienti non mantengono la proporzione di questa reazione: con i minimi interi diventa %@.",
+    "Necesito al menos un elemento con su masa o porcentaje.":
+      "Serve almeno un elemento con la sua massa o percentuale.",
+    "Necesito la concentración, por ejemplo «HCl 0.01 M» o «CH3COOH 0.1 M Ka=1.8e-5».":
+      "Serve la concentrazione, ad esempio «HCl 0.01 M» o «CH3COOH 0.1 M Ka=1.8e-5».",
+    "No conozco la unidad «%@». Usa, por ejemplo: g, mg, kg, mol, mL, L, atm, kPa, mmHg, °C, K, M.":
+      "Non riconosco l’unità «%@». Usa, ad esempio: g, mg, kg, mol, mL, L, atm, kPa, mmHg, °C, K, M.",
+    "No conozco la unidad «%@». Usa, por ejemplo: g, mol, moléculas, L, mL, atm, kPa, mmHg, K, °C.":
+      "Non riconosco l’unità «%@». Usa, ad esempio: g, mol, molecole, L, mL, atm, kPa, mmHg, K, °C.",
+    "No encuentro un número en «%@». Escribe solo el resultado, por ejemplo 0.0450 o 4.50e-2.":
+      "Non trovo un numero in «%@». Scrivi solo il risultato, ad esempio 0.0450 o 4.50e-2.",
+    "No entiendo el valor de pH en «%@».":
+      "Non capisco il valore di pH in «%@».",
+    "No entiendo el valor de pOH en «%@».":
+      "Non capisco il valore di pOH in «%@».",
+    "No entiendo el «^» en medio de la fórmula. Las cargas van al final (SO4^2-) y los isótopos se escriben ^{14}C.":
+      "Non capisco «^» nel mezzo della formula. Le cariche vanno alla fine (SO4^2-) e gli isotopi si scrivono ^{14}C.",
+    "No entiendo la cantidad «%@». Escríbela como número y unidad, por ejemplo «10 g», «0.5 mol» o «250 mL».":
+      "Non capisco la quantità «%@». Scrivila come numero e unità, ad esempio «10 g», «0.5 mol» o «250 mL».",
+    "No entiendo la concentración en «%@».":
+      "Non capisco la concentrazione in «%@».",
+    "No entiendo la configuración «%@». Escríbela así: «1s2 2s2 2p6» o «[Ne] 3s1».":
+      "Non capisco la configurazione «%@». Scrivila così: «1s2 2s2 2p6» o «[Ne] 3s1».",
+    "No entiendo la referencia «%@».":
+      "Non capisco il riferimento «%@».",
+    "No entiendo «%@» dentro de una fórmula química.":
+      "Non capisco «%@» in una formula chimica.",
+    "No es correcta.":
+      "Non è corretta.",
+    "No es correcta: %@":
+      "Non è corretta: %@",
+    "No es la fórmula esperada (%@).":
+      "Non è la formula attesa (%@).",
+    "No pude leer tu respuesta.":
+      "Non sono riuscito a leggere la tua risposta.",
+    "No puedo asignar los números de oxidación de %@ solo con las reglas: %@ quedan sin determinar (hay varias combinaciones posibles).":
+      "Non posso assegnare i numeri di ossidazione di %1$@ solo con le regole: %2$@ restano indeterminati (sono possibili più combinazioni).",
+    "No puedo calcular la masa molar de %@.":
+      "Non posso calcolare la massa molare di %@.",
+    "No puedo leer tu configuración.":
+      "Non riesco a leggere la configurazione.",
+    "No puedo leer tu ecuación: %@":
+      "Non riesco a leggere la tua equazione: %@",
+    "No puedo leer tu fórmula: %@":
+      "Non riesco a leggere la tua formula: %@",
+    "No reconozco «%@» como nombre de un compuesto. Revisa la ortografía (por ejemplo «sulfato de hierro(III)»).":
+      "Non riconosco «%@» come nome di un composto. Controlla l’ortografia.",
+    "No se puede pasar de %@ a %@ directamente.":
+      "Impossibile convertire direttamente da %1$@ a %2$@.",
+    "No se pueden calcular los moles.":
+      "Impossibile calcolare le moli.",
+    "No sé si %@ es fuerte o débil. Si es débil, dame su constante: «%@ %@ M Ka=…».":
+      "Non so se %1$@ è forte o debole. Se è debole, indica la costante: «%2$@ %3$@ M Ka=…».",
+    "No sé si %@ es fuerte o débil. Si es débil, dame su constante: «%@ %@ M Kb=…».":
+      "Non so se %1$@ è forte o debole. Se è debole, indica la costante: «%2$@ %3$@ M Kb=…».",
+    "Para pasar %@ a moles necesito la fórmula del soluto.":
+      "Per convertire %@ in moli serve la formula del soluto.",
+    "Para pasar a %@ necesito la fórmula de la sustancia (por ejemplo «H2O»).":
+      "Per convertire in %@ serve la formula della sostanza (ad esempio «H2O»).",
+    "Para pasar a cantidad de sustancia necesito la fórmula de la sustancia (por ejemplo «H2O»).":
+      "Per convertire in quantità di sostanza serve la formula della sostanza (ad esempio «H2O»).",
+    "Para pasar a masa necesito la fórmula de la sustancia (por ejemplo «H2O»).":
+      "Per convertire in massa serve la formula della sostanza (ad esempio «H2O»).",
+    "Para pasar a número de partículas necesito la fórmula de la sustancia (por ejemplo «H2O»).":
+      "Per convertire in numero di particelle serve la formula della sostanza (ad esempio «H2O»).",
+    "Para pasar a volumen necesito la fórmula de la sustancia (por ejemplo «H2O»).":
+      "Per convertire in volume serve la formula della sostanza (ad esempio «H2O»).",
+    "Para pasar a volumen necesito saber si es un gas en condiciones normales (escribe «L CN») o usa la ley de los gases con P y T.":
+      "Per convertire in volume devo sapere se è un gas in condizioni normali (scrivi «L CN») oppure usa la legge dei gas con P e T.",
+    "Para usar la masa del gas necesito su fórmula.":
+      "Per usare la massa del gas serve la sua formula.",
+    "Parece un error de potencia de 10 (te sale %@): revisa las unidades o los prefijos (m, k…).":
+      "Sembra un errore di potenza di 10 (hai ottenuto %@): controlla le unità o i prefissi (m, k…).",
+    "Revisa el estado del %@: debería ser (%@).":
+      "Controlla lo stato di %1$@: dovrebbe essere (%2$@).",
+    "Revisa el signo.":
+      "Controlla il segno.",
+    "Revisa las mayúsculas: en química «Co» (cobalto) no es lo mismo que «CO» (monóxido de carbono).":
+      "Controlla le maiuscole: in chimica «Co» (cobalto) non è uguale a «CO» (monossido di carbonio).",
+    "Revisa los subíndices o el número de oxidación (romano) del metal.":
+      "Controlla i pedici o il numero di ossidazione (romano) del metallo.",
+    "Sobra el %@ en los productos.":
+      "%@ è di troppo nei prodotti.",
+    "Sobra el %@ en los reactivos.":
+      "%@ è di troppo nei reagenti.",
+    "Sobra el %@: no forma parte de %@.":
+      "%1$@ è di troppo: non fa parte di %2$@.",
+    "Sobra un «%@»: se cierra algo que no se había abierto.":
+      "«%@» di troppo: chiude qualcosa che non era stato aperto.",
+    "Sobra un «+» en los productos: falta una especie.":
+      "C’è un «+» di troppo nei prodotti: manca una specie.",
+    "Sobra un «+» en los reactivos: falta una especie.":
+      "C’è un «+» di troppo nei reagenti: manca una specie.",
+    "Te sale el doble o la mitad: revisa los coeficientes estequiométricos.":
+      "Il risultato è il doppio o la metà: controlla i coefficienti stechiometrici.",
+    "Tiene los mismos átomos, pero está escrita de otra forma: se esperaba %@, no %@. Comprueba si te piden la fórmula desarrollada o la molecular.":
+      "Ha gli stessi atomi, ma scritti diversamente: era attesa %1$@, non %2$@. Verifica se è richiesta la formula estesa o quella molecolare.",
+    "Tienes %lld electrones y %@ tiene %lld.":
+      "Hai %1$lld elettroni e %2$@ ne ha %3$lld.",
+    "Un isótopo de %@ no puede tener número másico %@ (tiene al menos %@ protones).":
+      "Un isotopo di %1$@ non può avere numero di massa %2$@ (ha almeno %3$@ protoni).",
+    "Un subíndice no puede ser 0: si el elemento no está, no lo escribas.":
+      "Un pedice non può essere 0: se l’elemento non è presente, non scriverlo.",
+    "Un átomo de %@ solo tiene %lld electrones: no puede tener carga %@.":
+      "Un atomo di %1$@ ha solo %2$lld elettroni: non può avere carica %3$@.",
+    "Una carga de %@ no es realista para un ion monoatómico.":
+      "Una carica di %@ non è realistica per uno ione monoatomico.",
+    "Una concentración sola no basta: dime también el volumen de la disolución («25 mL 0.10 M»).":
+      "Una concentrazione da sola non basta: indica anche il volume della soluzione («25 mL 0.10 M»).",
+    "[H₃O⁺] tiene que ser positiva.":
+      "[H₃O⁺] deve essere positiva.",
+    "[OH⁻] tiene que ser positiva.":
+      "[OH⁻] deve essere positiva.",
+    "cantidad de sustancia":
+      "quantità di sostanza",
+    "en disolución acuosa":
+      "in soluzione acquosa",
+    "energía":
+      "energia",
+    "la cantidad dada":
+      "la quantità data",
+    "líquido":
+      "liquido",
+    "masa":
+      "massa",
+    "molalidad":
+      "molalità",
+    "molaridad":
+      "molarità",
+    "número de partículas":
+      "numero di particelle",
+    "partículas":
+      "particelle",
+    "presión":
+      "pressione",
+    "sólido":
+      "solido",
+    "temperatura":
+      "temperatura",
+    "volumen":
+      "volume",
+    "¡Correcto!":
+      "Corretto!",
+    "¡Correcto! %@":
+      "Corretto! %@",
+    "¡Correcto! %@.":
+      "Corretto! %@.",
+    "¡Correcto! (también se llama %@)":
+      "Corretto! (si chiama anche %@)",
+    "¡Correcto! El valor y las cifras significativas (%lld) están bien.": {
+      one: "Corretto! Il valore e la cifra significativa (%lld) sono giusti.",
+      other: "Corretto! Il valore e le cifre significative (%lld) sono giusti.",
+    },
+    "¡Correcto! Está balanceada (esta reacción admite más de un juego de coeficientes válido).":
+      "Corretto! È bilanciata (questa reazione ammette più insiemi di coefficienti validi).",
+    "¡Correcto! Está balanceada con los coeficientes mínimos.":
+      "Corretto! È bilanciata con i coefficienti minimi.",
+    "¡Correcto! Está bien balanceada.":
+      "Corretto! È bilanciata correttamente.",
+    "«%@» es solo un número: falta la fórmula química.":
+      "«%@» è solo un numero: manca la formula chimica.",
+    "«%@» no aparece en la ecuación %@.":
+      "«%1$@» non compare nell’equazione %2$@.",
+    "«%@» no es un símbolo químico.":
+      "«%@» non è un simbolo chimico.",
+    "«%@» no es un símbolo químico. ¿Quisiste decir %@?":
+      "«%1$@» non è un simbolo chimico. Volevi dire %2$@?",
+    "«%@» no es válido: los símbolos químicos empiezan por mayúscula (Na, Cl, Fe…).":
+      "«%@» non è valido: i simboli chimici iniziano con la maiuscola (Na, Cl, Fe…).",
+    "«[%@]» no es un gas noble: el núcleo abreviado tiene que ser [He], [Ne], [Ar], [Kr], [Xe] o [Rn].":
+      "«[%@]» non è un gas nobile: il nucleo abbreviato deve essere [He], [Ne], [Ar], [Kr], [Xe] o [Rn].",
+    "¿De qué sustancia? Escribe la fórmula, por ejemplo «HCl 0.01 M».":
+      "Di quale sostanza? Scrivi la formula, ad esempio «HCl 0.01 M».",
+  },
 }

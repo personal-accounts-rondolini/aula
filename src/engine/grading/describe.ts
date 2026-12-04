@@ -40,7 +40,7 @@ export function describeAnswer(answer: Answer, lang?: GradeLang): string {
     case 'cloze': return a.blanks.map((b) => b.accepted[0] ?? '').join(' · ')
     case 'ordering': return a.items.map((x, i) => `${i + 1}. ${x}`).join('  ')
     case 'matching': return a.pairs.map((p) => `${p.left} → ${p.right}`).join(' · ')
-    case 'truefalse': return a.value ? L(lang, 'Verdadero', 'True') : L(lang, 'Falso', 'False')
+    case 'truefalse': return a.value ? L(lang, 'Verdadero', 'True', 'Vero') : L(lang, 'Falso', 'False', 'Falso')
     case 'label': return a.spots.map((s) => s.accepted[0] ?? '').join(' · ')
     case 'open': return a.modelAnswer
     case 'multi': return a.parts.map((p) => `${p.label}) ` + describeAnswer(p.answer, lang)).join('\n')

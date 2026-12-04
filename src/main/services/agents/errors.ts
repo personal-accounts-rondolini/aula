@@ -98,28 +98,28 @@ export interface ClassifyOptions extends ClockOptions {
 export function rateLimitPhrase(info: RateLimitInfo, opts: ClockOptions = {}): string {
   if (info.retryAfter === undefined) return ''
   const duration = humanDuration(info.retryAfter)
-  if (info.resetDate === undefined) return tr(`Se restablece en ${duration}.`, `It resets in ${duration}.`)
+  if (info.resetDate === undefined) return tr(`Se restablece en ${duration}.`, `It resets in ${duration}.`, `Si ripristina tra ${duration}.`)
   const far = info.retryAfter > 20 * 3600
-  const formatter = new Intl.DateTimeFormat(tr('es-ES', 'en-US'), {
+  const formatter = new Intl.DateTimeFormat(tr('es-ES', 'en-US', 'it-IT'), {
     ...(far ? { day: 'numeric', month: 'short' } : {}),
     hour: '2-digit',
     minute: '2-digit',
-    hourCycle: tr('h23', 'h12') as 'h23' | 'h12',
+    hourCycle: tr('h23', 'h12', 'h23') as 'h23' | 'h12',
     ...(opts.timeZone ? { timeZone: opts.timeZone } : {})
   })
   const at = formatter.format(new Date(info.resetDate))
-  return tr(`Se restablece en ${duration} (hacia las ${at}).`, `It resets in ${duration} (around ${at}).`)
+  return tr(`Se restablece en ${duration} (hacia las ${at}).`, `It resets in ${duration} (around ${at}).`, `Si ripristina tra ${duration} (verso le ${at}).`)
 }
 
 /** «2 h 10 min», «3 días 2 h», «menos de 1 min». */
 export function humanDuration(seconds: number): string {
   const total = Math.round(seconds)
-  if (total < 60) return tr('menos de 1 min', 'less than 1 min')
+  if (total < 60) return tr('menos de 1 min', 'less than 1 min', 'meno di 1 min')
   const days = Math.floor(total / 86_400)
   const hours = Math.floor((total % 86_400) / 3_600)
   const minutes = Math.floor((total % 3_600) / 60)
   if (days > 0) {
-    const dayText = days === 1 ? tr('1 día', '1 day') : tr(`${days} días`, `${days} days`)
+    const dayText = days === 1 ? tr('1 día', '1 day', '1 giorno') : tr(`${days} días`, `${days} days`, `${days} giorni`)
     return hours > 0 ? `${dayText} ${hours} h` : dayText
   }
   if (hours > 0) return minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`
@@ -369,23 +369,24 @@ export const AgentL10n = {
     return tr('[imagen]', '[image]')
   },
   openTerminalToLogIn: (command: string): string =>
-    tr(`Abre Terminal y ejecuta ${command} para iniciar sesión.`, `Open Terminal and run ${command} to sign in.`),
-  updateWith: (command: string): string => tr(`Actualízalo con ${command}.`, `Update it with ${command}.`),
-  emptyPrompt: (cli: string): string => tr(`No hay nada que pedirle a ${cli}: el prompt está vacío.`, `There’s nothing to ask ${cli}: the prompt is empty.`),
+    tr(`Abre Terminal y ejecuta ${command} para iniciar sesión.`, `Open Terminal and run ${command} to sign in.`, `Apri il Terminale ed esegui ${command} per accedere.`),
+  updateWith: (command: string): string => tr(`Actualízalo con ${command}.`, `Update it with ${command}.`, `Aggiornalo con ${command}.`),
+  emptyPrompt: (cli: string): string => tr(`No hay nada que pedirle a ${cli}: el prompt está vacío.`, `There’s nothing to ask ${cli}: the prompt is empty.`, `Non c’è nulla da chiedere a ${cli}: il prompt è vuoto.`),
   inProcessToolsUnsupported: (cli: string): string =>
     tr(
       `Las herramientas en proceso no se pueden usar con ${cli}; hay que ofrecerlas como servidor MCP (\`mcpServers\`).`,
-      `In-process tools can’t be used with ${cli}; they have to be offered as an MCP server (\`mcpServers\`).`
+      `In-process tools can’t be used with ${cli}; they have to be offered as an MCP server (\`mcpServers\`).`,
+      `Gli strumenti in-process non possono essere usati con ${cli}; devono essere forniti come server MCP (\`mcpServers\`).`
     ),
   tooOld: (c: CLIErrorClassifier): string =>
-    tr(`Tu versión de ${c.cliName} es demasiado antigua para usarla desde Aula. ${c.updateInstruction}`, `Your version of ${c.cliName} is too old to use from Aula. ${c.updateInstruction}`),
+    tr(`Tu versión de ${c.cliName} es demasiado antigua para usarla desde Aula. ${c.updateInstruction}`, `Your version of ${c.cliName} is too old to use from Aula. ${c.updateInstruction}`, `La tua versione di ${c.cliName} è troppo vecchia per essere usata da Aula. ${c.updateInstruction}`),
   mcpCouldNotStart: (server: string, reason: string): string =>
-    tr(`No pude iniciar el servidor MCP «${server}»: ${reason}`, `I couldn’t start the MCP server “${server}”: ${reason}`),
-  mcpNotConnected: (server: string): string => tr(`El servidor MCP «${server}» no está conectado.`, `The MCP server “${server}” isn’t connected.`),
-  detail: (text: string): string => tr(`Detalle: ${text}`, `Details: ${text}`),
+    tr(`No pude iniciar el servidor MCP «${server}»: ${reason}`, `I couldn’t start the MCP server “${server}”: ${reason}`, `Impossibile avviare il server MCP «${server}»: ${reason}`),
+  mcpNotConnected: (server: string): string => tr(`El servidor MCP «${server}» no está conectado.`, `The MCP server “${server}” isn’t connected.`, `Il server MCP «${server}» non è connesso.`),
+  detail: (text: string): string => tr(`Detalle: ${text}`, `Details: ${text}`, `Dettaglio: ${text}`),
   /** Mientras se completa el Codex de Aula antes de usarlo (p. ej. una instalación de antes, sin el host de Code Mode). */
   completingCodex: (percent: number): string =>
-    tr(`Completando Codex: descargando lo que le falta (${percent} %)…`, `Completing Codex: downloading what it’s missing (${percent}%)…`)
+    tr(`Completando Codex: descargando lo que le falta (${percent} %)…`, `Completing Codex: downloading what it’s missing (${percent}%)…`, `Completamento di Codex: download dei componenti mancanti (${percent}%)…`)
 }
 
 /** Un texto fijo o calculado al usarlo (para que siga el idioma de la interfaz). */
@@ -450,12 +451,14 @@ export class CLIErrorClassifier {
     () =>
       tr(
         `Pulsa «Conectar con ChatGPT» en ${settingsPath('ai', 'es')} para iniciar sesión con tu cuenta de ChatGPT.`,
-        `Click “Connect with ChatGPT” in ${settingsPath('ai', 'en')} to sign in with your ChatGPT account.`
+        `Click “Connect with ChatGPT” in ${settingsPath('ai', 'en')} to sign in with your ChatGPT account.`,
+        `Fai clic su «Connetti con ChatGPT» in ${settingsPath('ai', 'it')} per accedere con il tuo account ChatGPT.`
       ),
     () =>
       tr(
         `Pulsa «Conectar con ChatGPT» en ${settingsPath('ai', 'es')}: Aula descarga la herramienta oficial de OpenAI y abre el inicio de sesión. (Si prefieres Terminal: \`npm install -g @openai/codex\`).`,
-        `Click “Connect with ChatGPT” in ${settingsPath('ai', 'en')}: Aula downloads OpenAI’s official tool and opens the sign-in. (If you prefer Terminal: \`npm install -g @openai/codex\`.)`
+        `Click “Connect with ChatGPT” in ${settingsPath('ai', 'en')}: Aula downloads OpenAI’s official tool and opens the sign-in. (If you prefer Terminal: \`npm install -g @openai/codex\`.)`,
+        `Fai clic su «Connetti con ChatGPT» in ${settingsPath('ai', 'it')}: Aula scarica lo strumento ufficiale di OpenAI e apre l’accesso. (Se preferisci il Terminale: \`npm install -g @openai/codex\`.)`
       ),
     () =>
       tr(
@@ -485,22 +488,23 @@ export class CLIErrorClassifier {
       'notInstalled',
       tr(
         `No encuentro la CLI de ${this.cliName} (\`${this.executableName}\`) en este ordenador. ${this.installInstruction}`,
-        `I can’t find the ${this.cliName} CLI (\`${this.executableName}\`) on this computer. ${this.installInstruction}`
+        `I can’t find the ${this.cliName} CLI (\`${this.executableName}\`) on this computer. ${this.installInstruction}`,
+        `Non trovo la CLI di ${this.cliName} (\`${this.executableName}\`) su questo computer. ${this.installInstruction}`
       )
     )
   }
 
   get notLoggedIn(): AgentError {
-    return new AgentError('notLoggedIn', tr(`${this.cliName} no tiene la sesión iniciada. ${this.loginInstruction}`, `${this.cliName} isn’t signed in. ${this.loginInstruction}`))
+    return new AgentError('notLoggedIn', tr(`${this.cliName} no tiene la sesión iniciada. ${this.loginInstruction}`, `${this.cliName} isn’t signed in. ${this.loginInstruction}`, `${this.cliName} non ha effettuato l’accesso. ${this.loginInstruction}`))
   }
 
   /** Frases completas: límite alcanzado, cuándo se restablece, qué hacer y el detalle original de la CLI. */
   rateLimited(raw: string, rl: RateLimitInfo, opts: ClockOptions = {}): AgentError {
     const reset = rateLimitPhrase(rl, opts)
     const detail = raw.trim()
-    const sentences = [tr(`Has alcanzado el límite de uso de tu suscripción de ${this.cliName}.`, `You’ve reached the usage limit of your ${this.cliName} subscription.`)]
+    const sentences = [tr(`Has alcanzado el límite de uso de tu suscripción de ${this.cliName}.`, `You’ve reached the usage limit of your ${this.cliName} subscription.`, `Hai raggiunto il limite di utilizzo del tuo abbonamento ${this.cliName}.`)]
     if (reset) sentences.push(reset)
-    sentences.push(tr(`Espera o elige otro proveedor en ${settingsPath('ai', 'es')}.`, `Wait, or choose another provider in ${settingsPath('ai', 'en')}.`))
+    sentences.push(tr(`Espera o elige otro proveedor en ${settingsPath('ai', 'es')}.`, `Wait, or choose another provider in ${settingsPath('ai', 'en')}.`, `Attendi o scegli un altro fornitore in ${settingsPath('ai', 'it')}.`))
     if (detail) sentences.push(this.#cliDetail(detail))
     return new AgentError('rateLimited', sentences.join(' '), rl.retryAfter)
   }
@@ -510,12 +514,12 @@ export class CLIErrorClassifier {
     const detail = raw.trim()
     const sentences = isSpendLimit(detail)
       ? [
-          tr(`${this.cliName} indica que la cuenta ha llegado al tope de gasto que le pusiste.`, `${this.cliName} says the account has reached the spend limit you set.`),
-          tr(`Súbelo en la consola del proveedor o elige otro proveedor en ${settingsPath('ai', 'es')}.`, `Raise it in the provider’s console or choose another provider in ${settingsPath('ai', 'en')}.`)
+          tr(`${this.cliName} indica que la cuenta ha llegado al tope de gasto que le pusiste.`, `${this.cliName} says the account has reached the spend limit you set.`, `${this.cliName} segnala che l’account ha raggiunto il limite di spesa impostato.`),
+          tr(`Súbelo en la consola del proveedor o elige otro proveedor en ${settingsPath('ai', 'es')}.`, `Raise it in the provider’s console or choose another provider in ${settingsPath('ai', 'en')}.`, `Alzalo nella console del fornitore o scegli un altro fornitore in ${settingsPath('ai', 'it')}.`)
         ]
       : [
-          tr(`${this.cliName} indica que la cuenta no tiene saldo suficiente.`, `${this.cliName} says the account doesn’t have enough credit.`),
-          tr(`Recárgala en el panel del proveedor o elige otro proveedor en ${settingsPath('ai', 'es')}.`, `Top it up in the provider’s dashboard or choose another provider in ${settingsPath('ai', 'en')}.`)
+          tr(`${this.cliName} indica que la cuenta no tiene saldo suficiente.`, `${this.cliName} says the account doesn’t have enough credit.`, `${this.cliName} segnala che l’account non ha credito sufficiente.`),
+          tr(`Recárgala en el panel del proveedor o elige otro proveedor en ${settingsPath('ai', 'es')}.`, `Top it up in the provider’s dashboard or choose another provider in ${settingsPath('ai', 'en')}.`, `Ricaricalo nel pannello del fornitore o scegli un altro fornitore in ${settingsPath('ai', 'it')}.`)
         ]
     if (detail) sentences.push(this.#cliDetail(detail))
     return new AgentError('http', sentences.join(' '), undefined, 402)
@@ -523,7 +527,7 @@ export class CLIErrorClassifier {
 
   #cliDetail(detail: string): string {
     const clipped = Array.from(detail).slice(0, 300).join('')
-    return tr(`Detalle de ${this.cliName}: ${clipped}`, `Details from ${this.cliName}: ${clipped}`)
+    return tr(`Detalle de ${this.cliName}: ${clipped}`, `Details from ${this.cliName}: ${clipped}`, `Dettaglio di ${this.cliName}: ${clipped}`)
   }
 
   /**
@@ -536,17 +540,19 @@ export class CLIErrorClassifier {
     const sentences = [
       tr(
         `${cli} no pudo arrancar su «modo código»: falta, o no se pudo abrir, \`codex-code-mode-host\`, un programa que va junto a \`${this.executableName}\`.`,
-        `${cli} couldn’t start its “code mode”: \`codex-code-mode-host\`, a program that goes next to \`${this.executableName}\`, is missing or couldn’t be opened.`
+        `${cli} couldn’t start its “code mode”: \`codex-code-mode-host\`, a program that goes next to \`${this.executableName}\`, is missing or couldn’t be opened.`,
+        `${cli} non è riuscito ad avviare la sua «modalità codice»: \`codex-code-mode-host\`, un programma che accompagna \`${this.executableName}\`, manca o non si è potuto aprire.`
       ),
       tr(
         `Si es el ${cli} que instaló Aula, cierra Aula y vuelve a abrirla: lo completa antes de volver a usarlo.`,
-        `If it’s the ${cli} that Aula installed, quit Aula and open it again: Aula completes it before using it again.`
+        `If it’s the ${cli} that Aula installed, quit Aula and open it again: Aula completes it before using it again.`,
+        `Se è il ${cli} installato da Aula, chiudi Aula e riaprila: Aula lo completerà prima di riutilizzarlo.`
       ),
       tr(
         'Si vuelve a pasar, seguramente un antivirus lo quita o lo bloquea: permite ese archivo en el antivirus.',
         'If it happens again, an antivirus is probably removing or blocking that file: allow it in your antivirus.'
       ),
-      tr(`Si instalaste ${cli} tú, reinstálalo o actualízalo.`, `If you installed ${cli} yourself, reinstall or update it.`)
+      tr(`Si instalaste ${cli} tú, reinstálalo o actualízalo.`, `If you installed ${cli} yourself, reinstall or update it.`, `Se hai installato ${cli} tu stesso, reinstallalo o aggiornalo.`)
     ]
     if (detail) sentences.push(this.#cliDetail(detail))
     return new AgentError('notInstalled', sentences.join(' '))
@@ -555,7 +561,7 @@ export class CLIErrorClassifier {
   unsupportedFlag(flag: string): AgentError {
     return new AgentError(
       'unsupported',
-      tr(`Tu versión de ${this.cliName} no reconoce la opción \`${flag}\`. ${this.updateInstruction}`, `Your version of ${this.cliName} doesn’t recognize the \`${flag}\` option. ${this.updateInstruction}`)
+      tr(`Tu versión de ${this.cliName} no reconoce la opción \`${flag}\`. ${this.updateInstruction}`, `Your version of ${this.cliName} doesn’t recognize the \`${flag}\` option. ${this.updateInstruction}`, `La tua versione di ${this.cliName} non riconosce l’opzione \`${flag}\`. ${this.updateInstruction}`)
     )
   }
 
@@ -580,10 +586,10 @@ export class CLIErrorClassifier {
       const detail = AgentL10n.detail(message.slice(0, 300))
       return new AgentError(
         'network',
-        tr(`${this.cliName} no pudo conectarse a internet. Revisa tu conexión e inténtalo de nuevo. ${detail}`, `${this.cliName} couldn’t connect to the internet. Check your connection and try again. ${detail}`)
+        tr(`${this.cliName} no pudo conectarse a internet. Revisa tu conexión e inténtalo de nuevo. ${detail}`, `${this.cliName} couldn’t connect to the internet. Check your connection and try again. ${detail}`, `${this.cliName} non è riuscito a connettersi a internet. Controlla la connessione e riprova. ${detail}`)
       )
     }
-    if (!message) return new AgentError(hint ?? 'other', tr(`${this.cliName} terminó con un error sin detalles.`, `${this.cliName} ended with an error and no details.`))
-    return new AgentError(hint ?? 'other', tr(`${this.cliName} devolvió un error: ${clip(message)}`, `${this.cliName} returned an error: ${clip(message)}`))
+    if (!message) return new AgentError(hint ?? 'other', tr(`${this.cliName} terminó con un error sin detalles.`, `${this.cliName} ended with an error and no details.`, `${this.cliName} è terminato con un errore senza dettagli.`))
+    return new AgentError(hint ?? 'other', tr(`${this.cliName} devolvió un error: ${clip(message)}`, `${this.cliName} returned an error: ${clip(message)}`, `${this.cliName} ha restituito un errore: ${clip(message)}`))
   }
 }

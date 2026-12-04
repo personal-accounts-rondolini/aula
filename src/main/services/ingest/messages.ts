@@ -2,6 +2,7 @@
 // catálogo de la app Swift («%@», «%lld»), así que las traducciones se comparten. El español es el idioma base.
 import { EN_MESSAGES } from './messages.en'
 import { EN_EXTRA_MESSAGES } from './messages.en.extra'
+import { IT_MESSAGES } from './messages.it'
 
 export type MessageArg = string | number
 
@@ -22,13 +23,14 @@ export function ingestLanguage(): string {
 /** Texto localizado: `L('Leyendo página %@ de %@…', 3, 10)`. */
 export function L(key: string, ...args: MessageArg[]): string {
   let template: string = key
-  if (language.toLowerCase().startsWith('en')) {
-    const t = EN_MESSAGES[key] ?? EN_EXTRA_MESSAGES[key]
-    if (typeof t === 'string') template = t
-    else if (t) {
-      const n = args.find((a) => typeof a === 'number')
-      template = n === 1 ? t.one : t.other
-    }
+  const low = language.toLowerCase()
+  const dict = low.startsWith('en') ? (EN_MESSAGES[key] ?? EN_EXTRA_MESSAGES[key])
+    : low.startsWith('it') ? IT_MESSAGES[key]
+    : undefined
+  if (typeof dict === 'string') template = dict
+  else if (dict) {
+    const n = args.find((a) => typeof a === 'number')
+    template = n === 1 ? dict.one : dict.other
   }
   return format(template, args)
 }

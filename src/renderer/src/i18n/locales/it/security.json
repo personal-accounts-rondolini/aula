@@ -1,0 +1,22 @@
+{
+  "keychain": {
+    "title": "Aula non riesce ad aprire il portachiavi",
+    "open": "Vedi cosa succede",
+    "why": {
+      "decrypt": "Il sistema non ha permesso ad Aula di leggere le tue chiavi e sessioni salvate: forse hai premuto «Rifiuta» nell’avviso del portachiavi, il portachiavi è bloccato o non è ancora stato sbloccato.",
+      "corrupt": "Il file in cui Aula salva chiavi e sessioni sembra danneggiato e non può essere letto.",
+      "io": "Aula non è riuscita a leggere il file in cui salva chiavi e sessioni.",
+      "unavailable": "Il sistema non permette ad Aula di cifrare con il portachiavi in questo momento, quindi non salva chiavi né sessioni finché non può farlo.",
+      "platforms": "Il sistema non ha permesso ad Aula di aprire il portachiavi per le sessioni delle piattaforme: forse hai premuto «Rifiuta» nell’avviso del portachiavi."
+    },
+    "safe": "Non è andato perso nulla: nel frattempo Aula non salva né elimina chiavi o sessioni, e il file resta intatto.",
+    "platformsPaused": "Le sessioni delle tue piattaforme restano in pausa finché non riapri Aula: così il sistema non le elimina.",
+    "howRetry": "Premi «Riprova» e, se il sistema te lo chiede, consenti ad Aula di usare il portachiavi.",
+    "howRestart": "macOS chiede l’accesso al portachiavi solo all’apertura di Aula. Premi «Riapri Aula» e, quando ti chiede la password del Mac per «Aula Safe Storage», inseriscila e scegli «Consenti sempre».",
+    "howReset": "«Riparti da zero» sposta il file da parte (non lo elimina) così puoi reinserire le tue chiavi e accedere di nuovo alle piattaforme.",
+    "retry": "Riprova",
+    "restart": "Riapri Aula",
+    "reset": "Riparti da zero",
+    "stillLocked": "Continua a non riuscire ad aprirlo. Sblocca il portachiavi di sistema e riprova."
+  }
+}

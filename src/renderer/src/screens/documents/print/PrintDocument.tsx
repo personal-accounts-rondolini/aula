@@ -52,7 +52,7 @@ export function PrintDocument({ plan }: { plan: DocumentPlan }) {
 
 function longDate(iso: string, lang: string): string {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(lang === 'en' ? 'en-US' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(lang === 'en' ? 'en-US' : lang === 'it' ? 'it-IT' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 function Cover({ plan }: { plan: DocumentPlan }) {

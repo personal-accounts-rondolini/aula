@@ -45,10 +45,18 @@ const SPECS_ES: Spec[] = [
   { id: 'demo-ingles', title: 'Inglés B2', icon: 'english', hue: 0.93, examIn: 16, startedAt: 12, intensity: 0.45, final: 0.64, skills: ['Phrasal verbs', 'Conditionals', 'Describing pictures', 'Giving opinions'] }
 ]
 
+const SPECS_IT: Spec[] = [
+  { id: 'exam-2-math112', title: 'Trigonometria', icon: 'trigonometry', hue: 0.6, examIn: 3, startedAt: 30, intensity: 1, final: 0.78, skills: ['Angoli di riferimento', 'Circonferenza goniometrica', 'Identità pitagoriche', 'Teorema dei seni', 'Teorema del coseno', 'Grafici di seno e coseno', 'Equazioni goniometriche', 'Radianti'] },
+  { id: 'demo-quimica', title: 'Chimica generale', icon: 'chemistry', hue: 0.38, examIn: 9, startedAt: 52, intensity: 0.7, final: 0.52, skills: ['Massa molare', 'La mole e Avogadro', 'Bilanciamento delle equazioni', 'Stechiometria', 'Reagente limitante'] },
+  { id: 'demo-ingles', title: 'Inglese B2', icon: 'english', hue: 0.93, examIn: 16, startedAt: 12, intensity: 0.45, final: 0.64, skills: ['Phrasal verbs', 'Conditionals', 'Describing pictures', 'Giving opinions'] }
+]
+
 export function demoStats(now = new Date()): StatsData {
   const today = localKey(now)
   const start = shiftKey(today, -(STATS_WINDOW_DAYS - 1))
-  const courses = (demoText('es', 'en') === 'en' ? SPECS : SPECS_ES).map((s, i) => course(s, start, now, 17 + i * 31))
+  const lang = demoText('es', 'en', 'it')
+  const specs = lang === 'en' ? SPECS : lang === 'it' ? SPECS_IT : SPECS_ES
+  const courses = specs.map((s, i) => course(s, start, now, 17 + i * 31))
   return { start, today, courses }
 }
 

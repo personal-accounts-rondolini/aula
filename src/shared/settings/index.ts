@@ -6,10 +6,10 @@ import { defaultAISettings } from './ai'
 import { defaultPlatformSettings } from './platforms'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
-export type AppLanguageCode = 'system' | 'es' | 'en'
+export type AppLanguageCode = 'system' | 'es' | 'en' | 'it'
 
 export interface GeneralSettings {
-  /** Idioma de la interfaz ('system' = el del sistema si es es/en; si no, inglés). */
+  /** Idioma de la interfaz ('system' = el del sistema si es es/en/it; si no, inglés). */
   language: AppLanguageCode
   theme: ThemeMode
   /** Movimiento: 'full' (por defecto), 'reduced' (sin flotantes ni fondo animado). 'system' sigue a macOS/Windows. */

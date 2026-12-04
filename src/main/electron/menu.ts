@@ -10,7 +10,7 @@ import { getMainWindow } from './window'
 import { reveal } from './visibility'
 import { AULA_COPYRIGHT } from '@shared/legal'
 
-type Lang = 'es' | 'en'
+type Lang = 'es' | 'en' | 'it'
 
 const TEXT = {
   es: {
@@ -32,15 +32,26 @@ const TEXT = {
     window: 'Window', minimize: 'Minimize', zoom: 'Zoom', front: 'Bring All to Front',
     help: 'Help', report: 'Report a Problem…', logs: 'Show Logs', data: 'Show Data Folder', support: 'Support Aula…',
     legal: 'Free software under the GNU AGPL v3 · No warranty'
+  },
+  it: {
+    about: 'Informazioni su Aula', settings: 'Impostazioni…', services: 'Servizi', hide: 'Nascondi Aula', hideOthers: 'Nascondi altre', showAll: 'Mostra tutte', quit: 'Esci da Aula',
+    file: 'File', newCourse: 'Nuovo corso…', importCourse: 'Importa corso…', close: 'Chiudi finestra',
+    edit: 'Modifica', undo: 'Annulla', redo: 'Ripeti', cut: 'Taglia', copy: 'Copia', paste: 'Incolla', pasteMatch: 'Incolla e mantieni stile', del: 'Elimina', selectAll: 'Seleziona tutto', find: 'Cerca in Aula…',
+    view: 'Vista', sidebar: 'Mostra o nascondi la barra laterale', zoomIn: 'Ingrandisci', zoomOut: 'Riduci', zoomReset: 'Dimensione reale', fullscreen: 'Schermo intero', reload: 'Ricarica', devtools: 'Strumenti per sviluppatori',
+    go: 'Vai', home: 'Oggi', chat: 'Aula', calendar: 'Calendario', tools: 'Strumenti', documents: 'Documenti', inbox: 'Novità', stats: 'Statistiche', back: 'Indietro', forward: 'Avanti', ask: 'Chiedi ad Aula',
+    window: 'Finestra', minimize: 'Riduci a icona', zoom: 'Ridimensiona', front: 'Porta tutto in primo piano',
+    help: 'Aiuto', report: 'Segnala un problema…', logs: 'Mostra i log', data: 'Mostra la cartella dei dati', support: 'Sostieni Aula…',
+    legal: 'Software libero sotto licenza GNU AGPL v3 · Senza alcuna garanzia'
   }
 } as const
 
 const ISSUES_URL = 'https://github.com/luumlabs/aula/issues/new/choose'
 
-/** Idioma del menú: el de los ajustes o, con «sistema», el del sistema si es español. */
+/** Idioma del menú: el de los ajustes o, con «sistema», el del sistema si es español o italiano. */
 export function menuLanguage(pref: string, locale: string): Lang {
-  if (pref === 'es' || pref === 'en') return pref
-  return locale.toLowerCase().startsWith('es') ? 'es' : 'en'
+  if (pref === 'es' || pref === 'en' || pref === 'it') return pref
+  const l = locale.toLowerCase()
+  return l.startsWith('es') ? 'es' : l.startsWith('it') ? 'it' : 'en'
 }
 
 function send(command: AppCommand): void {

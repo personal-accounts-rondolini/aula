@@ -33,10 +33,14 @@ describe('idioma de los cursos nuevos', () => {
     expect(autoCourseLanguage(['es-ES'], 'en', 'en')).toBe('en')
     // con la interfaz «del sistema», manda el sistema
     expect(autoCourseLanguage(['en-US'], 'system', 'en')).toBe('en')
+    // en italiano respeta la interfaz elegida y el idioma del sistema
+    expect(autoCourseLanguage(['en-US'], 'it', 'it')).toBe('it')
+    expect(autoCourseLanguage(['tr-TR'], 'system', 'it')).toBe('it')
   })
 
   it('un idioma elegido manda; «auto» o un valor desconocido se resuelven solos', () => {
     expect(resolveCourseLanguage('fr', ['de-DE'], 'system', 'en')).toBe('fr')
+    expect(resolveCourseLanguage('it', ['de-DE'], 'system', 'en')).toBe('it')
     expect(resolveCourseLanguage('pt-BR', [], 'es', 'es')).toBe('pt-BR')
     expect(resolveCourseLanguage('auto', ['de-DE'], 'system', 'en')).toBe('de')
     expect(resolveCourseLanguage(undefined, ['ja-JP'], 'system', 'en')).toBe('ja')

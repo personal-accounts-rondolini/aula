@@ -15,7 +15,8 @@ export const mathField = { autoCapitalize: 'off', autoCorrect: 'off', spellCheck
 /** Coma decimal si la interfaz está en español. */
 export function useComma(): boolean {
   const { i18n } = useTranslation()
-  return (i18n.language || 'en').startsWith('es')
+  const lang = i18n.language || 'en'
+  return lang.startsWith('es') || lang.startsWith('it')
 }
 
 /** Formato de números de la herramienta (con la coma del idioma). */

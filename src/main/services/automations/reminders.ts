@@ -166,13 +166,13 @@ export class StudyReminders {
     const cards = study?.dueCards ?? 0
     const mistakes = study?.mistakes ?? 0
     const parts = [
-      cards ? tr(`${cards} ${cards === 1 ? 'tarjeta' : 'tarjetas'}`, `${cards} ${cards === 1 ? 'card' : 'cards'}`) : null,
-      mistakes ? tr(`${mistakes} ${mistakes === 1 ? 'error' : 'errores'}`, `${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}`) : null
+      cards ? tr(`${cards} ${cards === 1 ? 'tarjeta' : 'tarjetas'}`, `${cards} ${cards === 1 ? 'card' : 'cards'}`, `${cards} flashcard`) : null,
+      mistakes ? tr(`${mistakes} ${mistakes === 1 ? 'error' : 'errores'}`, `${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}`, `${mistakes} ${mistakes === 1 ? 'errore' : 'errori'}`) : null
     ].filter((x): x is string => !!x)
     const body = parts.length
-      ? tr(`Tienes ${list(parts)} por repasar. Con ${goal} minutos basta.`, `You have ${list(parts)} to review. ${goal} minutes is enough.`)
-      : tr(`Tu plan de hoy te espera en Aula. Con ${goal} minutos basta.`, `Today's plan is waiting in Aula. ${goal} minutes is enough.`)
-    return { id: 'aula.reminder.daily', title: tr('Hora de estudiar', 'Time to study'), body, target: { kind: 'home' } }
+      ? tr(`Tienes ${list(parts)} por repasar. Con ${goal} minutos basta.`, `You have ${list(parts)} to review. ${goal} minutes is enough.`, `Hai ${list(parts)} da ripassare. Bastano ${goal} minuti.`)
+      : tr(`Tu plan de hoy te espera en Aula. Con ${goal} minutos basta.`, `Today's plan is waiting in Aula. ${goal} minutes is enough.`, `Il tuo piano di oggi ti aspetta in Aula. Bastano ${goal} minuti.`)
+    return { id: 'aula.reminder.daily', title: tr('Hora de estudiar', 'Time to study', 'È ora di studiare'), body, target: { kind: 'home' } }
   }
 
   private eventNotice(r: CalendarReminderLike, now: number): StudyReminderNotice {
@@ -181,8 +181,8 @@ export class StudyReminders {
     const left = Math.max(0, Math.round((start - now) / MIN))
     const sameDay = wallTime(start, tz).epochDay === wallTime(now, tz).epochDay
     const body = left < 90
-      ? tr(`Empieza en ${Math.max(1, left)} min (${clock(start, tz)}).`, `Starts in ${Math.max(1, left)} min (${clock(start, tz)}).`)
-      : sameDay ? tr(`Hoy a las ${clock(start, tz)}.`, `Today at ${clock(start, tz)}.`) : tr(`El ${new Intl.DateTimeFormat('es-ES', { weekday: 'long', timeZone: tz }).format(start)} a las ${clock(start, tz)}.`, `On ${new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: tz }).format(start)} at ${clock(start, tz)}.`)
+      ? tr(`Empieza en ${Math.max(1, left)} min (${clock(start, tz)}).`, `Starts in ${Math.max(1, left)} min (${clock(start, tz)}).`, `Inizia tra ${Math.max(1, left)} min (${clock(start, tz)}).`)
+      : sameDay ? tr(`Hoy a las ${clock(start, tz)}.`, `Today at ${clock(start, tz)}.`, `Oggi alle ${clock(start, tz)}.`) : tr(`El ${new Intl.DateTimeFormat('es-ES', { weekday: 'long', timeZone: tz }).format(start)} a las ${clock(start, tz)}.`, `On ${new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: tz }).format(start)} at ${clock(start, tz)}.`, `${new Intl.DateTimeFormat('it-IT', { weekday: 'long', timeZone: tz }).format(start)} alle ${clock(start, tz)}.`)
     return { id: 'aula.reminder.event.' + r.id, title: r.title, body, target: { kind: 'calendar', eventID: r.eventID, date: r.eventStart.toISOString() } }
   }
 

@@ -177,11 +177,13 @@ export interface PageRasterizer {
  */
 export function locationLabel(kind: SourceKind, page: number, language = 'es', start?: number): string {
   const n = String(page)
-  if (isMediaKind(kind)) return start !== undefined ? timecode(start) : language.toLowerCase().startsWith('en') ? `part ${n}` : `tramo ${n}`
-  const en = language.toLowerCase().startsWith('en')
+  const low = language.toLowerCase()
+  const en = low.startsWith('en')
+  const it = low.startsWith('it')
+  if (isMediaKind(kind)) return start !== undefined ? timecode(start) : en ? `part ${n}` : it ? `parte ${n}` : `tramo ${n}`
   switch (kind) {
-    case 'pptx': return en ? `slide ${n}` : `diapositiva ${n}`
-    case 'xlsx': return en ? `sheet ${n}` : `hoja ${n}`
+    case 'pptx': return en ? `slide ${n}` : it ? `diapositiva ${n}` : `diapositiva ${n}`
+    case 'xlsx': return en ? `sheet ${n}` : it ? `foglio ${n}` : `hoja ${n}`
     case 'epub': return en ? `ch. ${n}` : `cap. ${n}`
     default: return `p. ${n}`
   }

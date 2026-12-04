@@ -569,7 +569,9 @@ export class GenerationService {
       try {
         const skill = r.store.loadSkill(ref.id)
         if (!skill.lesson.length && !skill.exercises.length) continue
-        const ok = auditSkill(skill, s.request.depth, boundValidator(r.store).checkSkill(skill, pack), tr('es', 'en') === 'en' ? 'en' : 'es').length === 0 && !skill.exercises.some((e) => e.review?.state === 'flagged')
+        const lang = tr('es', 'en', 'it')
+        const auditLang = lang === 'en' ? 'en' : lang === 'it' ? 'it' : 'es'
+        const ok = auditSkill(skill, s.request.depth, boundValidator(r.store).checkSkill(skill, pack), auditLang).length === 0 && !skill.exercises.some((e) => e.review?.state === 'flagged')
         r.store.updateSkill(ref.id, (k) => { k.status = ok ? 'ready' : 'needsReview' })
       } catch { /* sigue con las demás */ }
     }

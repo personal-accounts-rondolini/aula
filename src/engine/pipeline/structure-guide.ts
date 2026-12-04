@@ -74,6 +74,6 @@ export function organicStructureProblems(lesson: readonly Block[], lang: Lang): 
   if (signals < 3) return []
   return [{
     forAI: 'lesson: it is organic chemistry (it names functional groups, condensed formulas or compounds) but draws no molecule. The student has to SEE the structure: add a `structure` block (SMILES; call chemistry {"action":"structure"} first and copy its formula) for the molecules this lesson is about, with their functional `groups` highlighted (or `autoGroups`: true), right where the text names them. See block_reference("structure").',
-    forUser: lang === 'en' ? 'The lesson is about organic chemistry and draws no molecule.' : 'La lección es de química orgánica y no dibuja ninguna molécula.'
+    forUser: lang === 'en' ? 'The lesson is about organic chemistry and draws no molecule.' : lang === 'it' ? 'La lezione riguarda la chimica organica e non disegna alcuna molecola.' : 'La lección es de química orgánica y no dibuja ninguna molécula.'
   }]
 }

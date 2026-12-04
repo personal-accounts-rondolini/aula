@@ -4,7 +4,7 @@ import { addDays, civilDaysBetween } from './civil'
 
 export { addDays, daysFrom, startOfDay } from './civil'
 
-const loc = () => (i18n.language === 'es' ? 'es-ES' : 'en-US')
+const loc = () => (i18n.language?.startsWith('es') ? 'es-ES' : i18n.language?.startsWith('it') ? 'it-IT' : 'en-US')
 
 /** El idioma con su región para `Intl` (es-ES, en-US). */
 export const uiLocale = loc
@@ -59,14 +59,14 @@ export function fmtPercent(v: number, digits = 0): string {
   return numFmt(loc(), { style: 'percent', maximumFractionDigits: digits }).format(v)
 }
 
-/** Un texto citado con las comillas del idioma: «así» en español, “so” en inglés. */
+/** Un texto citado con las comillas del idioma: «así» en español e italiano, “so” en inglés. */
 export function quoted(text: string): string {
-  return i18n.language === 'es' ? `«${text}»` : `“${text}”`
+  return i18n.language?.startsWith('es') || i18n.language?.startsWith('it') ? `«${text}»` : `“${text}”`
 }
 
-/** Signo de porcentaje para poner tras una cifra ya formateada: « %» (espacio sin salto) en español, «%» en inglés. */
+/** Signo de porcentaje para poner tras una cifra ya formateada: « %» (espacio sin salto) en español, «%» en inglés e italiano. */
 export function percentSuffix(): string {
-  return i18n.language === 'es' ? ' %' : '%'
+  return i18n.language?.startsWith('es') ? '\u00A0%' : '%'
 }
 
 export function weekdayLetters(): string[] {

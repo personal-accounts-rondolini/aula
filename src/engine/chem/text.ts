@@ -432,7 +432,7 @@ function listFormat(items: readonly string[], type: 'conjunction' | 'disjunction
   try {
     return new Intl.ListFormat(lang, { type, style: 'long' }).format(items)
   } catch {
-    const word = type === 'conjunction' ? (lang === 'es' ? 'y' : 'and') : lang === 'es' ? 'o' : 'or'
+    const word = type === 'conjunction' ? (lang === 'es' ? 'y' : lang === 'it' ? 'e' : 'and') : lang === 'es' ? 'o' : lang === 'it' ? 'o' : 'or'
     if (items.length <= 1) return items.join('')
     return items.slice(0, -1).join(', ') + ` ${word} ` + items[items.length - 1]
   }

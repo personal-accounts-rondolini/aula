@@ -1,0 +1,53 @@
+{
+  "notice": {
+    "ready": "Versione {{version}} pronta",
+    "restart": "Riavvia per aggiornare",
+    "manual": "Versione {{version}} non installata",
+    "why": "Scopri perché",
+    "download": "Versione {{version}} disponibile",
+    "how": "Come installarla",
+    "dismiss": "Non avvisare più per questa versione"
+  },
+  "status": {
+    "checking": "Ricerca di una nuova versione…",
+    "upToDate": "Hai l’ultima versione.",
+    "downloading": "Download della versione {{version}}… {{percent}}%",
+    "verifying": "Verifica della versione {{version}}…",
+    "ready": "La versione {{version}} è pronta: verrà installata al riavvio (o alla prossima chiusura di Aula).",
+    "updatedFrom": "Aula è stata aggiornata dalla versione {{from}}."
+  },
+  "available": {
+    "translocated": "È disponibile una nuova versione ({{version}}). Perché Aula si aggiorni da sola, spostala nella cartella Applicazioni e aprila da lì.",
+    "readOnly": "È disponibile una nuova versione ({{version}}), ma Aula non può scrivere nella cartella in cui si trova. Perché si aggiorni da sola, spostala in una cartella scrivibile oppure chiedi a chi amministra questo computer di installare la nuova versione.",
+    "failedBefore": "La versione {{version}} non è riuscita ad installarsi da sola. Scaricala dal sito oppure riprova.",
+    "package": "È disponibile una nuova versione ({{version}}). Avendo installato Aula tramite pacchetto (.deb), non si aggiorna automaticamente: scarica il nuovo pacchetto e installalo come il primo."
+  },
+  "error": {
+    "offline": "Nessuna connessione: impossibile controllare adesso. Aula ci riproverà più tardi.",
+    "unavailable": "Nessuna versione pubblicata trovata per il download. Aula ci riproverà più tardi.",
+    "corrupt": "Il download della versione {{version}} è arrivato danneggiato ed è stato scartato. La tua versione resta invariata.",
+    "signature": "Aula non è riuscita a verificare l’autenticità della versione {{version}}, quindi non l’ha installata. La tua versione resta invariata. Non scaricarla manualmente a meno che il progetto non lo annunci.",
+    "permission": "Aula non ha i permessi per aggiornarsi in questa cartella. Scarica la nuova versione e installala manualmente.",
+    "disk": "Spazio su disco insufficiente per la nuova versione. Libera un po’ di spazio e ricontrolla.",
+    "install": "Impossibile installare la versione {{version}}. Resti con la {{current}}, che funziona come sempre.",
+    "unknown": "Impossibile aggiornare adesso. Aula ci riproverà più tardi.",
+    "offlineDownload": "Connessione interrotta durante il download della versione {{version}}. Aula ci riproverà più tardi.",
+    "system": "La versione {{version}} richiede un macOS più recente di quello di questo Mac, quindi non è stata installata. Resti con la {{current}}."
+  },
+  "unsupported": {
+    "dev": "Questa è una copia di sviluppo: non si aggiorna automaticamente.",
+    "package": "Questa copia di Aula non si aggiorna automaticamente. Le nuove versioni sono sul sito del progetto.",
+    "other": "Questa copia non si aggiorna automaticamente."
+  },
+  "actions": {
+    "check": "Cerca aggiornamenti",
+    "restart": "Riavvia e aggiorna",
+    "download": "Scarica",
+    "retry": "Riprova",
+    "notes": "Note di rilascio"
+  },
+  "notes": {
+    "title": "Note della versione {{version}}",
+    "close": "Chiudi"
+  }
+}

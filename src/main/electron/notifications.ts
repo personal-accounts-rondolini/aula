@@ -59,8 +59,8 @@ export function postAutomationNotice(n: AutomationNotice, h: NoticeHandlers): vo
   const entries = n.entryIDs.length ? n.entryIDs : n.entryID ? [n.entryID] : []
   const mac = process.platform === 'darwin'
   const actions = mac && n.entryID && n.kind !== 'digest'
-    ? [{ type: 'button' as const, text: tr('Posponer 1 h', 'Snooze 1 h') }, { type: 'button' as const, text: tr('Marcar como leído', 'Mark as read') }]
-    : mac && n.kind === 'digest' ? [{ type: 'button' as const, text: tr('Marcar todo como leído', 'Mark all as read') }] : []
+    ? [{ type: 'button' as const, text: tr('Posponer 1 h', 'Snooze 1 h', 'Posticipa di 1 h') }, { type: 'button' as const, text: tr('Marcar como leído', 'Mark as read', 'Segna come letto') }]
+    : mac && n.kind === 'digest' ? [{ type: 'button' as const, text: tr('Marcar todo como leído', 'Mark all as read', 'Segna tutto come letto') }] : []
   const notif = new Notification({
     title: n.title,
     ...(mac && n.subtitle ? { subtitle: n.subtitle } : {}),

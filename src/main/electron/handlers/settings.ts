@@ -56,5 +56,6 @@ export function register(): void {
 }
 
 function words(): { exportTitle: string } {
-  return { exportTitle: uiLanguage() === 'es' ? 'Exportar todos tus datos' : 'Export all your data' }
+  const lang = uiLanguage()
+  return { exportTitle: lang === 'es' ? 'Exportar todos tus datos' : lang === 'it' ? 'Esporta tutti i tuoi dati' : 'Export all your data' }
 }

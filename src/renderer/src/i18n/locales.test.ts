@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(__dirname, 'locales')
-const LANGS = ['es', 'en'] as const
+const LANGS = ['es', 'en', 'it'] as const
 const PLURAL = /_(zero|one|two|few|many|other)$/
 
 type Flat = Record<string, string>
@@ -27,7 +27,7 @@ function load(lang: string): Record<string, Flat> {
   return out
 }
 
-const all = { es: load('es'), en: load('en') }
+const all = { es: load('es'), en: load('en'), it: load('it') }
 const vars = (s: string) => [...s.matchAll(/\{\{\s*([\w.]+)[^}]*\}\}/g)].map((m) => m[1]).sort()
 const base = (k: string) => k.replace(PLURAL, '')
 /** Es una forma de plural si existe su `_other` (así «calendar_too_many» no cuenta como plural). */
@@ -35,30 +35,35 @@ const isPlural = (k: string, keys: Flat) => PLURAL.test(k) && `${base(k)}_other`
 const baseIn = (keys: Flat) => (k: string) => (isPlural(k, keys) ? base(k) : k)
 
 describe('textos de la interfaz', () => {
-  it('es y en tienen los mismos espacios de nombres', () => {
+  it('es, en e it tienen los mismos espacios de nombres', () => {
     expect(Object.keys(all.en).sort()).toEqual(Object.keys(all.es).sort())
+    expect(Object.keys(all.it).sort()).toEqual(Object.keys(all.es).sort())
   })
 
-  it('es y en tienen las mismas claves (los plurales pueden tener formas distintas)', () => {
+  it('es, en e it tienen las mismas claves (los plurales pueden tener formas distintas)', () => {
     const problems: string[] = []
-    for (const ns of Object.keys(all.es)) {
-      const es = new Set(Object.keys(all.es[ns]).map(baseIn(all.es[ns])))
-      const en = new Set(Object.keys(all.en[ns] ?? {}).map(baseIn(all.en[ns] ?? {})))
-      for (const k of es) if (!en.has(k)) problems.push(`falta en en: ${ns}:${k}`)
-      for (const k of en) if (!es.has(k)) problems.push(`falta en es: ${ns}:${k}`)
+    for (const lang of ['en', 'it'] as const) {
+      for (const ns of Object.keys(all.es)) {
+        const es = new Set(Object.keys(all.es[ns]).map(baseIn(all.es[ns])))
+        const other = new Set(Object.keys(all[lang][ns] ?? {}).map(baseIn(all[lang][ns] ?? {})))
+        for (const k of es) if (!other.has(k)) problems.push(`falta en ${lang}: ${ns}:${k}`)
+        for (const k of other) if (!es.has(k)) problems.push(`sobra en ${lang}: ${ns}:${k}`)
+      }
     }
     expect(problems).toEqual([])
   })
 
-  it('las interpolaciones {{…}} coinciden entre es y en', () => {
+  it('las interpolaciones {{…}} coinciden entre es, en e it', () => {
     const problems: string[] = []
-    for (const ns of Object.keys(all.es)) {
-      for (const [k, es] of Object.entries(all.es[ns])) {
-        const en = all.en[ns]?.[k] ?? all.en[ns]?.[`${base(k)}_other`]
-        if (en === undefined) continue
-        const a = [...new Set(vars(es))].filter((v) => v !== 'count')
-        const b = [...new Set(vars(en))].filter((v) => v !== 'count')
-        if (JSON.stringify(a) !== JSON.stringify(b)) problems.push(`${ns}:${k} es=${a} en=${b}`)
+    for (const lang of ['en', 'it'] as const) {
+      for (const ns of Object.keys(all.es)) {
+        for (const [k, es] of Object.entries(all.es[ns])) {
+          const other = all[lang][ns]?.[k] ?? all[lang][ns]?.[`${base(k)}_other`]
+          if (other === undefined) continue
+          const a = [...new Set(vars(es))].filter((v) => v !== 'count')
+          const b = [...new Set(vars(other))].filter((v) => v !== 'count')
+          if (JSON.stringify(a) !== JSON.stringify(b)) problems.push(`${ns}:${k} es=${a} ${lang}=${b}`)
+        }
       }
     }
     expect(problems).toEqual([])
@@ -103,10 +108,12 @@ describe('textos de la interfaz', () => {
     expect(problems).toEqual([])
   })
 
-  it('los textos en español no llevan comillas inglesas “” ni rectas', () => {
+  it('los textos en español e italiano no llevan comillas inglesas “” ni rectas', () => {
     const problems: string[] = []
-    for (const [ns, keys] of Object.entries(all.es)) {
-      for (const [k, v] of Object.entries(keys)) if (/[“”"]/.test(v)) problems.push(`es ${ns}:${k} = ${v}`)
+    for (const lang of ['es', 'it'] as const) {
+      for (const [ns, keys] of Object.entries(all[lang])) {
+        for (const [k, v] of Object.entries(keys)) if (/[“”"]/.test(v)) problems.push(`${lang} ${ns}:${k} = ${v}`)
+      }
     }
     expect(problems).toEqual([])
   })

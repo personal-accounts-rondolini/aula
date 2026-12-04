@@ -109,7 +109,7 @@ function EndDot({ x, open, color, delay, animate, seen, drop }: { x: number; ope
 
 /** Lo que lee un lector de pantalla: intervalos en notación («[1, 3)», «(−∞, 0]») y puntos. */
 function spoken(b: BlockOf<'numberline'>, lang: string): string {
-  const sep = lang.startsWith('es') ? '; ' : ', '
+  const sep = lang.startsWith('es') || lang.startsWith('it') ? '; ' : ', '
   const v = (s: string) => {
     const n = evalNumber(s)
     return n === undefined ? s : formatNumber(n, lang)

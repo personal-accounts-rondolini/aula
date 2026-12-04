@@ -81,13 +81,13 @@ function compact<T extends object>(value: T): T {
 
 export function parseLMStudioPort(raw: unknown): number {
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < LMSTUDIO_MIN_PORT || raw > LMSTUDIO_MAX_PORT) {
-    throw invalidArgs(tr(`El puerto debe ser un número entre ${LMSTUDIO_MIN_PORT} y ${LMSTUDIO_MAX_PORT}.`, `The port must be a number between ${LMSTUDIO_MIN_PORT} and ${LMSTUDIO_MAX_PORT}.`))
+    throw invalidArgs(tr(`El puerto debe ser un número entre ${LMSTUDIO_MIN_PORT} y ${LMSTUDIO_MAX_PORT}.`, `The port must be a number between ${LMSTUDIO_MIN_PORT} and ${LMSTUDIO_MAX_PORT}.`, `La porta deve essere un numero compreso tra ${LMSTUDIO_MIN_PORT} e ${LMSTUDIO_MAX_PORT}.`))
   }
   return raw
 }
 
 export function validateLMStudioModelKey(raw: unknown, field = 'model'): string {
-  if (typeof raw !== 'string') throw invalidArgs(tr(`Falta «${field}».`, `Missing “${field}”.`))
+  if (typeof raw !== 'string') throw invalidArgs(tr(`Falta «${field}».`, `Missing “${field}”.`, `Manca «${field}».`))
   const s = raw.trim()
   if (!s || s.length > 240 || s.startsWith('-') || s.includes('..') || !/^[A-Za-z0-9._:/@+ -]+$/.test(s)) {
     throw invalidArgs(tr('Identificador de modelo no válido.', 'Invalid model identifier.'))
@@ -317,7 +317,7 @@ function parseDownloadJob(raw: unknown): LMStudioDownloadJob {
     // Estados terminales como 'cancelled' / 'canceled' / 'error' / 'not_found' cortan el polling en vez de quedar atascados
     status = 'failed'
   }
-  const errText = text(raw.error, 300) ?? (status === 'failed' && rawStatus !== 'failed' ? tr(`Descarga interrumpida (${rawStatus}).`, `Download stopped (${rawStatus}).`) : undefined)
+  const errText = text(raw.error, 300) ?? (status === 'failed' && rawStatus !== 'failed' ? tr(`Descarga interrumpida (${rawStatus}).`, `Download stopped (${rawStatus}).`, `Download interrotto (${rawStatus}).`) : undefined)
   return compact<LMStudioDownloadJob>({
     jobId: text(raw.job_id, 120),
     status,
@@ -422,7 +422,7 @@ export class LMStudioService {
           needsKey: false,
           models: [],
           loadedCount: 0,
-          error: tr(`LM Studio no responde en el puerto ${port}.`, `LM Studio isn’t responding on port ${port}.`)
+          error: tr(`LM Studio no responde en el puerto ${port}.`, `LM Studio isn’t responding on port ${port}.`, `LM Studio non risponde sulla porta ${port}.`)
         }
       }
       if (err instanceof LoopbackError && err.kind === 'status' && (err.status === 401 || err.status === 403)) {
@@ -485,7 +485,7 @@ export class LMStudioService {
       needsKey: false,
       models: [],
       loadedCount: 0,
-      error: tr(`El servicio en el puerto ${port} no parece ser LM Studio.`, `The service on port ${port} doesn’t look like LM Studio.`)
+      error: tr(`El servicio en el puerto ${port} no parece ser LM Studio.`, `The service on port ${port} doesn’t look like LM Studio.`, `Il servizio sulla porta ${port} non sembra essere LM Studio.`)
     }
   }
 
@@ -495,7 +495,7 @@ export class LMStudioService {
     const port = this.currentPort()
     const before = await this.status(port)
     if (!before.connected) {
-      throw new AulaError('other', before.error ?? tr(`LM Studio no está en marcha en el puerto ${port}.`, `LM Studio isn’t running on port ${port}.`))
+      throw new AulaError('other', before.error ?? tr(`LM Studio no está en marcha en el puerto ${port}.`, `LM Studio isn’t running on port ${port}.`, `LM Studio non è in esecuzione sulla porta ${port}.`))
     }
     const existing = before.models.find((m) => m.id === args.model)
     const presetCfg = args.preset ? loadPresetConfig(args.preset, existing?.contextMax) : {}
@@ -522,8 +522,8 @@ export class LMStudioService {
       if (!out?.exit || !exitSucceeded(out.exit)) {
         const detail = text(out?.stderr.toString('utf8') || out?.stdout.toString('utf8'), 300)
         throw new AulaError('other', detail
-          ? tr(`No se pudo cargar «${args.model}» en LM Studio: ${detail}`, `Couldn’t load “${args.model}” in LM Studio: ${detail}`)
-          : tr(`No se pudo cargar «${args.model}» en LM Studio.`, `Couldn’t load “${args.model}” in LM Studio.`))
+          ? tr(`No se pudo cargar «${args.model}» en LM Studio: ${detail}`, `Couldn’t load “${args.model}” in LM Studio: ${detail}`, `Impossibile caricare «${args.model}» in LM Studio: ${detail}`)
+          : tr(`No se pudo cargar «${args.model}» en LM Studio.`, `Couldn’t load “${args.model}” in LM Studio.`, `Impossibile caricare «${args.model}» in LM Studio.`))
       }
     } else {
       const body: Record<string, unknown> = { model: args.model, echo_load_config: true }
@@ -538,7 +538,7 @@ export class LMStudioService {
         loadConfig = parseLoadConfig(at(res, 'load_config')) ?? effective
         loadTimeSec = finiteNonNeg(at(res, 'load_time_seconds'))
       } catch (err) {
-        throw toLMStudioError(err, tr(`No se pudo cargar «${args.model}» en LM Studio.`, `Couldn’t load “${args.model}” in LM Studio.`))
+        throw toLMStudioError(err, tr(`No se pudo cargar «${args.model}» en LM Studio.`, `Couldn’t load “${args.model}” in LM Studio.`, `Impossibile caricare «${args.model}» in LM Studio.`))
       }
     }
 
@@ -554,7 +554,7 @@ export class LMStudioService {
     const port = this.currentPort()
     const before = await this.status(port)
     if (!before.connected) {
-      throw new AulaError('other', before.error ?? tr(`LM Studio no está en marcha en el puerto ${port}.`, `LM Studio isn’t running on port ${port}.`))
+      throw new AulaError('other', before.error ?? tr(`LM Studio no está en marcha en el puerto ${port}.`, `LM Studio isn’t running on port ${port}.`, `LM Studio non è in esecuzione sulla porta ${port}.`))
     }
 
     const targets = new Set<string>()
@@ -660,8 +660,8 @@ export class LMStudioService {
         // Si ya estaba detenido, no falla; un fallo silencioso o timeout sí debe informarse
         if (!detail || !/not running/i.test(detail)) {
           throw new AulaError('other', detail
-            ? tr(`No se pudo detener LM Studio: ${detail}`, `Couldn’t stop LM Studio: ${detail}`)
-            : tr('No se pudo detener el servidor de LM Studio.', 'Couldn’t stop the LM Studio server.'))
+            ? tr(`No se pudo detener LM Studio: ${detail}`, `Couldn’t stop LM Studio: ${detail}`, `Impossibile arrestare LM Studio: ${detail}`)
+            : tr('No se pudo detener el servidor de LM Studio.', 'Couldn’t stop the LM Studio server.', 'Impossibile arrestare il server di LM Studio.'))
         }
       }
     }
@@ -673,8 +673,8 @@ export class LMStudioService {
         throw new AulaError(
           'other',
           detail
-            ? tr(`No se pudo iniciar el servidor de LM Studio en el puerto ${port}: ${detail}`, `Couldn’t start LM Studio server on port ${port}: ${detail}`)
-            : tr(`No se pudo iniciar el servidor de LM Studio en el puerto ${port}.`, `Couldn’t start LM Studio server on port ${port}.`)
+            ? tr(`No se pudo iniciar el servidor de LM Studio en el puerto ${port}: ${detail}`, `Couldn’t start LM Studio server on port ${port}: ${detail}`, `Impossibile avviare il server di LM Studio sulla porta ${port}: ${detail}`)
+            : tr(`No se pudo iniciar el servidor de LM Studio en el puerto ${port}.`, `Couldn’t start LM Studio server on port ${port}.`, `Impossibile avviare il server di LM Studio sulla porta ${port}.`)
         )
       }
     }
@@ -692,7 +692,7 @@ export class LMStudioService {
       const res = await this.client(port, 30_000).json('/api/v1/models/download', { method: 'POST', headers: this.authHeaders(), body })
       return parseDownloadJob(res)
     } catch (err) {
-      throw toLMStudioError(err, tr(`No se pudo iniciar la descarga de «${model}» en LM Studio.`, `Couldn’t start downloading “${model}” in LM Studio.`))
+      throw toLMStudioError(err, tr(`No se pudo iniciar la descarga de «${model}» en LM Studio.`, `Couldn’t start downloading “${model}” in LM Studio.`, `Impossibile avviare il download di «${model}» in LM Studio.`))
     }
   }
 

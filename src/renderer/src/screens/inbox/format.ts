@@ -5,7 +5,7 @@ import type { IconName } from '@renderer/design'
 import { ICON_PATHS } from '@renderer/design/icons/paths'
 import { WEEKDAYS, effectiveEventKinds, effectiveInterval, type AutomationOutcome, type AutomationSchedule, type InboxKind, type ProactiveRoutine } from '@shared/automations'
 
-const loc = () => (i18n.language === 'es' ? 'es-ES' : 'en-US')
+const loc = () => (i18n.language?.startsWith('es') ? 'es-ES' : i18n.language?.startsWith('it') ? 'it-IT' : 'en-US')
 
 export function list(items: string[]): string {
   try {

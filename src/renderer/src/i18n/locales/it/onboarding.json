@@ -1,0 +1,19 @@
+{
+  "hello": "I tuoi appunti diventano un corso.",
+  "helloBody": "Sono Aula. Dammi i tuoi appunti, le tue slide o anche solo un argomento e preparo lezioni, esercizi e flashcard per il tuo esame. Poi li studiamo insieme.",
+  "name": "Come ti chiami?",
+  "namePlaceholder": "Il tuo nome (opzionale)",
+  "start": "Inizia",
+  "aiTitle": "Scegli la tua IA",
+  "aiBody": "Ho già controllato cosa hai su questo computer. Se hai dubbi, lascia quella selezionata: puoi cambiarla quando vuoi.",
+  "later": "Lo farò dopo",
+  "continue": "Continua",
+  "platformTitle": "Usi una piattaforma di studio?",
+  "platformBody": "Canvas, Moodle, Classroom, Blackboard… Accedi una volta e Aula importerà le tue date e i tuoi materiali. È opzionale.",
+  "platformSkip": "Non ne uso nessuna",
+  "doneTitle": "Tutto pronto",
+  "doneBody": "Inizia con un corso nuovo oppure guarda quello di esempio per vedere com’è fatto.",
+  "create": "Crea il mio primo corso",
+  "explore": "Vedi il corso di esempio",
+  "step": "Passaggio {{n}} di {{total}}"
+}

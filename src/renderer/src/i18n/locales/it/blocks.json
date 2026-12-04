@@ -1,0 +1,137 @@
+{
+  "callout": {
+    "note": "Nota",
+    "tip": "Consiglio",
+    "warning": "Attenzione",
+    "definition": "Definizione",
+    "theorem": "Teorema",
+    "remember": "Ricorda",
+    "example": "Esempio",
+    "examTip": "Per l’esame",
+    "mistake": "Errore comune",
+    "question": "Chiediti",
+    "source": "Dai tuoi materiali"
+  },
+  "source": {
+    "page": "p. {{page}}",
+    "pages": "pp. {{from}}–{{to}}",
+    "yours": "Dai tuoi materiali",
+    "open": "Apri questo materiale",
+    "listen": "Ascolta questo momento ({{time}})"
+  },
+  "recap": {
+    "title": "L’essenziale"
+  },
+  "example": {
+    "eyebrow": "Esempio svolto",
+    "progress": "Passaggio {{shown}} di {{total}}",
+    "steps_one": "{{count}} passaggio",
+    "steps_other": "{{count}} passaggi",
+    "result": "Risultato",
+    "first": "Vedi il primo passaggio",
+    "next": "Passaggio successivo",
+    "all": "Vedi la soluzione completa",
+    "hide": "Nascondi i passaggi"
+  },
+  "formulas": {
+    "copy": "Copia LaTeX",
+    "when": "Quando si usa:"
+  },
+  "code": {
+    "copy": "Copia il codice",
+    "copied": "Copiato",
+    "copyFailed": "Impossibile copiare",
+    "code": "Codice",
+    "output": "Output",
+    "text": "Testo",
+    "pseudocode": "Pseudocodice"
+  },
+  "predict": {
+    "eyebrow": "Pensa prima di proseguire",
+    "hint": "Scegli una risposta: poi ti spiego perché.",
+    "right": "Ben pensato!",
+    "wrong": "Quasi. Quella giusta era la {{letter}}.",
+    "wrongNoAnswer": "Non era questa."
+  },
+  "spot": {
+    "eyebrow": "Trova l’errore",
+    "lines_one": "{{count}} riga",
+    "lines_other": "{{count}} righe",
+    "here": "Ecco l’errore",
+    "hint": "Tocca la riga dove si trova l’errore.",
+    "right": "Esatto! L’hai trovato.",
+    "wrong": "Non era quella: l’errore è alla riga {{line}}.",
+    "wrongNoLine": "Non era questa."
+  },
+  "common": {
+    "retry": "Riprova",
+    "close": "Chiudi"
+  },
+  "tryit": {
+    "title": "Prova tu",
+    "count_one": "{{count}} esercizio",
+    "count_other": "{{count}} esercizi",
+    "inLesson": "si svolge dentro la lezione",
+    "start": "Inizia"
+  },
+  "image": {
+    "image": "Immagine",
+    "zoom": "Ingrandisci: {{alt}}",
+    "missing": "L’immagine non è disponibile in questo corso.",
+    "point": "Punto {{n}}: {{label}}"
+  },
+  "numberline": {
+    "label": "Retta numerica"
+  },
+  "plot": {
+    "zoomIn": "Avvicina",
+    "zoomOut": "Allontana",
+    "reset": "Torna alla vista iniziale",
+    "wheelHint": "{{mod}} + rotellina per ingrandire · trascina per spostarti",
+    "summary": "Grafico {{title}}: {{curves}}. x da {{x0}} a {{x1}}; y da {{y0}} a {{y1}}."
+  },
+  "explore": {
+    "eyebrow": "Esplora",
+    "reset": "Ripristina",
+    "try": "Prova questo"
+  },
+  "chart": {
+    "empty": "Questo grafico non ha dati.",
+    "other": "Altro",
+    "total": "Totale"
+  },
+  "timeline": {
+    "bc": "{{n}} a.C.",
+    "ma": "{{n}} Ma",
+    "zoomIn": "Avvicina",
+    "zoomOut": "Allontana",
+    "asScale": "Vedi in scala",
+    "asList": "Vedi come elenco",
+    "undated": "Senza data nella scala: {{list}}",
+    "hint": "Tocca un evento per vedere cos’è successo."
+  },
+  "unknown": {
+    "title": "Impossibile mostrare questo contenuto",
+    "tooDeep": "Era annidato troppe volte.",
+    "damaged": "Questo blocco è danneggiato e non può essere letto. Il resto della lezione resta invariato.",
+    "newer": "È di un tipo («{{type}}») che questa versione di Aula non conosce. Il resto della lezione resta invariato.",
+    "failed": "Qualcosa è andato storto durante il disegno. Il resto della lezione resta invariato."
+  },
+  "preview": {
+    "title": "Blocchi della lezione",
+    "subtitle": "Ogni tipo di blocco con il corso di esempio e campioni scritti a mano.",
+    "mode": {
+      "lesson": "Lezione",
+      "chat": "Chat",
+      "print": "Stampa"
+    },
+    "section": "Sezione",
+    "samples": "Campioni di ogni tipo",
+    "all": "Tutto",
+    "blocks_one": "{{count}} blocco",
+    "blocks_other": "{{count}} blocchi",
+    "tryit_one": "Aprirebbe {{count}} esercizio",
+    "tryit_other": "Aprirebbe {{count}} esercizi",
+    "source": "Aprirebbe il materiale a pagina {{page}}"
+  }
+}
