@@ -50,7 +50,17 @@
     "chatgpt": "ChatGPT (Plus or Pro)",
     "chatgptConnect": "Connect with ChatGPT",
     "chatgptReady": "Connected",
-    "opencode": "OpenCode",
+    "opencodeGo": "OpenCode Go",
+    "opencodeGoConnect": "Connect with OpenCode Console",
+    "opencodeGoConnectedAs": "Connected ({{account}})",
+    "opencodeGoNoModels": "No OpenCode Go models in this workspace",
+    "opencodeGoDisconnect": "Disconnect OpenCode Console",
+    "opencodeGoDisconnected": "Signed out of OpenCode Console",
+    "opencodeLogin": {
+      "starting": "Getting ready to connect to OpenCode Console…",
+      "device": "Open OpenCode Console and enter this code:"
+    },
+    "opencode": "OpenCode CLI",
     "opencodeReady": "OpenCode installed",
     "chatgptLogin": {
       "starting": "Getting ready to connect to ChatGPT…",

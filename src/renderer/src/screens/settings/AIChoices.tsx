@@ -13,7 +13,7 @@ import { LMStudioPanel } from './LMStudioPanel'
 import { Option } from './AIPicker'
 
 /** Las que tienen nombre propio en Aula (el mismo que en el Mac); las demás, el de su servicio. */
-const NAMES: Record<string, string> = { 'claude-cli': 'ai.claude', 'codex-cli': 'ai.chatgpt', 'opencode-cli': 'ai.opencode', 'aula-local': 'ai.logo.aula', ollama: 'ai.ollama', lmstudio: 'ai.lmstudio' }
+const NAMES: Record<string, string> = { 'claude-cli': 'ai.claude', 'codex-cli': 'ai.chatgpt', 'opencode-go': 'ai.opencodeGo', 'opencode-cli': 'ai.opencode', 'aula-local': 'ai.logo.aula', ollama: 'ai.ollama', lmstudio: 'ai.lmstudio' }
 
 export function AIChoices() {
   const { t } = useTranslation('settings')

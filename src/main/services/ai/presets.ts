@@ -54,7 +54,16 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     )
   },
   {
-    id: 'opencode-cli', kind: 'opencode-cli', group: 'subscription', label: bi('OpenCode', 'OpenCode', 'OpenCode'), model: '', usesKey: false,
+    id: 'opencode-go', kind: 'opencode-console', group: 'subscription', label: bi('OpenCode Go', 'OpenCode Go', 'OpenCode Go'), model: '', usesKey: false,
+    supportsTools: true, supportsVision: true, supportsJSONMode: false, priority: 82,
+    help: bi(
+      'Usa tu suscripción de OpenCode Go sin clave de API ni CLI: pulsa «Conectar con OpenCode Console», introduce el código en el navegador y elige tu espacio de trabajo. Solo muestra los modelos de OpenCode Go.',
+      'Use your OpenCode Go subscription without an API key or CLI: click “Connect with OpenCode Console”, enter the code in your browser and choose your workspace. Only shows OpenCode Go models.',
+      'Usa il tuo abbonamento OpenCode Go senza chiave API né CLI: premi «Connetti con OpenCode Console», inserisci il codice nel browser e scegli il tuo spazio di lavoro. Mostra solo i modelli di OpenCode Go.'
+    )
+  },
+  {
+    id: 'opencode-cli', kind: 'opencode-cli', group: 'subscription', label: bi('OpenCode CLI', 'OpenCode CLI', 'OpenCode CLI'), model: '', usesKey: false,
     supportsTools: true, supportsVision: false, supportsJSONMode: false, priority: 70,
     help: bi(
       'Usa la CLI «opencode» (opencode.ai) con los proveedores que ya hayas conectado allí (comando /connect), incluidos los modelos gratuitos de OpenCode Zen. Para elegir modelo escríbelo como «proveedor/modelo»; vacío usa el predeterminado de OpenCode.',

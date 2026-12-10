@@ -1,14 +1,15 @@
 // IPC de la capa de IA. La lógica vive en src/main/services/ai/service.ts (sin Electron, con pruebas); aquí solo se conecta.
 import { setDefaultTranscription } from '@main/services/ingest/options'
 import { pickTranscriptionEngine } from '@main/services/media/engines'
-import { app } from 'electron'
+import { app, net } from 'electron'
 import { handle, emit } from '../rpc'
 import { onSettingsChange } from '@main/services/settings'
 import { invalidArgs } from '@main/services/errors'
 import { log } from '@main/services/log'
 import {
-  aiChoices, aiCosts, aiProviderViews, aiStatus, ChatStreams, chooseAI, configureAI, createFakeModel, invalidateAvailability, providerModels, registerProviderFactory,
-  removeProviderKey, setModelOverride, setProviderKey, testProvider
+  aiChoices, aiCosts, aiProviderViews, aiStatus, cancelOpenCodeLogin, ChatStreams, chooseAI, configureAI, createFakeModel, invalidateAvailability,
+  loginOpenCodeConsole, logoutOpenCodeConsole, openCodeConsoleStatus, providerModels, registerOpenCodeConsoleProvider, registerProviderFactory,
+  removeProviderKey, setModelOverride, setOpenCodeConsoleFetch, setProviderKey, testProvider
 } from '@main/services/ai'
 import { costMeter } from '@main/services/costs'
 import { registerCLIProviders } from '@main/services/agents/provider'
@@ -27,6 +28,12 @@ export function register(): void {
     registerCLIProviders(registerProviderFactory)
   } catch (err) {
     log.warn('IA: no se pudieron registrar los agentes CLI', err)
+  }
+  setOpenCodeConsoleFetch((input, init) => net.fetch(input, init))
+  try {
+    registerOpenCodeConsoleProvider(registerProviderFactory)
+  } catch (err) {
+    log.warn('IA: no se pudo registrar OpenCode Console', err)
   }
 
   const streams = new ChatStreams()
@@ -66,6 +73,19 @@ export function register(): void {
     error: (e) => emit('ai.error', e)
   }))
   handle('ai.cancel', (args) => ({ cancelled: streams.cancel(args && typeof args === 'object' ? args.requestId : undefined) }))
+  handle('ai.opencodeStatus', () => openCodeConsoleStatus())
+  handle('ai.opencodeLogin', async () => {
+    const status = await loginOpenCodeConsole({ onEvent: (e) => emit('ai.opencodeLogin', e) })
+    invalidateAvailability('opencode-go')
+    changed('configure')
+    return status
+  })
+  handle('ai.opencodeLoginCancel', () => cancelOpenCodeLogin())
+  handle('ai.opencodeLogout', async () => {
+    await logoutOpenCodeConsole()
+    invalidateAvailability('opencode-go')
+    changed('configure')
+  })
 
   onSettingsChange((next, prev) => {
     if (JSON.stringify(next.ai) !== JSON.stringify(prev.ai)) {
@@ -75,6 +95,7 @@ export function register(): void {
   })
 
   app.on('before-quit', () => {
+    cancelOpenCodeLogin()
     streams.cancelAll()
     costMeter().ledger.flush()
   })

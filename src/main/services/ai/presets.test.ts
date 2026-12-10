@@ -18,7 +18,7 @@ const p = (id: string) => {
 describe('presets', () => {
   it('ids estables y sin repetir; búsqueda exacta', () => {
     const ids = PROVIDER_PRESETS.map((x) => x.id)
-    expect(new Set(ids)).toEqual(new Set(['claude-cli', 'codex-cli', 'opencode-cli', 'anthropic', 'openai', 'openrouter', 'deepseek', 'mimo', 'gemini', 'mistral',
+    expect(new Set(ids)).toEqual(new Set(['claude-cli', 'codex-cli', 'opencode-go', 'opencode-cli', 'anthropic', 'openai', 'openrouter', 'deepseek', 'mimo', 'gemini', 'mistral',
       'groq', 'xai', 'opencode-zen', 'aula-local', 'ollama', 'lmstudio', 'custom']))
     expect(ids.length).toBe(new Set(ids).size)
     expect(presetById('no-existe')).toBeUndefined()
@@ -44,6 +44,8 @@ describe('presets', () => {
       expect(p(id)).toMatchObject({ kind: id, model: '', usesKey: false, group: 'subscription' })
       expect(p(id).baseURL).toBeUndefined()
     }
+    expect(p('opencode-go')).toMatchObject({ kind: 'opencode-console', model: '', usesKey: false, group: 'subscription' })
+    expect(p('opencode-go').baseURL).toBeUndefined()
   })
   it('cada preset tiene ayuda en los dos idiomas; las APIs dicen dónde está la clave y qué modelo conviene', () => {
     for (const c of PROVIDER_PRESETS) {

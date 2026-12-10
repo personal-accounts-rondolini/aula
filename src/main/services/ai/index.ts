@@ -51,6 +51,10 @@ export { parseLenientJSON, tryParseLenientJSON, repairJSON, fixLaTeXInValue } fr
 export { OpenAICompatibleModel, openAIListModels, openAIPing } from './providers/openai'
 export { AnthropicModel, anthropicListModels, anthropicPing } from './providers/anthropic'
 export { ThinkingVault, FixupMemory } from './providers/memory'
+export {
+  cancelOpenCodeLogin, clearOpenCodeConsoleCache, loginOpenCodeConsole, logoutOpenCodeConsole, openCodeConsoleStatus,
+  registerOpenCodeConsoleProvider, setOpenCodeConsoleFetch
+} from './opencodeConsole'
 
 // Catálogos de modelos
 export { providerCatalog, cachedCatalog, CATALOG_TTL_MS } from './catalog/cache'

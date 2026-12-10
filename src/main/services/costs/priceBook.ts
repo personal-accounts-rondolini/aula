@@ -116,6 +116,7 @@ export function billingFor(p: BillingProvider): BillingKind {
   switch (p.kind) {
     case 'claude-cli':
     case 'codex-cli':
+    case 'opencode-console':
       return 'subscription'
     case 'aula-local':
     case 'ollama':

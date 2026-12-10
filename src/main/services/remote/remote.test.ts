@@ -155,6 +155,11 @@ describe('propietario (Aula como servidor)', () => {
     expect(remoteCall('agents.codexLogin', undefined, { owner: true }).verdict).toBe('deny')
     expect(remoteCall('agents.codexLogin', { deviceAuth: true, extra: 1 }, { owner: true }).verdict).toBe('deny')
     expect(remoteCall('agents.codexLogin', { deviceAuth: true }).verdict).toBe('deny')
+    for (const m of ['ai.opencodeStatus', 'ai.opencodeLogin', 'ai.opencodeLoginCancel', 'ai.opencodeLogout']) {
+      expect(remoteCall(m, undefined, { owner: true }).verdict).toBe('allow')
+      expect(remoteCall(m, undefined, { manageAI: true }).verdict).toBe('allow')
+      expect(remoteCall(m, undefined).verdict).toBe('deny')
+    }
   })
   it('los códigos de propietario que el servidor da solo tienen un tope de intentos fallidos entre todos (también tras reiniciar)', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'aula-owner-')), 'devices.json')

@@ -52,6 +52,16 @@ export interface AIProviderView {
   supported: boolean
 }
 
+export interface OpenCodeConsoleStatus {
+  connected: boolean
+  email?: string
+  orgName?: string
+}
+
+export type OpenCodeLoginEvent =
+  | { type: 'deviceCode'; url: string; code: string }
+  | { type: 'finished'; email?: string; orgName?: string }
+
 export interface AIStatus {
   /** Lo que eligió la persona (null = automático). */
   activeProvider: string | null

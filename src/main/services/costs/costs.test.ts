@@ -69,6 +69,7 @@ describe('precios', () => {
     expect(quoteIsPaid(book.quote(claudeSub))).toBe(false)
     expect(book.quote(ollama).billing).toBe('local')
     expect(book.quote({ id: 'opencode-cli', kind: 'opencode-cli', model: 'x' }).billing).toBe('unknown')
+    expect(book.quote({ id: 'opencode-go', kind: 'opencode-console', model: 'glm-5.3' }).billing).toBe('subscription')
     const ds = book.quote(deepseek)
     expect(ds.source).toBe('list')
     expect(ds.exact).toBe(false)

@@ -30,7 +30,10 @@ function cacheDir(): string | null {
 }
 
 const safeName = (id: string) => id.replace(/[^A-Za-z0-9._-]/g, '_')
-const signatureOf = (c: ProviderConfig) => (c.executable ? `${c.kind}|${c.baseURL ?? ''}|${c.executable}` : `${c.kind}|${c.baseURL ?? ''}`)
+const signatureOf = (c: ProviderConfig) => {
+  if (c.kind === 'opencode-console') return 'opencode-console|v2'
+  return c.executable ? `${c.kind}|${c.baseURL ?? ''}|${c.executable}` : `${c.kind}|${c.baseURL ?? ''}`
+}
 
 function readCache(id: string): CacheFile | null {
   const mem = memory.get(id)

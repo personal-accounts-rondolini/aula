@@ -1,7 +1,7 @@
 // Contrato IPC de la capa de IA (proveedores, claves, modelos, costes y un chat sencillo con streaming).
 // Las claves solo viajan de la interfaz al proceso principal (`ai.setKey`); de vuelta, solo `hasKey` y una pista enmascarada.
 import type { RpcErrorInfo } from './contract'
-import type { AIChatDone, AICostsView, AIProviderView, AIStatus, AITestResult, ModelCatalogView } from '../ai/views'
+import type { AIChatDone, AICostsView, AIProviderView, AIStatus, AITestResult, ModelCatalogView, OpenCodeConsoleStatus, OpenCodeLoginEvent } from '../ai/views'
 import type { ChatMessage } from '../ai/types'
 import type { AIRecipient } from '../ai/recipient'
 
@@ -99,6 +99,11 @@ declare module './contract' {
     'ai.consent': { args: void; result: AIConsentState }
     /** El estudiante acepta el aviso con esos destinatarios (los de ahora, o rechaza con 'ai_consent'). */
     'ai.acceptConsent': { args: { ids: string[] }; result: AIConsentState }
+    /** Estado, inicio/cancelación de sesión y cierre de OpenCode Console (flujo de código OAuth). */
+    'ai.opencodeStatus': { args: void; result: OpenCodeConsoleStatus }
+    'ai.opencodeLogin': { args: void; result: OpenCodeConsoleStatus }
+    'ai.opencodeLoginCancel': { args: void; result: void }
+    'ai.opencodeLogout': { args: void; result: void }
   }
   interface RpcEvents {
     'ai.delta': AIDeltaEvent
@@ -106,6 +111,7 @@ declare module './contract' {
     'ai.error': AIErrorEvent
     /** Cambió la configuración de IA (proveedor, clave, modelo): la interfaz vuelve a pedir `ai.status`. */
     'ai.changed': { reason: 'configure' | 'key' | 'settings' }
+    'ai.opencodeLogin': OpenCodeLoginEvent
   }
 }
 export {}

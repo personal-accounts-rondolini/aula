@@ -35,6 +35,7 @@ const BY_PRESET: Readonly<Record<string, Known>> = {
   openrouter: { id: 'openrouter', name: 'OpenRouter' },
   mimo: { id: 'xiaomi', name: 'Xiaomi', product: 'MiMo' },
   'opencode-zen': { id: 'opencode', name: 'OpenCode', product: 'Zen' },
+  'opencode-go': { id: 'opencode', name: 'OpenCode', product: 'Go' },
   'opencode-cli': { id: 'opencode-cli', name: 'OpenCode' }
 }
 
@@ -90,6 +91,7 @@ export function aiRecipientOf(
   // sin dirección: las CLI de cada empresa, o un servidor local con su dirección de siempre
   if (p.kind === 'anthropic' || p.kind === 'claude-cli') return { ...ANTHROPIC, uses: [use] }
   if (p.kind === 'codex-cli') return { ...CHATGPT, uses: [use] }
+  if (p.kind === 'opencode-console') return { id: 'opencode', name: 'OpenCode', product: 'Go', uses: [use] }
   if (p.kind === 'ollama' || p.kind === 'lmstudio') return null
   return { id: `provider:${p.id}`, name: p.label, uses: [use] }
 }

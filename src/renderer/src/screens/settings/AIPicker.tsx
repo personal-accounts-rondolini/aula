@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button, Card, Icon, ProgressBar, ProviderLogo, Spinner, TextField, cx, toast, spring, type LogoId } from '@renderer/design'
-import type { AIProviderView, AIStatus } from '@shared/ai/views'
+import type { AIProviderView, AIStatus, OpenCodeConsoleStatus } from '@shared/ai/views'
 import type { AgentsDetection, LocalProgressEvent } from '@shared/agents'
 import { validateAPIKey } from '@shared/ai/apiKey'
 import { aiClient, guessProviderFromKey } from '@renderer/lib/aiClient'
@@ -18,24 +18,27 @@ import type { LocalCatalog } from '@shared/agents'
 import { CustomProvider, LiveModelSelect, ModelSelect, ReasoningSelect, SpendingPanel } from './AIKeyExtras'
 import { LMStudioPanel } from './LMStudioPanel'
 import { downloadFraction, useChatGPTLogin, type ChatGPTLoginView } from './chatgptLogin'
+import { useOpenCodeLogin, type OpenCodeLoginView } from './opencodeLogin'
 
 interface PickerData {
   status: AIStatus | null
   providers: AIProviderView[]
   detection: AgentsDetection | null
+  opencodeConsole: OpenCodeConsoleStatus | null
 }
 
 function useAIData() {
-  const [data, setData] = useState<PickerData>({ status: null, providers: [], detection: null })
+  const [data, setData] = useState<PickerData>({ status: null, providers: [], detection: null, opencodeConsole: null })
   const [loading, setLoading] = useState(true)
   const load = async (refresh = false) => {
     setLoading(true)
-    const [status, providers, detection] = await Promise.all([
+    const [status, providers, detection, opencodeConsole] = await Promise.all([
       aiClient.status(refresh).catch(() => null),
       aiClient.providers(refresh).catch(() => [] as AIProviderView[]),
-      aiClient.detect(refresh).catch(() => null)
+      aiClient.detect(refresh).catch(() => null),
+      aiClient.opencodeStatus().catch(() => null)
     ])
-    setData(isDemo() && !status && !detection ? demoData() : { status, providers, detection })
+    setData(isDemo() && !status && !detection ? demoData() : { status, providers, detection, opencodeConsole })
     setLoading(false)
   }
   useEffect(() => {
@@ -51,7 +54,7 @@ type OptionId = 'claude-cli' | 'codex-cli' | 'aula-local' | 'ollama' | 'lmstudio
 /** `plain`: sobre el papel de Ajustes, en una columna y sin tarjetas (en la bienvenida, cada forma va en su tarjeta). */
 export function AIPicker({ onChosen, compact, plain }: { onChosen?: (providerId: string) => void; compact?: boolean; plain?: boolean }) {
   const { t } = useTranslation('settings')
-  const { status, providers, detection, loading, reload } = useAIData()
+  const { status, providers, detection, opencodeConsole, loading, reload } = useAIData()
   const [busy, setBusy] = useState<string | null>(null)
   const [key, setKey] = useState('')
   const guessed = useMemo(() => guessProviderFromKey(key), [key])
@@ -82,8 +85,11 @@ export function AIPicker({ onChosen, compact, plain }: { onChosen?: (providerId:
   const reloadViews = () => void reload(true)
   const claudeView = view('claude-cli')
   const codexView = view('codex-cli')
+  const opencodeGoView = view('opencode-go')
   const claudeReady = !!((claude?.installed && claude.loggedIn !== false) || claudeView?.available)
   const codexReady = !!(detection?.codexManagedLoggedIn || codex?.loggedIn || codexView?.available)
+  const opencodeGoReady = !!opencodeGoView?.available
+  const opencodeConnected = !!opencodeConsole?.connected
   const lmstudioView = view('lmstudio')
   const lmstudioReady = !!lmstudio || !!lmstudioView?.available
   const lmstudioChatCount = lmstudio ? lmstudio.models.filter((m) => m.isChat).length : (lmstudioView?.models?.length ?? 0)
@@ -128,6 +134,33 @@ export function AIPicker({ onChosen, compact, plain }: { onChosen?: (providerId:
   const connectChatGPT = async (deviceAuth = false) => {
     const ok = await useChatGPTLogin.getState().start({ deviceAuth, onError: (m) => toast.error(m) })
     if (ok) onChosen?.('codex-cli')
+  }
+
+  // «Conectar con OpenCode Console»: código de dispositivo OAuth en el store para sobrevivir al cambio de pantalla
+  const opencodeLogin = useOpenCodeLogin()
+  const opencodeLoginBusy = opencodeLogin.phase !== 'idle'
+  const seenOpenCodeConnected = useRef(opencodeLogin.connected)
+  useEffect(() => {
+    if (opencodeLogin.connected === seenOpenCodeConnected.current) return
+    seenOpenCodeConnected.current = opencodeLogin.connected
+    void reload(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opencodeLogin.connected])
+  const connectOpenCode = async () => {
+    const ok = await useOpenCodeLogin.getState().start({ onError: (m) => toast.error(m) })
+    if (ok) onChosen?.('opencode-go')
+  }
+  const disconnectOpenCode = async () => {
+    setBusy('logout:opencode-go')
+    try {
+      await aiClient.opencodeLogout()
+      toast.success(t('ai.opencodeGoDisconnected'))
+      await reload(true)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
   }
 
   /** Modelo local: si ya está descargado se usa; si no, se descarga (motor + modelo, verificado) y después se usa. */
@@ -203,6 +236,63 @@ export function AIPicker({ onChosen, compact, plain }: { onChosen?: (providerId:
               ) : undefined
             }
           />
+          <AnimatePresence>
+            {loginBusy && (
+              <ChatGPTLoginPanel
+                key="chatgpt-login"
+                view={login}
+                onCancel={login.cancel}
+                onUseCode={() => void connectChatGPT(true)}
+              />
+            )}
+          </AnimatePresence>
+          <Option
+            active={activeId === 'opencode-go'}
+            title={t('ai.opencodeGo')}
+            detail={
+              opencodeConnected
+                ? opencodeGoReady
+                  ? (opencodeConsole?.orgName || opencodeConsole?.email
+                    ? t('ai.opencodeGoConnectedAs', { account: opencodeConsole.orgName || opencodeConsole.email })
+                    : t('ai.chatgptReady'))
+                  : (opencodeGoView?.availability ?? t('ai.opencodeGoNoModels'))
+                : t('ai.opencodeGoConnect')
+            }
+            ready={opencodeGoReady}
+            action={opencodeLoginBusy ? undefined : () => void (opencodeGoReady ? use('opencode-go') : connectOpenCode())}
+            actionLabel={opencodeGoReady ? undefined : t('ai.opencodeGoConnect')}
+            busy={busy === 'opencode-go'}
+            logo="opencode"
+            secondaryAction={
+              opencodeConnected && !compact ? (
+                <Button
+                  size="sm"
+                  variant="plain"
+                  loading={busy === 'logout:opencode-go'}
+                  icon={<Icon name="trash" size={13} />}
+                  aria-label={t('ai.opencodeGoDisconnect')}
+                  onClick={() => void disconnectOpenCode()}
+                />
+              ) : undefined
+            }
+            extra={
+              opencodeGoReady ? (
+                <>
+                  <ModelSelect provider={opencodeGoView} allowDefault refreshable onChanged={reloadViews} />
+                  <ReasoningSelect provider={opencodeGoView} onChanged={reloadViews} />
+                </>
+              ) : undefined
+            }
+          />
+          <AnimatePresence>
+            {opencodeLoginBusy && (
+              <OpenCodeLoginPanel
+                key="opencode-login"
+                view={opencodeLogin}
+                onCancel={opencodeLogin.cancel}
+              />
+            )}
+          </AnimatePresence>
           {opencode?.installed && (
             <Option
               active={activeId === 'opencode-cli'}
@@ -220,16 +310,6 @@ export function AIPicker({ onChosen, compact, plain }: { onChosen?: (providerId:
               }
             />
           )}
-          <AnimatePresence>
-            {loginBusy && (
-              <ChatGPTLoginPanel
-                key="chatgpt-login"
-                view={login}
-                onCancel={login.cancel}
-                onUseCode={() => void connectChatGPT(true)}
-              />
-            )}
-          </AnimatePresence>
         </Group>
 
         <Group title={t('ai.local')} hint={t('ai.localHint')} plain={plain}>
@@ -534,6 +614,59 @@ function ChatGPTLoginPanel({ view, onCancel, onUseCode }: { view: ChatGPTLoginVi
   )
 }
 
+/** Progreso de «Conectar con OpenCode Console» (flujo de código de dispositivo). */
+function OpenCodeLoginPanel({ view, onCancel }: { view: OpenCodeLoginView; onCancel: () => void }) {
+  const { t } = useTranslation('settings')
+  const open = (url: string) => {
+    if (api.remote) {
+      window.open(url, '_blank', 'noopener,noreferrer')
+      return
+    }
+    void api.invoke('app.openExternal', { url }).catch((e: unknown) => toast.error((e as Error).message))
+  }
+  const copy = (code: string) =>
+    void navigator.clipboard
+      ?.writeText(code)
+      .then(() => toast.success(t('ai.chatgptLogin.copied')))
+      .catch(() => {})
+  return (
+    <motion.div
+      data-testid="opencode-login"
+      role="status"
+      aria-live="polite"
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      className="rounded-[14px] bg-sunken p-3"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span className="t-ui text-text2 flex items-center gap-2 min-w-0">
+          {view.phase !== 'device' && <Spinner size={13} />}
+          <span>{t(`ai.opencodeLogin.${view.phase === 'idle' ? 'starting' : view.phase}`)}</span>
+        </span>
+        <Button size="sm" variant="plain" onClick={onCancel}>
+          {t('ai.localCancel')}
+        </Button>
+      </div>
+      {view.phase === 'device' && view.code && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <code className="t-headline tabular rounded-[10px] bg-fill1 px-3 py-1.5 tracking-[0.12em] selectable" aria-label={t('ai.chatgptLogin.codeLabel')}>
+            {view.code}
+          </code>
+          <Button size="sm" variant="secondary" icon={<Icon name="copy" size={13} />} onClick={() => copy(view.code!)}>
+            {t('ai.chatgptLogin.copy')}
+          </Button>
+          {view.url && (
+            <Button size="sm" variant="ghost" icon={<Icon name="external" size={13} />} onClick={() => open(view.url!)}>
+              {t('ai.chatgptLogin.openPage')}
+            </Button>
+          )}
+        </div>
+      )}
+    </motion.div>
+  )
+}
+
 /** El host de una URL base («api.together.xyz»), o undefined. */
 function hostOf(url: string | undefined): string | undefined {
   if (!url) return undefined
@@ -746,6 +879,7 @@ function demoData(): PickerData {
       recommendedModel: { id: 'qwen3-8b', name: 'Qwen 3 8B (5 GB)', fit: {} as never },
       engine: { running: false } as unknown as AgentsDetection['engine'],
       codexManagedLoggedIn: false
-    }
+    },
+    opencodeConsole: null
   }
 }

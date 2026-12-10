@@ -1,5 +1,5 @@
 // Cliente de la capa de IA para la interfaz (un solo sitio con los nombres de los métodos de IPC).
-import type { AIProviderView, AIStatus, AITestResult, AICostsView, ModelCatalogView } from '@shared/ai/views'
+import type { AIProviderView, AIStatus, AITestResult, AICostsView, ModelCatalogView, OpenCodeConsoleStatus } from '@shared/ai/views'
 import type {
   AgentsDetection,
   LMStudioDownloadArgs,
@@ -30,7 +30,9 @@ export const aiClient = {
   models: (providerId: string, refresh = false) => invoke('ai.models', { providerId, refresh }) as Promise<ModelCatalogView>,
   test: (providerId: string) => invoke('ai.test', { providerId }) as Promise<AITestResult>,
   costs: () => invoke('ai.costs') as Promise<AICostsView>,
-  detect: (refresh = false) => api.invoke('agents.detect', { refresh }) as Promise<AgentsDetection>
+  detect: (refresh = false) => api.invoke('agents.detect', { refresh }) as Promise<AgentsDetection>,
+  opencodeStatus: () => invoke('ai.opencodeStatus') as Promise<OpenCodeConsoleStatus>,
+  opencodeLogout: () => invoke('ai.opencodeLogout') as Promise<void>
 }
 
 export const lmstudioClient = {

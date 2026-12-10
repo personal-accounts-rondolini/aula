@@ -20,6 +20,7 @@ describe('logoForProvider', () => {
     expect(logoForProvider({ id: 'mimo' })).toBe('xiaomi')
     expect(logoForProvider({ id: 'xai' })).toBe('grok')
     expect(logoForProvider({ id: 'opencode-zen' })).toBe('opencode')
+    expect(logoForProvider({ id: 'opencode-go' })).toBe('opencode')
     expect(logoForProvider({ id: 'aula-local' })).toBe('aula')
   })
 
@@ -33,6 +34,7 @@ describe('logoForProvider', () => {
 
   it('el tipo manda cuando el id no es de un preset', () => {
     expect(logoForProvider({ id: 'x', kind: 'claude-cli' })).toBe('claude')
+    expect(logoForProvider({ id: 'x', kind: 'opencode-console' })).toBe('opencode')
     expect(logoForProvider({ id: 'x', kind: 'lmstudio' })).toBe('lmstudio')
   })
 })

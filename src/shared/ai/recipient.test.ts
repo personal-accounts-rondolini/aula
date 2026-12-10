@@ -15,6 +15,7 @@ describe('aiRecipientOf', () => {
     const ids = ['deepseek', 'mistral', 'groq', 'xai', 'openrouter', 'mimo', 'opencode-zen'].map((id) => of(id, 'openai-compatible')?.id)
     expect(ids).toEqual(['deepseek', 'mistral', 'groq', 'xai', 'openrouter', 'xiaomi', 'opencode'])
     expect(of('opencode-cli', 'opencode-cli')).toMatchObject({ id: 'opencode-cli', name: 'OpenCode' })
+    expect(of('opencode-go', 'opencode-console')).toEqual({ id: 'opencode', name: 'OpenCode', product: 'Go', uses: ['answers'] })
   })
 
   it('OpenCode: la empresa del modelo («proveedor/modelo»), que es quien recibe los datos', () => {
