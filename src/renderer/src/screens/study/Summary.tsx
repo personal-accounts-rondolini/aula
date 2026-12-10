@@ -59,7 +59,7 @@ export function SessionSummary({ title, body, stats, celebrate = true, children,
         {body && <p className="t-body text-text2">{body}</p>}
       </StaggerItem>
       {rest.length > 0 && (
-        <StaggerItem className="w-full max-w-[640px]">
+        <StaggerItem className="w-full max-w-[var(--content-card)]">
           <Card padded="lg" className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(4, rest.length)}, minmax(0, 1fr))` }}>
             {rest.map((s, i) => (
               <div key={i} className="flex flex-col items-center gap-1">
@@ -70,9 +70,9 @@ export function SessionSummary({ title, body, stats, celebrate = true, children,
           </Card>
         </StaggerItem>
       )}
-      {children && <StaggerItem className="w-full max-w-[640px] text-left">{children}</StaggerItem>}
+      {children && <StaggerItem className="w-full max-w-[var(--content-card)] text-left">{children}</StaggerItem>}
       {packId && (
-        <StaggerItem className="w-full max-w-[640px]">
+        <StaggerItem className="w-full max-w-[var(--content-card)]">
           <PlanContinue packId={packId} />
         </StaggerItem>
       )}

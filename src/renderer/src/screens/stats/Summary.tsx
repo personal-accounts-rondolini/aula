@@ -47,7 +47,7 @@ export function SummaryCard({ days, today }: { days: StatsDay[]; today: string }
 
   return (
     <Card enterAnim padded="lg">
-      <p className="max-w-[920px] font-serif text-[calc(24rem/15)] leading-[calc(35rem/15)] tracking-[-0.1px] text-text2 text-pretty">
+      <p className="max-w-[var(--content-settings)] font-serif text-[calc(24rem/15)] leading-[calc(35rem/15)] tracking-[-0.1px] text-text2 text-pretty">
         {render(lead)}
         {streakText && <> {render(streakText)}</>}
       </p>

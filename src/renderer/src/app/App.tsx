@@ -126,7 +126,7 @@ export function App() {
 
   const mode = devTheme ?? settings?.general.theme ?? 'system'
   return (
-    <ThemeProvider mode={mode} motion={settings?.general.motion ?? 'system'} textScale={settings?.general.textScale ?? 1}>
+    <ThemeProvider mode={mode} motion={settings?.general.motion ?? 'system'} textScale={settings?.general.textScale ?? 1} contentWidth={settings?.general.contentWidth ?? 'normal'}>
       <AppCommands />
       <Backdrop compact={compact} />
       {/* en la tableta el hueco de la hora queda sobre el lienzo, como la barra lateral; en el teléfono lo pinta la hoja */}

@@ -32,7 +32,7 @@ export function ExamStart({ data, pending, busy, onStart, onResume, onDiscard, o
   const left = pending ? Math.max(0, pending.durationMinutes * 60 - pending.items.reduce((a, i) => a + i.seconds, 0)) : 0
   return (
     <StudyFrame capsule={<TopCapsule icon="exam" label={t('exam.title')} onExit={onExit} />} onExit={onExit}>
-      <div className="mx-auto w-full max-w-[680px]">
+      <div className="mx-auto w-full max-w-[var(--content-reading)]">
         <Card enterAnim padded="lg" mark={ink} markSize="sm">
           <div className="t-eyebrow">{data.pack.exam?.title ?? t('exam.title')}</div>
           <h1 className="t-display mt-1 text-[36px] leading-[42px]">{t('exam.mockTitle')}</h1>

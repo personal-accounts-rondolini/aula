@@ -112,9 +112,9 @@ export default function SettingsScreen() {
     <div ref={scroller} className="@container flex-1 min-h-0 overflow-y-auto px-6 max-[700px]:px-4 pt-2 pb-16">
       {/* el título visible es el de la barra superior */}
       <h1 className="sr-only">{t('title')}</h1>
-      <div data-settings-page className="mx-auto flex max-w-[976px] gap-14">
+      <div data-settings-page className="mx-auto flex max-w-[var(--content-settings)] gap-14">
         <SettingsIndex sections={shown} active={active} onPick={go} />
-        <Stagger className="min-w-0 max-w-[720px] flex-1">
+        <Stagger className="min-w-0 max-w-[var(--content-column)] flex-1">
           {note && <p className="t-callout text-text2 pt-4">{note}</p>}
           {shown.map((id, i) => (
             <div key={id} data-settings-section={id} className="scroll-mt-2">
@@ -301,6 +301,21 @@ function AppearanceSection({ s, update }: { s: AppSettings; update: Upd }) {
         </div>
         <div className="mt-6 flex flex-col gap-5">
           <Slider label={t('appearance.textSize')} min={0.85} max={1.3} step={0.05} value={s.general.textScale} onChange={(v) => void update({ general: { textScale: v } })} format={(v) => fmtPercent(v)} />
+          <div>
+            <div className="t-ui font-medium text-text2 mb-1.5">{t('appearance.contentWidth')}</div>
+            <SegmentedTabs
+              fill
+              size="sm"
+              value={s.general.contentWidth}
+              onChange={(v) => void update({ general: { contentWidth: v } })}
+              items={[
+                { id: 'normal', label: t('appearance.contentWidthNormal') },
+                { id: 'wide', label: t('appearance.contentWidthWide') },
+                { id: 'full', label: t('appearance.contentWidthFull') }
+              ]}
+            />
+            <div className="t-ui text-text3 mt-1.5">{t('appearance.contentWidthHint')}</div>
+          </div>
           <div>
             <div className="t-ui font-medium text-text2 mb-1.5">{t('appearance.motion')}</div>
             <SegmentedTabs

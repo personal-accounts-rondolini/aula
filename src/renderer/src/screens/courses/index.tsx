@@ -24,7 +24,7 @@ export default function Courses() {
 
   return (
     <div className="@container min-h-0 flex-1 overflow-y-auto px-4 pb-12 @lg:px-6">
-      <div className="mx-auto w-full max-w-[70rem]">
+      <div className="mx-auto w-full max-w-[var(--content-page)]">
         <header className="border-b border-rule py-5 @lg:py-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">

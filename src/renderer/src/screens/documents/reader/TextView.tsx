@@ -95,13 +95,13 @@ export function TextView({ entry, pages }: { entry: DocumentEntry; pages: Docume
         <div data-page={1} className="mx-auto w-fit rounded-[6px] bg-white p-2 shadow-[var(--e2)]">
           <img src={entry.fileUrl} alt={entry.title} className="block max-w-full" style={{ maxHeight: `${Math.round(78 * fontScale)}vh` }} draggable={false} />
         </div>
-        {pages[0]?.text.trim() && <div className="mx-auto mt-5 max-w-[760px]"><TextPage page={pages[0]} marks={marks.filter((m) => m.page === 1)} fontScale={fontScale} /></div>}
+        {pages[0]?.text.trim() && <div className="mx-auto mt-5 max-w-[var(--content-prose)]"><TextPage page={pages[0]} marks={marks.filter((m) => m.page === 1)} fontScale={fontScale} /></div>}
       </div>
     )
   }
   return (
     <div ref={scroller} onScroll={onScroll} onMouseUp={onMouseUp} className="h-full overflow-auto px-5 pt-6 pb-[140px]">
-      <div className="mx-auto flex max-w-[760px] flex-col gap-5">
+      <div className="mx-auto flex max-w-[var(--content-prose)] flex-col gap-5">
         {pages.map((p) => <TextPage key={p.number} page={p} marks={marks.filter((m) => m.page === p.number)} fontScale={fontScale} />)}
       </div>
     </div>

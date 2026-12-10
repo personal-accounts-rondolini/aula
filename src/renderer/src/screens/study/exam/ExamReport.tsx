@@ -156,7 +156,7 @@ export function ExamReportView({ data, done, onExit, onPractice, onAgain }: { da
         </StaggerItem>
 
         <StaggerItem className="col-span-12 flex justify-center">
-          <div className="w-full max-w-[640px]"><PlanContinue packId={data.pack.id} /></div>
+          <div className="w-full max-w-[var(--content-card)]"><PlanContinue packId={data.pack.id} /></div>
         </StaggerItem>
         <StaggerItem className="col-span-12 flex flex-wrap justify-center gap-2 pt-2">
           <Button variant="secondary" size="lg" icon={<Icon name="repeat" size={15} />} onClick={onAgain}>{t('exam.another')}</Button>

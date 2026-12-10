@@ -120,10 +120,10 @@ export default function ChatScreen() {
             language={i18n.language}
             onCancelQueued={(id) => void cancel(id)}
             empty={emptyView}
-            contentClassName="mx-auto max-w-[760px] px-2 pt-5 pb-6"
-            jumpClassName="max-w-[780px] px-2"
+            contentClassName="mx-auto max-w-[var(--content-prose)] px-2 pt-5 pb-6"
+            jumpClassName="max-w-[var(--content-composer)] px-2"
           />
-          <div className="mx-auto w-full max-w-[780px] px-2">
+          <div className="mx-auto w-full max-w-[var(--content-composer)] px-2">
             <Composer ref={composer} key={prompt ?? 'composer'} initial={prompt ?? ''} busy={busy.busy} awaiting={conv.awaiting} autoFocus onSend={(d) => void send(d)} onStop={conv.stop} />
             <div className={cx('t-caption text-center mt-2', !spoken && 'invisible')} aria-hidden={!spoken || undefined}>{t('disclaimer')}</div>
           </div>
@@ -166,7 +166,7 @@ function EmptyOpening({ busy, onAsk }: { busy: boolean; onAsk: (text: string) =>
   ) : t('emptyTitle')
   return (
     // en el teléfono, una sola columna: el flexo, más pequeño, encima de lo que dice Aula (al lado le dejaba 250 px al título)
-    <div data-chat-opening className="mx-auto grid w-full max-w-[700px] grid-cols-[100px_minmax(0,1fr)] gap-x-6 pt-[9vh] text-left phone:grid-cols-1 phone:gap-y-2 phone:pt-[4vh]">
+    <div data-chat-opening className="mx-auto grid w-full max-w-[var(--content-reading)] grid-cols-[100px_minmax(0,1fr)] gap-x-6 pt-[9vh] text-left phone:grid-cols-1 phone:gap-y-2 phone:pt-[4vh]">
       {/* el flexo encendido sobre la mesa, pequeño, en el margen de lo que dice Aula (mientras piensa, su marca) */}
       <div className="pt-1">
         {busy ? <div className="grid h-[84px] w-[100px] place-items-center text-text phone:h-[56px] phone:w-[66px]"><AulaMark size={48} state={mark} hover /></div> : <InkSpot name="lamp" className="h-[84px] w-[100px] phone:h-[56px] phone:w-[66px]" />}

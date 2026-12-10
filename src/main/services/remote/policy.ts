@@ -97,6 +97,7 @@ const SETTINGS_OPEN: ReadonlyMap<string, ReadonlyMap<string, Check>> = new Map([
   ['general', new Map<string, Check>([
     ['theme', (v, k) => oneOf(v, k, ['system', 'light', 'dark'] as const)],
     ['textScale', (v, k) => num(v, k, 0.85, 1.3)],
+    ['contentWidth', (v, k) => oneOf(v, k, ['normal', 'wide', 'full'] as const)],
     ['motion', (v, k) => oneOf(v, k, ['system', 'full', 'reduced'] as const)],
     ['name', (v, k) => text(v, k, 80)],
     ['language', (v, k) => oneOf(v, k, ['system', 'es', 'en'] as const)],

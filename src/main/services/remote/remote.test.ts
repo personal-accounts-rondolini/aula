@@ -282,6 +282,7 @@ describe('qué puede pedir un dispositivo', () => {
     const ok: [string, string, unknown[]][] = [
       ['general', 'theme', ['system', 'light', 'dark']],
       ['general', 'textScale', [0.85, 1, 1.15, 1.3]],
+      ['general', 'contentWidth', ['normal', 'wide', 'full']],
       ['general', 'motion', ['system', 'full', 'reduced']],
       ['general', 'name', ['', 'Ana', 'x'.repeat(80)]],
       ['general', 'language', ['system', 'es', 'en']],
@@ -300,6 +301,7 @@ describe('qué puede pedir un dispositivo', () => {
     const bad: [string, string, unknown[]][] = [
       ['general', 'theme', ['sepia', '', 1, null, ['dark']]],
       ['general', 'textScale', [0.84, 1.31, 1.4, 5, -1, '1', null, NaN]],
+      ['general', 'contentWidth', ['huge', '', 1, null]],
       ['general', 'motion', ['none', true]],
       ['general', 'name', ['x'.repeat(81), 7, null, { toString: 'x' }]],
       ['general', 'language', ['fr', 'EN', 3]],

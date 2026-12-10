@@ -3,7 +3,8 @@ import { SettingsPatchError, sanitizeSettingsPatch } from './patch'
 
 describe('sanitizeSettingsPatch', () => {
   it('deja pasar lo que cambia la interfaz', () => {
-    expect(sanitizeSettingsPatch({ general: { theme: 'dark', textScale: 1.1, name: 'Maya', language: 'it' }, onboarded: true })).toEqual({ general: { theme: 'dark', textScale: 1.1, name: 'Maya', language: 'it' }, onboarded: true })
+    expect(sanitizeSettingsPatch({ general: { theme: 'dark', textScale: 1.1, contentWidth: 'wide', name: 'Maya', language: 'it' }, onboarded: true })).toEqual({ general: { theme: 'dark', textScale: 1.1, contentWidth: 'wide', name: 'Maya', language: 'it' }, onboarded: true })
+    expect(sanitizeSettingsPatch({ general: { contentWidth: 'full' } })).toEqual({ general: { contentWidth: 'full' } })
     expect(sanitizeSettingsPatch({ persistent: { enabled: true, quietHours: { from: '22:00', to: '08:00' } } })).toEqual({ persistent: { enabled: true, quietHours: { from: '22:00', to: '08:00' } } })
     expect(sanitizeSettingsPatch({ platforms: { keepSignedIn: false } })).toEqual({ platforms: { keepSignedIn: false } })
   })
@@ -36,6 +37,7 @@ describe('sanitizeSettingsPatch', () => {
   })
   it('rechaza tipos y rangos imposibles', () => {
     expect(() => sanitizeSettingsPatch({ general: { theme: 'neon' } })).toThrow(SettingsPatchError)
+    expect(() => sanitizeSettingsPatch({ general: { contentWidth: 'huge' } })).toThrow(SettingsPatchError)
     expect(() => sanitizeSettingsPatch({ general: { textScale: 9 } })).toThrow(SettingsPatchError)
     expect(() => sanitizeSettingsPatch({ general: { reminderTime: '25:00' } })).toThrow(SettingsPatchError)
     expect(() => sanitizeSettingsPatch({ data: { memory: 'yes' } })).toThrow(SettingsPatchError)

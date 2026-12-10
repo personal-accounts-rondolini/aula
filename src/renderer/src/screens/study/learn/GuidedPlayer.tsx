@@ -354,7 +354,7 @@ export function GuidedPlayer({ data, skill, ctx, ink, modeMenu, onExit, onFinish
         <motion.div key={`${index}-${presented === 'check' ? `check-${assessment?.id ?? ''}` : presented}`} {...(reducedMotion ? {} : page)} className="flex flex-col gap-7">
           {presented === 'check' && (
             <>
-              <header className="mx-auto flex w-full max-w-[720px] flex-col gap-2">
+              <header className="mx-auto flex w-full max-w-[var(--content-column)] flex-col gap-2">
                 <div className="flex items-center gap-3">
                   <h2 className="t-title1">{t('learn.checkTitle')}</h2>
                   <SuccessPips have={view.successes} need={view.required} ink={ink} />
@@ -362,7 +362,7 @@ export function GuidedPlayer({ data, skill, ctx, ink, modeMenu, onExit, onFinish
                 <p className="t-callout text-text2">{lead}</p>
               </header>
               {assessment && (
-                <div className="mx-auto w-full max-w-[720px]">
+                <div className="mx-auto w-full max-w-[var(--content-column)]">
                   <GuidedCheck
                     key={assessment.id}
                     exercise={assessment}
@@ -376,7 +376,7 @@ export function GuidedPlayer({ data, skill, ctx, ink, modeMenu, onExit, onFinish
                 </div>
               )}
               {holding && freshPhase() === 'mastered' && (
-                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex w-full max-w-[720px] flex-wrap items-baseline gap-2">
+                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mx-auto flex w-full max-w-[var(--content-column)] flex-wrap items-baseline gap-2">
                   <StatusWord tone="success" icon="check-circle">{t('learn.conceptChecked')}</StatusWord>
                   <span className="t-callout text-text2">{(view.required ?? 2) <= 1 ? t('learn.masteredOpen') : t('learn.masteredN', { count: view.required })}</span>
                 </motion.div>
@@ -385,7 +385,7 @@ export function GuidedPlayer({ data, skill, ctx, ink, modeMenu, onExit, onFinish
           )}
           {presented === 'reteach' && (
             <>
-              <header className="mx-auto flex w-full max-w-[720px] flex-col gap-1">
+              <header className="mx-auto flex w-full max-w-[var(--content-column)] flex-col gap-1">
                 <h2 className="t-title1">{t('learn.reteachTitle')}</h2>
                 <p className="t-callout text-text2">{t('learn.reteachLead')}</p>
               </header>
@@ -394,7 +394,7 @@ export function GuidedPlayer({ data, skill, ctx, ink, modeMenu, onExit, onFinish
           )}
           {presented === 'needsPractice' && (
             <>
-              <header className="mx-auto flex w-full max-w-[720px] flex-col gap-3">
+              <header className="mx-auto flex w-full max-w-[var(--content-column)] flex-col gap-3">
                 <div>
                   <h2 className="t-title1">{t('learn.exhaustedTitle')}</h2>
                   <p className="t-callout text-text2 mt-1">{view.checkKind === 'selfAssessed' ? t('learn.exhaustedOpen') : t('learn.exhausted')}</p>
@@ -406,7 +406,7 @@ export function GuidedPlayer({ data, skill, ctx, ink, modeMenu, onExit, onFinish
           )}
           {presented === 'mastered' && (
             <>
-              <div className="mx-auto flex w-full max-w-[720px] flex-col gap-1">
+              <div className="mx-auto flex w-full max-w-[var(--content-column)] flex-col gap-1">
                 {view.unchecked ? (
                   <>
                     <StatusWord tone="warning" icon="alert">{t('learn.unchecked')}</StatusWord>

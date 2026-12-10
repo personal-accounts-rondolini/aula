@@ -73,7 +73,7 @@ export function ReviewTab({ pack }: { pack: Pack }) {
   return (
     <Stagger className="flex flex-col gap-4" gap={0.05}>
       <Card enterAnim padded="lg" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <p className="t-title2 text-text max-w-[760px] [text-wrap:pretty]">{headline}</p>
+        <p className="t-title2 text-text max-w-[var(--content-prose)] [text-wrap:pretty]">{headline}</p>
         {due && (
           <Button variant="primary" size="lg" icon={<Icon name="repeat" size={16} />} onClick={start}>
             {t('review.start')}

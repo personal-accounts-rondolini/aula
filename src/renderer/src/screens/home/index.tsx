@@ -25,7 +25,7 @@ export default function Home() {
   const exams = mode === 'study' ? ownExams(summary.exams, showsAsSample) : []
   return (
     <div className="@container flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pt-1 pb-10 @lg:px-6">
-      <Stagger className="relative isolate mx-auto grid max-w-[70rem] grid-cols-12 gap-x-7 gap-y-5" gap={0.025}>
+      <Stagger className="relative isolate mx-auto grid max-w-[var(--content-page)] grid-cols-12 gap-x-7 gap-y-5" gap={0.025}>
         <div className="col-span-12">
           <Hero data={summary} mode={mode} />
         </div>
@@ -50,7 +50,7 @@ export default function Home() {
 
 function HomeSkeleton() {
   return (
-    <div className="mx-auto flex-1 w-full max-w-[70rem] grid grid-cols-12 gap-6 px-6 pt-4">
+    <div className="mx-auto flex-1 w-full max-w-[var(--content-page)] grid grid-cols-12 gap-6 px-6 pt-4">
       <div className="col-span-12 h-[220px] skeleton rounded-[22px]" />
       <div className="col-span-7 h-[260px] skeleton rounded-[22px]" />
       <div className="col-span-5 h-[260px] skeleton rounded-[22px]" />

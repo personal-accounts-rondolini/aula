@@ -119,7 +119,7 @@ function Overview() {
   const examples = t('automations.examples', { returnObjects: true }) as unknown as string[]
   return (
     <Card padded="lg" className="overflow-hidden">
-      <div className="relative flex flex-col gap-4 max-w-[640px]">
+      <div className="relative flex flex-col gap-4 max-w-[var(--content-card)]">
         <AulaMark size={44} />
         <div>
           <h3 className="t-title2 text-text">{t('automations.overviewTitle')}</h3>

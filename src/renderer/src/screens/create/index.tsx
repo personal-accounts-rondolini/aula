@@ -166,7 +166,7 @@ export default function CreateScreen() {
 
   return (
     <div className="@container flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-24">
-      <div className="mx-auto max-w-[1080px] grid grid-cols-12 gap-4">
+      <div className="mx-auto max-w-[var(--content-wide)] grid grid-cols-12 gap-4">
         <Card padded="lg" className="col-span-12" enterAnim>
           <div className="flex items-start gap-5">
             <div className="flex-1 min-w-0">

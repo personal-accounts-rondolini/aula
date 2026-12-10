@@ -35,7 +35,7 @@ const mdOf = (b: Block | undefined): string => (b && b.type === 'text' ? b.md : 
 
 function Section({ icon, title, children, delay }: { icon: IconName; title: string; children: ReactNode; delay: number }) {
   return (
-    <motion.section className="mx-auto flex w-full max-w-[720px] flex-col gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.36, delay, ease: [0.2, 0.7, 0.2, 1] }}>
+    <motion.section className="mx-auto flex w-full max-w-[var(--content-column)] flex-col gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.36, delay, ease: [0.2, 0.7, 0.2, 1] }}>
       <div className="flex items-center gap-2 t-ui font-semibold text-text2">
         <Icon name={icon} size={15} />
         {title}

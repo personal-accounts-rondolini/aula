@@ -102,7 +102,7 @@ export function BlockList({ blocks, ctx, className }: { blocks: Block[]; ctx: Bl
     <div className={cx('flex w-full flex-col', lesson ? 'gap-7' : 'gap-3', ctx.mode === 'print' && 'blk-static', className)}>
       {blocks.map((b, i) => {
         const tight = i > 0 && b.type === 'text' && blocks[i - 1].type === 'text'
-        const width = lesson ? (WIDE.has(b.type === 'unknown' ? b.rawType : b.type) ? 'mx-auto w-full max-w-[880px]' : 'mx-auto w-full max-w-[720px]') : 'w-full'
+        const width = lesson ? (WIDE.has(b.type === 'unknown' ? b.rawType : b.type) ? 'mx-auto w-full max-w-[var(--content-figure)]' : 'mx-auto w-full max-w-[var(--content-column)]') : 'w-full'
         const cls = cx(width, tight && (lesson ? '-mt-3' : '-mt-1'))
         // por posición: los ids de bloque del contenido pueden repetirse
         const key = `${i}:${b.id}`

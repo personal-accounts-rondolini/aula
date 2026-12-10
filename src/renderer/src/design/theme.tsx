@@ -4,14 +4,16 @@ import { MotionConfig } from 'motion/react'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type MotionMode = 'system' | 'full' | 'reduced'
+export type ContentWidthMode = 'normal' | 'wide' | 'full'
 
 interface ThemeState {
   dark: boolean
   reducedMotion: boolean
   mode: ThemeMode
+  contentWidth: ContentWidthMode
 }
 
-const ThemeContext = createContext<ThemeState>({ dark: false, reducedMotion: false, mode: 'system' })
+const ThemeContext = createContext<ThemeState>({ dark: false, reducedMotion: false, mode: 'system', contentWidth: 'normal' })
 
 /** Tamaño de la raíz en px para el ajuste «Tamaño del texto» (15 px al 100 %). Sin redondear: la escala `t-*` va en rem y
  *  tiene que crecer en la misma proporción que el ajuste. `osScale`: el tamaño de letra del sistema del teléfono o la tableta. */
@@ -62,7 +64,7 @@ export function useMedia(query: string): boolean {
   return match
 }
 
-export function ThemeProvider({ mode, motion, textScale = 1, children }: { mode: ThemeMode; motion: MotionMode; textScale?: number; children: ReactNode }) {
+export function ThemeProvider({ mode, motion, textScale = 1, contentWidth = 'normal', children }: { mode: ThemeMode; motion: MotionMode; textScale?: number; contentWidth?: ContentWidthMode; children: ReactNode }) {
   const systemDark = useMedia('(prefers-color-scheme: dark)')
   const systemReduced = useMedia('(prefers-reduced-motion: reduce)')
   const dark = mode === 'dark' || (mode === 'system' && systemDark)
@@ -74,11 +76,12 @@ export function ThemeProvider({ mode, motion, textScale = 1, children }: { mode:
     root.classList.toggle('dark', dark)
     root.classList.toggle('reduce-motion', reducedMotion)
     root.classList.toggle('motion-full', motion === 'full')
+    root.dataset.contentWidth = contentWidth
     root.style.fontSize = `${rootFontSize(textScale, osScale)}px`
     document.body.style.fontSize = 'inherit'
-  }, [dark, reducedMotion, motion, textScale, osScale])
+  }, [dark, reducedMotion, motion, textScale, osScale, contentWidth])
 
-  const value = useMemo(() => ({ dark, reducedMotion, mode }), [dark, reducedMotion, mode])
+  const value = useMemo(() => ({ dark, reducedMotion, mode, contentWidth }), [dark, reducedMotion, mode, contentWidth])
   return (
     <ThemeContext.Provider value={value}>
       {/* con movimiento reducido no basta con quitar los desplazamientos: también las entradas (opacidad y retrasos escalonados,

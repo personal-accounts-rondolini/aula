@@ -55,7 +55,7 @@ function Gallery() {
   const [{ pinned, rest }] = useState(() => pinnedGroups(TOOLS, usePinnedTools.getState().pinned))
   return (
     <div className="@container flex-1 min-h-0 overflow-y-auto px-6 pt-4 pb-24">
-      <div className="mx-auto max-w-[1080px]">
+      <div className="mx-auto max-w-[var(--content-wide)]">
         <h1 className="sr-only">{t('title')}</h1>
         <p className="t-callout text-text2 max-w-[640px] text-pretty">{t('subtitle', { context: compact ? 'phone' : undefined })}</p>
         {pinned.length > 0 && <ToolGroup label={t('pinnedGroup')} tools={pinned} className="mt-7" />}

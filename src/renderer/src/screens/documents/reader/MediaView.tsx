@@ -116,7 +116,7 @@ export function MediaView({ entry, pages, initialTime }: { entry: DocumentEntry;
         )}
       </div>
       <div ref={list} onWheel={() => { touched.current = Date.now() }} onPointerDown={() => { touched.current = Date.now() }} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        <div className="mx-auto flex max-w-[760px] flex-col gap-1">
+        <div className="mx-auto flex max-w-[var(--content-prose)] flex-col gap-1">
           <div className="t-eyebrow px-3 pb-1">{t('media.transcript')}</div>
           {pages.map((p) => {
             const start = startOf.get(p.number)

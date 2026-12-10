@@ -290,7 +290,7 @@ export function FlipCard({ card, flipped, onFlip, assetUrl }: { card: Flashcard;
   // todo» o en lo que se copia o se traduce (sería la respuesta), ni la lee el lector de pantalla
   const hidden = (isHidden: boolean): { 'aria-hidden'?: true; inert?: boolean } => (isHidden ? { 'aria-hidden': true, inert: true } : {})
   return (
-    <div className="w-full max-w-[640px] [perspective:1600px]">
+    <div className="w-full max-w-[var(--content-card)] [perspective:1600px]">
       <motion.div
         role="button"
         tabIndex={0}

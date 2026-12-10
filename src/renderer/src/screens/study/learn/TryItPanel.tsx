@@ -18,7 +18,7 @@ export function TryItPanel({ packId, skill, ids, ctx, onDone, onClose }: { packI
   const [index, setIndex] = useState(0)
   const ex = exercises[index]
   return (
-    <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-8 flex w-full max-w-[720px] flex-col gap-3">
+    <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-8 flex w-full max-w-[var(--content-column)] flex-col gap-3">
       <div className="flex items-center gap-2">
         <Icon name="practice" size={16} className="text-text2" />
         <span className="t-headline">{t('learn.tryIt')}</span>

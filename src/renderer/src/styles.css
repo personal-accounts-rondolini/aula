@@ -186,6 +186,46 @@
   --wash-4: #b3aca3;
 }
 
+/* Ancho de contenidos en escritorio (Ajustes → Apariencia): normal / wide / full. */
+:root {
+  --content-reading: 700px;
+  --content-column: 720px;
+  --content-prose: 760px;
+  --content-composer: 780px;
+  --content-study: 800px;
+  --content-figure: 880px;
+  --content-settings: 976px;
+  --content-wide: 1080px;
+  --content-page: 70rem;
+  --content-card: 640px;
+}
+
+:root[data-content-width='wide'] {
+  --content-reading: 1080px;
+  --content-column: 1080px;
+  --content-prose: 1080px;
+  --content-composer: 1100px;
+  --content-study: 1120px;
+  --content-figure: 1240px;
+  --content-settings: 1280px;
+  --content-wide: 1380px;
+  --content-page: 88rem;
+  --content-card: 860px;
+}
+
+:root[data-content-width='full'] {
+  --content-reading: 100%;
+  --content-column: 100%;
+  --content-prose: 100%;
+  --content-composer: 100%;
+  --content-study: 100%;
+  --content-figure: 100%;
+  --content-settings: 100%;
+  --content-wide: 100%;
+  --content-page: 100%;
+  --content-card: 100%;
+}
+
 @theme inline {
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, 'Noto Sans', 'PingFang SC', 'Hiragino Sans', 'Noto Sans CJK SC', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif;
   --font-serif: ui-serif, 'New York', 'Newsreader Variable', 'Iowan Old Style', 'Charter', Georgia, serif;
