@@ -66,7 +66,7 @@ export function LearnMode({ data, skillId }: { data: CourseData; skillId?: strin
         onSelect: () => setMode(m)
       })), {
         separatorBefore: true, label: t('common:ink.practice'),
-        icon: data.progress.settings.handwriting ? <Icon name="check" size={14} /> : undefined,
+        checked: !!data.progress.settings.handwriting,
         onSelect: () => updateProgress(data.pack.id, p => ({ ...p, settings: { ...p.settings, handwriting: !p.settings.handwriting } }), { kind: 'save' })
       }]}
     />

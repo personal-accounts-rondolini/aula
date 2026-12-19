@@ -133,6 +133,41 @@ test('el lápiz y el dedo no arrastran el diálogo ni pierden la tinta al rotar'
   } finally { await app.close() }
 })
 
+test('practicar a mano se activa con el teclado sin cambiar de modo y se recuerda al volver', async () => {
+  const { page, app } = await launch({ home: homeWithDemoCourse() })
+  try {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const lesson = { name: 'study', id: 'exam-2-math112', mode: 'learn', skill: 'reference-angles' }
+    await go(page, lesson)
+    const trigger = page.getByRole('button', { name: /^(Step by step|Explore|Just read)$/ }).first()
+    const preference = page.getByRole('menuitemcheckbox', { name: 'Practice by hand' })
+    const open = page.getByRole('button', { name: 'Open sketchboard', exact: true })
+    await expect(trigger).toBeVisible()
+    const mode = await trigger.innerText()
+    await trigger.press('ArrowUp')
+    await expect(preference).toBeFocused()
+    await expect(preference).not.toBeChecked()
+    await page.keyboard.press('Space')
+    await expect(trigger).toBeFocused()
+    await expect(trigger).toHaveText(mode)
+    await expect(open).toBeVisible()
+    await open.click()
+    await expect(page.locator('[data-ink-pad]')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-ink-pad]')).toHaveCount(0)
+    await go(page, { name: 'home' })
+    await go(page, lesson)
+    await expect(open).toBeVisible()
+    await trigger.click()
+    await page.keyboard.press('End')
+    await expect(preference).toBeFocused()
+    await expect(preference).toBeChecked()
+    await page.keyboard.press('Enter')
+    await expect(open).toHaveCount(0)
+    await expect(trigger).toHaveText(mode)
+  } finally { await app.close() }
+})
+
 test('corrige cos 210° a mano junto al tutor y comprueba solo al pedirlo', async () => {
   const { page, app } = await launch({ home: homeWithDemoCourse() })
   try {

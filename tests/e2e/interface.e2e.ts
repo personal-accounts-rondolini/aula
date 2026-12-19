@@ -63,6 +63,7 @@ test('A4-P1-3 · el menú «Explore» de la lección enseña sus tres modos sin 
     const menu = page.getByRole('menu')
     await expect(menu).toBeVisible()
     await expect(menu.getByRole('menuitem')).toHaveCount(3)
+    await expect(menu.getByRole('menuitemcheckbox', { name: 'Practice by hand', checked: false })).toBeInViewport()
     const fit = await js<{ scroll: number; client: number; bottom: number; vh: number }>(page, `(() => { const m = document.querySelector('[role="menu"]'); const r = m.getBoundingClientRect(); return { scroll: m.scrollHeight, client: m.clientHeight, bottom: r.bottom, vh: innerHeight } })()`)
     expect(fit.scroll, JSON.stringify(size)).toBeLessThanOrEqual(fit.client + 1)
     expect(fit.bottom).toBeLessThanOrEqual(fit.vh)
