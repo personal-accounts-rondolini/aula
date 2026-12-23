@@ -3,8 +3,8 @@ import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isIP } from 'node:net'
-import { createServer, type Server } from 'node:https'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https'
+import { createServer as createHttpServer, type Server as HttpServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import * as oidc from 'openid-client'
 import { tr } from '@shared/ai/i18n'
 
@@ -15,8 +15,9 @@ interface Listener {
   clientSecret: string
   address: string
   port: number
-  cert: Buffer
-  key: Buffer
+  cert?: Buffer
+  key?: Buffer
+  behindReverseProxy?: boolean
   tailscale: boolean
 }
 
@@ -50,11 +51,7 @@ function readDirectory(value: unknown, origin: URL): ReadonlyMap<string, string>
   return routes
 }
 
-export function readBrowserConfig(file: string, directory: string): BrowserConfig {
-  const text = readFileSync(file, 'utf8')
-  let raw: Record<string, unknown>
-  try { raw = JSON.parse(text) } catch { throw new Error('Invalid JSON in OIDC configuration') }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid OIDC configuration')
+function parseBrowserConfig(raw: Record<string, unknown>, directory: string): BrowserConfig {
   function required(name: string): string {
     const val = raw[name]
     if (typeof val !== 'string' || !val.trim() || val !== val.trim()) throw new Error(`Missing or invalid OIDC field: ${name}`)
@@ -65,14 +62,16 @@ export function readBrowserConfig(file: string, directory: string): BrowserConfi
   if (httpsUrl(issuer).pathname.includes('/.well-known/')) throw new Error('Use the OIDC issuer identifier, not a discovery document URL')
   if (origin.pathname !== '/') throw new Error('OIDC origin must have no path')
   if (raw.tailscale !== undefined && typeof raw.tailscale !== 'boolean') throw new Error('Invalid OIDC tailscale switch')
+  if (raw.behindReverseProxy !== undefined && typeof raw.behindReverseProxy !== 'boolean') throw new Error('Invalid OIDC behindReverseProxy switch')
+  const behindReverseProxy = raw.behindReverseProxy === true
   if (raw.directory !== undefined && (raw.subject !== undefined || raw.tailscale === true)) throw new Error('An OIDC directory cannot host a personal library')
   const account = raw.directory === undefined ? { subject: required('subject') } : { directory: readDirectory(raw.directory, origin) }
   const tailscale = !account.directory && raw.tailscale !== false
   const address = raw.address === undefined ? '127.0.0.1' : required('address')
   const port = raw.port ?? 8443
   if (!isIP(address) || typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid OIDC listen address or port')
-  const config = { origin, issuer, ...account, tailscale, address, port, clientId: required('clientId'), clientSecret: required('clientSecret'),
-    cert: readFileSync(required('certFile')), key: readFileSync(required('keyFile')) }
+  const tls = behindReverseProxy ? {} : { cert: readFileSync(required('certFile')), key: readFileSync(required('keyFile')) }
+  const config: BrowserConfig = { origin, issuer, ...account, behindReverseProxy, tailscale, address, port, clientId: required('clientId'), clientSecret: required('clientSecret'), ...tls }
   // A typo while reusing a populated volume must not give another account its library.
   mkdirSync(directory, { recursive: true })
   const fileName = join(directory, 'oidc-owner.json')
@@ -83,6 +82,44 @@ export function readBrowserConfig(file: string, directory: string): BrowserConfi
     if (readFileSync(fileName, 'utf8') !== identity) throw new Error('This Aula volume already belongs to another OIDC identity. Use its original issuer/subject or a separate volume.')
   }
   return config
+}
+
+export function readBrowserConfig(file: string, directory: string): BrowserConfig {
+  const text = readFileSync(file, 'utf8')
+  let raw: Record<string, unknown>
+  try { raw = JSON.parse(text) } catch { throw new Error('Invalid JSON in OIDC configuration') }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid OIDC configuration')
+  return parseBrowserConfig(raw, directory)
+}
+
+function parseBoolEnv(val: string | undefined, name: string): boolean | undefined {
+  if (val === undefined || val === '') return undefined
+  if (val === 'true' || val === '1') return true
+  if (val === 'false' || val === '0') return false
+  throw new Error(`Invalid OIDC ${name} switch`)
+}
+
+function parsePortEnv(val: string | undefined): number | undefined {
+  if (val === undefined || val === '') return undefined
+  if (/^\d+$/.test(val)) return Number(val)
+  throw new Error('Invalid OIDC listen address or port')
+}
+
+export function readBrowserConfigFromEnv(env: NodeJS.ProcessEnv, directory: string): BrowserConfig {
+  const raw: Record<string, unknown> = {
+    origin: env.AULA_OIDC_ORIGIN,
+    issuer: env.AULA_OIDC_ISSUER,
+    clientId: env.AULA_OIDC_CLIENT_ID,
+    clientSecret: env.AULA_OIDC_CLIENT_SECRET,
+    subject: env.AULA_OIDC_SUBJECT,
+    address: env.AULA_OIDC_ADDRESS || undefined,
+    port: parsePortEnv(env.AULA_OIDC_PORT),
+    behindReverseProxy: parseBoolEnv(env.AULA_OIDC_BEHIND_REVERSE_PROXY, 'behindReverseProxy'),
+    tailscale: parseBoolEnv(env.AULA_OIDC_TAILSCALE, 'tailscale'),
+    certFile: env.AULA_OIDC_CERT_FILE || undefined,
+    keyFile: env.AULA_OIDC_KEY_FILE || undefined
+  }
+  return parseBrowserConfig(raw, directory)
 }
 
 const FLOW = '__Host-aula_oidc_flow'
@@ -100,7 +137,7 @@ interface Flow { state: string; nonce: string; verifier: string; until: number }
 type Serve = (req: IncomingMessage, res: ServerResponse) => Promise<void>
 
 export class OidcBrowser {
-  private server?: Server
+  private server?: HttpServer | HttpsServer
   private provider?: Promise<oidc.Configuration>
   private readonly flows = new Map<string, Flow>()
   private readonly sessions = new Map<string, { expires: number; timer: NodeJS.Timeout; responses: Set<ServerResponse> }>()
@@ -108,10 +145,13 @@ export class OidcBrowser {
   constructor(private readonly config: BrowserConfig, private readonly serve: Serve) {}
 
   async start(): Promise<void> {
-    const server = createServer({ cert: this.config.cert, key: this.config.key }, (req, res) => {
+    const onRequest = (req: IncomingMessage, res: ServerResponse) => {
       // The callback query can contain authorization codes: do not log the URL, headers or upstream error.
       void this.handle(req, res).catch(() => this.fail(res, 503, tr('No se pudo contactar con el proveedor de identidad.', 'Could not complete sign-in with the identity provider.')))
-    })
+    }
+    const server: HttpServer | HttpsServer = this.config.behindReverseProxy === true
+      ? createHttpServer(onRequest)
+      : createHttpsServer({ cert: this.config.cert!, key: this.config.key! }, onRequest)
     server.headersTimeout = 30_000
     server.requestTimeout = 0 // streamed materials can take longer; a session always has its own deadline
     server.on('upgrade', (_req, socket) => socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'))

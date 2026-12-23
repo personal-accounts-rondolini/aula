@@ -11,7 +11,7 @@ import type { RemoteStatus } from '@shared/ipc/remote'
 import { aiLocale, tr } from '@shared/ai/i18n'
 import { DeviceRegistry, type RemoteDeviceView } from '@main/services/remote/devices'
 import { UploadStore } from '@main/services/remote/uploads'
-import { readBrowserConfig } from '@main/services/remote/oidc'
+import { readBrowserConfig, readBrowserConfigFromEnv } from '@main/services/remote/oidc'
 import { isServerMode, serverHostname } from '@main/services/remote/server-mode'
 import { userFiles } from '@main/services/userFiles'
 import { writeFileAtomic } from '@main/services/fs'
@@ -56,7 +56,13 @@ class RemoteAccess {
     grant: (path, deviceId) => userFiles.grant(path, deviceId),
     revoke: (deviceId) => userFiles.revokeScope(deviceId)
   })
-  private readonly browser = this.headless && process.env.AULA_OIDC_CONFIG ? readBrowserConfig(process.env.AULA_OIDC_CONFIG, this.dir) : undefined
+  private readonly browser = this.headless
+    ? process.env.AULA_OIDC_CONFIG
+      ? readBrowserConfig(process.env.AULA_OIDC_CONFIG, this.dir)
+      : process.env.AULA_OIDC_ORIGIN
+        ? readBrowserConfigFromEnv(process.env, this.dir)
+        : undefined
+    : undefined
   private readonly server = new RemoteServer({
     devices: this.devices, uploads: this.uploads, rendererRoot: rendererRoot(), icon: join(__dirname, '../../resources/icon.png'), language: () => aiLocale(), version: app.getVersion(), proxyKey: this.proxyKey,
     cookieName: `aula_device_${installId(this.dir)}`,

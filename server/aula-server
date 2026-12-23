@@ -301,7 +301,7 @@ main() {
       code=$(printf '%s' "$out" | sed -n 's/.*"code":"\([0-9]*\)".*/\1/p')
       [ -n "$code" ] || die "$(t 'Aula no dio un código (mira «aula-server status»).' 'Aula did not give a code (see “aula-server status”).')"
       if [ "$owner" = true ]; then t "Código de propietario: $code" "Owner code: $code"; else t "Código para vincular un dispositivo: $code" "Code to link a device: $code"; fi
-      if [ -n "${AULA_OIDC_CONFIG:-}" ]; then
+      if [ -n "${AULA_OIDC_CONFIG:-}${AULA_OIDC_ORIGIN:-}" ]; then
         t "Escríbelo en Aula después de iniciar sesión. Vale 10 minutos." "Enter it in Aula after signing in. It is valid for 10 minutes."
       else
         t "Escríbelo en la app de Aula del dispositivo (con tu misma cuenta de Tailscale). Vale 10 minutos." "Type it in the Aula app on the device (signed in to the same Tailscale account). It is valid for 10 minutes."

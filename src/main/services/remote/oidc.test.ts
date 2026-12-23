@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import { OidcBrowser, readBrowserConfig } from './oidc'
+import { OidcBrowser, readBrowserConfig, readBrowserConfigFromEnv } from './oidc'
 
 const dir = mkdtempSync(join(tmpdir(), 'aula-oidc-'))
 const realm = 'https://login.example'
@@ -231,4 +231,66 @@ it('el portal elige por sub firmado, sin dar sesión ni reenviar el código y si
     await directory.stop()
     await new Promise<void>((resolve) => transport.close(() => resolve()))
   }
+})
+
+it('supports running behind a TLS reverse proxy via environment configuration', async () => {
+  const probe = createServer()
+  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve))
+  const freePort = (probe.address() as { port: number }).port
+  await new Promise<void>((resolve) => probe.close(() => resolve()))
+
+  const cfg = readBrowserConfigFromEnv({
+    AULA_OIDC_ORIGIN: origin,
+    AULA_OIDC_ISSUER: realm,
+    AULA_OIDC_CLIENT_ID: 'test-client',
+    AULA_OIDC_CLIENT_SECRET: 'test-secret',
+    AULA_OIDC_SUBJECT: 'alice-id',
+    AULA_OIDC_ADDRESS: '127.0.0.1',
+    AULA_OIDC_PORT: String(freePort),
+    AULA_OIDC_BEHIND_REVERSE_PROXY: 'true',
+    AULA_OIDC_TAILSCALE: 'false'
+  }, join(dir, 'env-proxy'))
+
+  expect(cfg.behindReverseProxy).toBe(true)
+  expect(cfg.tailscale).toBe(false)
+  expect(cfg.cert).toBeUndefined()
+  expect(cfg.key).toBeUndefined()
+
+  const proxyBrowser = new OidcBrowser(cfg, async (_req, res) => {
+    res.writeHead(200).end('Proxy Alice library')
+  })
+  await proxyBrowser.start()
+  try {
+    expect((await get('/auth/session', { host: 'wrong.example' }, 'GET', freePort)).statusCode).toBe(421)
+    const { path, flow } = await begin('alice-id', {}, { origin, port: freePort })
+    const cb = await get(path, { cookie: flow }, 'GET', freePort)
+    expect(cb.statusCode).toBe(303)
+    const sessionCookie = cb.headers['set-cookie']?.find((s) => s.startsWith('__Host-aula_oidc_session='))
+    expect(sessionCookie).toMatch(/Secure; HttpOnly; SameSite=Strict/)
+    const session = sessionCookie!.split(';')[0]
+    const page = await get('/', { cookie: session }, 'GET', freePort)
+    expect(page.statusCode).toBe(200)
+    expect(await textOf(page)).toBe('Proxy Alice library')
+  } finally {
+    await proxyBrowser.stop()
+  }
+})
+
+it('validates OIDC environment variables strictly', () => {
+  expect(() => readBrowserConfigFromEnv({
+    AULA_OIDC_ORIGIN: origin,
+    AULA_OIDC_ISSUER: realm,
+    AULA_OIDC_CLIENT_ID: 'test-client',
+    AULA_OIDC_SUBJECT: 'alice-id',
+    AULA_OIDC_BEHIND_REVERSE_PROXY: 'true'
+  }, join(dir, 'env-missing-secret'))).toThrow('clientSecret')
+
+  expect(() => readBrowserConfigFromEnv({
+    AULA_OIDC_ORIGIN: origin,
+    AULA_OIDC_ISSUER: realm,
+    AULA_OIDC_CLIENT_ID: 'test-client',
+    AULA_OIDC_CLIENT_SECRET: 'test-secret',
+    AULA_OIDC_SUBJECT: 'alice-id',
+    AULA_OIDC_BEHIND_REVERSE_PROXY: 'maybe'
+  }, join(dir, 'env-invalid-switch'))).toThrow('behindReverseProxy')
 })

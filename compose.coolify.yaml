@@ -1,5 +1,6 @@
-# Docker Compose per deploy diretto su Coolify dal branch deploy/italian-server.
-# Non apre porte pubbliche: i dispositivi accedono tramite la tua rete privata Tailscale (http://aula-server).
+# Docker Compose per deploy diretto su Coolify dal branch prod.
+# Traefik di Coolify termina HTTPS (Let's Encrypt) e inoltra in HTTP sulla rete privata Docker alla porta 8443.
+# La porta 8443 non viene mai esposta sull'host; l'accesso e protetto da OIDC (Keycloak) + pairing dispositivo.
 services:
   aula:
     build:
@@ -8,14 +9,22 @@ services:
     restart: unless-stopped
     stop_grace_period: 20s
     shm_size: 1gb
+    expose:
+      - "8443"
     volumes:
       - aula-data:/data
     environment:
-      AULA_TAILNET_HOSTNAME: aula-server
       TZ: Europe/Rome
       LANG: it_IT.UTF-8
-      # Opzionale: genera una Auth Key su Tailscale (non taggata) per collegare il nodo senza login manuale
-      # TS_AUTHKEY: tskey-auth-...
+      AULA_OIDC_ORIGIN: ${AULA_OIDC_ORIGIN:-https://aula.alessandrorondolini.it}
+      AULA_OIDC_ISSUER: ${AULA_OIDC_ISSUER:-https://auth.alessandrorondolini.it/realms/personal}
+      AULA_OIDC_CLIENT_ID: ${AULA_OIDC_CLIENT_ID:-aula}
+      AULA_OIDC_CLIENT_SECRET: ${AULA_OIDC_CLIENT_SECRET:?Imposta AULA_OIDC_CLIENT_SECRET in Coolify}
+      AULA_OIDC_SUBJECT: ${AULA_OIDC_SUBJECT:?Imposta AULA_OIDC_SUBJECT in Coolify}
+      AULA_OIDC_ADDRESS: 0.0.0.0
+      AULA_OIDC_PORT: "8443"
+      AULA_OIDC_BEHIND_REVERSE_PROXY: "true"
+      AULA_OIDC_TAILSCALE: "false"
 
 volumes:
   aula-data:
