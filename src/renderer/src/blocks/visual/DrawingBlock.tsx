@@ -3,6 +3,8 @@
 // reloj que desplazan, giran o llevan elementos por un recorrido) y construirse paso a paso (cada paso muestra su etapa,
 // lleva los deslizadores a sus valores y rodea en ladrillo lo que importa). En papel y con «Reducir movimiento», quieto:
 // la imagen en reposo (el reloj y los deslizadores siguen funcionando a mano, sin arrancar solos).
+import { UnavailableMolecule } from './shared/UnavailableMolecule'
+import { unavailableMoleculeFigure } from '@engine/drawing/molecule'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Icon, useTheme } from '@renderer/design'
@@ -10,6 +12,8 @@ import type { BlockOf } from '@shared/schema/blocks'
 import type { SimParam } from '@shared/schema/visual'
 import { RichText } from '@renderer/lib/RichText'
 import { contentLang } from '@renderer/lib/contentLanguage'
+import type { FrameReceiver } from '@renderer/lib/figureExport/marked'
+import { useMarking } from '../ask/AskLayer'
 import { FigureExportAction } from '@renderer/lib/figureExport/FigureExportAction'
 import { captureDrawingPng } from '@renderer/lib/figureExport/drawing'
 import type { DrawingCaptureHandle } from '@renderer/lib/figureExport/drawingState'
@@ -22,25 +26,39 @@ import { DrawingCanvas } from './shared/DrawingCanvas'
 import { Clock, ParamSlider } from './shared/SimControls'
 import { useSimClock } from './shared/useSimClock'
 import { Caption, useInView, useInk, useSize } from './shared/ui'
+import { StudyPage } from './StudyPage'
+import { distinctShotTitles, filmFromDrawing } from '@engine/drawing/film'
+import { FilmPlayer } from './FilmPlayer'
 import { DrawingSteps, PrintedDrawingSteps } from './DrawingSteps'
 
 /** Cada cuánto avanza un paso al pulsar «Ver». */
 const STEP_MS = 3200
 
-export default function DrawingBlock({ block, ctx }: BlockProps<BlockOf<'drawing'>>) {
+export default function DrawingBlock(props: BlockProps<BlockOf<'drawing'>>) {
+  if (props.ctx.inPrompt && unavailableMoleculeFigure(props.block)) return <UnavailableMolecule />
+  return <DrawingBlockContent {...props} />
+}
+
+function DrawingBlockContent({ block, ctx }: BlockProps<BlockOf<'drawing'>>) {
   const { t, i18n } = useTranslation('visual')
   const ink = useInk(ctx.hue)
   const { reducedMotion } = useTheme()
   const { W, H } = canvasSize(block.width, block.height)
+  const marking = useMarking()
   const exportRef = useRef<DrawingCaptureHandle | null>(null)
   const [box, size] = useSize<HTMLDivElement>()
   const seen = useInView(box, true, '-40px')
   const onScreen = useInView(box, false, '80px')
   const printing = ctx.mode === 'print'
+  const film = useMemo(() => !printing && !ctx.inPrompt ? filmFromDrawing(block) : undefined, [block, printing, ctx.inPrompt])
+  const [overview, setOverview] = useState(false)
+  const [pageOpen, setPageOpen] = useState(block.playback === 'page')
+  const activity = film && pageOpen && !overview && !marking
+  const screening = film && !overview
   const animate = !printing && !reducedMotion
   const maxW = Math.min(W * 1.6, ctx.mode === 'chat' ? 560 : 760)
   const label = [block.title, block.caption].filter(Boolean).join('. ') || t('drawing')
-  const sep = (ctx.language || i18n.language).startsWith('en') ? '.' : ','
+  const sep = /^(en|zh)\b/i.test(ctx.language || i18n.language) ? '.' : ','
 
   // movimiento: deslizadores y reloj (en papel, la imagen en reposo)
   const params = useMemo(() => saneDrawParams(block.params ?? []), [block.params])
@@ -79,6 +97,12 @@ export default function DrawingBlock({ block, ctx }: BlockProps<BlockOf<'drawing
   useEffect(() => () => cancelAnimationFrame(glide.current), [])
 
   const { pause: pauseClock } = clock
+  useEffect(() => {
+    if (!marking) return
+    pauseClock()
+    setPlayingSteps(false)
+    cancelAnimationFrame(glide.current)
+  }, [marking, pauseClock])
   const stepRef = useRef(step)
   stepRef.current = step
   const go = useCallback((k: number | null, auto = false) => {
@@ -129,13 +153,13 @@ export default function DrawingBlock({ block, ctx }: BlockProps<BlockOf<'drawing
     [moves, block.items, restShapes, engine, values, block.time, clock.now]
   )
 
-  const capturePng = useCallback((signal: AbortSignal): Promise<Uint8Array> => {
+  const capturePng = useCallback((signal: AbortSignal, receive?: FrameReceiver): Promise<Uint8Array> => {
     const handle = exportRef.current
     if (!handle) return Promise.reject(new Error('Drawing is unavailable'))
     const language = contentLang(ctx.language || i18n.language)
     // Congela el frame interpolado ya visible antes de la primera espera de fuentes o IPC.
     const scene = handle.freeze(language.lang || 'es', language.dir || 'ltr')
-    return captureDrawingPng(scene, signal)
+    return captureDrawingPng(scene, signal, receive)
   }, [ctx.language, i18n.language])
 
   const tm = block.time
@@ -147,36 +171,42 @@ export default function DrawingBlock({ block, ctx }: BlockProps<BlockOf<'drawing
       <figure className="flex flex-col gap-2 m-0">
         {(block.title || !printing) && (
           <div className="flex items-start justify-between gap-3">
-            {block.title ? <figcaption className="font-serif text-[19px] leading-[26px] font-medium text-text"><RichText text={block.title} inline /></figcaption> : <span />}
-            {!printing && <FigureExportAction kind="drawing" capturePng={capturePng} />}
+            {block.title && !activity ? <figcaption className="font-serif text-[19px] leading-[26px] font-medium text-text"><RichText text={block.title} inline /></figcaption> : <span />}
+            {film && <div className="flex flex-wrap justify-end gap-1">
+              {!overview && distinctShotTitles(film.shots.map(s => s.title)) && <Button size="sm" variant="ghost" disabled={marking} onClick={() => setPageOpen(!pageOpen)}>{t(pageOpen ? 'film.watch' : 'activity.open')}</Button>}
+              <Button variant="ghost" size="sm" disabled={marking} onClick={() => { setOverview(!overview); if (overview) setPageOpen(false) }}>{t(overview ? 'film.watch' : 'diagram.all')}</Button>
+            </div>}
+            {!printing && !screening && <FigureExportAction kind="drawing" capturePng={capturePng} />}
           </div>
         )}
-        <div className="w-full flex justify-center">
-          <div ref={box} className="relative w-full" style={{ maxWidth: maxW, aspectRatio: `${W} / ${H}` }}>
-            {size.width > 0 && (
-              <DrawingCanvas
-                exportRef={exportRef}
-                items={block.items}
-                W={W}
-                H={H}
-                pixelWidth={size.width}
-                animate={animate}
-                play={seen}
-                frame={frame}
-                show={step === null ? undefined : state.show}
-                focus={focus}
-                hand={block.style === 'hand'}
-                seed={block.id}
-                askParts={printing ? false : ctx.inPrompt ? 'visible' : true}
-                label={label}
-              />
-            )}
+        {activity ? <StudyPage film={film} title={label} onInteract={() => ctx.onInteract?.(block.id, 'drawing-play')} /> : screening ? <FilmPlayer key={block.id} film={film} marking={marking} title={label} onInteract={() => ctx.onInteract?.(block.id, 'drawing-play')} /> : (
+          <div className="w-full flex justify-center">
+            <div ref={box} className="relative w-full" style={{ maxWidth: maxW, aspectRatio: `${W} / ${H}` }}>
+              {size.width > 0 && (
+                <DrawingCanvas
+                  exportRef={exportRef}
+                  items={block.items}
+                  W={W}
+                  H={H}
+                  pixelWidth={size.width}
+                  animate={animate}
+                  play={seen}
+                  frame={frame}
+                  show={step === null ? undefined : state.show}
+                  focus={focus}
+                  hand={block.style === 'hand'}
+                  seed={block.id}
+                  askParts={printing ? false : ctx.inPrompt ? 'visible' : true}
+                  label={label}
+                />
+              )}
+            </div>
           </div>
-        </div>
+        )}
         <Caption text={block.caption} />
       </figure>
       {hasControls && (
-        <div className="flex flex-col gap-3 rounded-[16px] bg-fill1 px-4 py-3" role="group" aria-label={t('draw.controls')}>
+        <div className="flex flex-col gap-3 rounded-[16px] bg-fill1 px-4 py-3" role="group" inert={marking} aria-label={t('draw.controls')}>
           {tm && bounds && (
             <Clock
               interactive
@@ -210,8 +240,8 @@ export default function DrawingBlock({ block, ctx }: BlockProps<BlockOf<'drawing
           </div>
         </div>
       )}
-      {steps.length > 0 && (
-        <DrawingSteps steps={steps} step={step} playing={playingSteps} onGo={(k) => go(k)} onToggle={toggleSteps} onAll={() => go(null)} reduced={reducedMotion} />
+      {!screening && steps.length > 0 && (
+        <div inert={marking}><DrawingSteps steps={steps} step={step} playing={playingSteps} onGo={(k) => go(k)} onToggle={toggleSteps} onAll={() => go(null)} reduced={reducedMotion} /></div>
       )}
       {printing && (block.steps?.length ?? 0) > 0 && <PrintedDrawingSteps steps={block.steps ?? []} />}
     </div>

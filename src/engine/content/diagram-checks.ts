@@ -2,7 +2,8 @@
 // que se dibuja, de los pasos que construyen la figura y de los matices de «comparar». Mensajes en español y con la ruta exacta: los lee la IA que escribe el contenido.
 // Reglas de las plantillas adaptadas de Sketchy (https://github.com/ddkbs/sketchy), MIT © 2026 ddkbs: src/scene/builder.ts.
 import type { CompareBlock, ContentIssue, DiagramBlock, IssueSeverity } from '@shared/schema'
-import { DIAGRAM_MAX_EDGES, DIAGRAM_MAX_NODES, mindmapTree, revealedAt, vennModel, vennRegions } from './diagram-forms'
+import { DIAGRAM_MAX_EDGES, DIAGRAM_MAX_NODES, mindmapTree, orderedDiagramForm, revealedAt, vennModel, vennRegions } from './diagram-forms'
+import { diagramNodeGroups } from './diagram-groups'
 
 const issue = (severity: IssueSeverity, path: string, message: string): ContentIssue => ({ severity, path, message })
 
@@ -11,6 +12,7 @@ const FORM_DETAIL_CHARS = 200
 
 export function checkDiagramForm(b: DiagramBlock, path: string): ContentIssue[] {
   const out: ContentIssue[] = []
+  diagramNodeGroups(b, (field, message) => out.push(issue('warning', path + '.nodeGroups' + field, message)))
   // lo que pasa del tope no se dibuja: que no se pierda sin avisar (vale para todos los diagramas). Aviso y no error: el chat
   // y las diapositivas descartan los bloques con errores, y estos se dibujaban (con el tope) en los chats ya guardados
   if (b.nodes.length > DIAGRAM_MAX_NODES) out.push(issue('warning', path + '.nodes', `${b.nodes.length} nodos: solo se dibujan los ${DIAGRAM_MAX_NODES} primeros; divide el diagrama.`))
@@ -22,6 +24,12 @@ export function checkDiagramForm(b: DiagramBlock, path: string): ContentIssue[] 
     })
   }
   switch (b.form) {
+    case 'matrix2x2':
+      if (!orderedDiagramForm(b)) out.push(issue('warning', path, 'Una matriz 2×2 necesita cuatro nodos en orden de lectura y ninguna flecha. Este contenido se mostrará como mapa conceptual.'))
+      break
+    case 'timeline':
+      if (!orderedDiagramForm(b)) out.push(issue('warning', path, 'Una cronología necesita dos o más hitos en orden. Omite las flechas o enlaza cada hito con el siguiente. Este contenido se mostrará como flujo.'))
+      break
     case 'pyramid': case 'funnel':
       if (b.edges.length) out.push(issue('info', path + '.edges', `Las flechas no se dibujan en una ${b.form === 'pyramid' ? 'pirámide' : 'embudo'}: el orden de \`nodes\` (de arriba abajo) ya da los niveles.`))
       if (b.nodes.length > 9) out.push(issue('warning', path + '.nodes', `${b.nodes.length} niveles: como mucho 9 (agrupa los parecidos).`))

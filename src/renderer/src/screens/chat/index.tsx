@@ -8,7 +8,8 @@ import { studentTextOf } from '@engine/assistant/trust'
 import type { TutorContext } from '@shared/assistant/types'
 import { Trans, useTranslation } from 'react-i18next'
 import { LayoutGroup, motion } from 'motion/react'
-import { AulaMark, Button, Drawer, Icon, InkSpot, cx, toast, useMarkPhase } from '@renderer/design'
+import { AulaMark, Button, Drawer, Icon, cx, toast, useMarkPhase } from '@renderer/design'
+import { moveNotebook } from '@renderer/tools/ink/session'
 import { useRoute } from '@renderer/app/router'
 import { useRpc } from '@renderer/lib/useRpc'
 import { useScreenTitle } from '@renderer/app/title'
@@ -17,6 +18,7 @@ import { isDemo } from '@renderer/lib/demo'
 import { showsAsSample } from '@renderer/lib/sample'
 import { useConversation, useThreads, type Draft } from './data'
 import { usePendingDeletes } from './deletion'
+import { useMessageJump, type ChatTarget } from './messageJump'
 import { ThreadList } from './ThreadList'
 import { Conversation } from './Conversation'
 import { Composer, type ComposerHandle } from './Composer'
@@ -31,6 +33,11 @@ export default function ChatScreen() {
   const [activeId, setActiveId] = useState<string | null>(route.name === 'chat' ? route.conversation ?? null : null)
   const conv = useConversation(activeId)
   const { thread, setThread, busy } = conv
+  const chatRoot = useRef<HTMLDivElement>(null)
+  const [target, setTarget] = useState<ChatTarget | null>(null)
+  // undefined: sin salto. null: volvemos a una conversación nueva, con el borrador intacto.
+  const [previous, setPrevious] = useState<string | null | undefined>(undefined)
+  useMessageJump(chatRoot, thread, target)
   const [listOpen, setListOpen] = useState(false)
   const composer = useRef<ComposerHandle>(null)
   const prompt = route.name === 'chat' ? route.prompt : undefined
@@ -38,7 +45,11 @@ export default function ChatScreen() {
 
   const routeConversation = route.name === 'chat' ? route.conversation : undefined
   useEffect(() => {
-    if (routeConversation) setActiveId(routeConversation)
+    if (routeConversation) {
+      setTarget(null)
+      setPrevious(undefined)
+      setActiveId(routeConversation)
+    }
   }, [routeConversation])
   // en demostración se abre la primera conversación al entrar, solo una vez (después «Nueva conversación» debe quedarse vacía)
   const demoPicked = useRef(false)
@@ -61,11 +72,14 @@ export default function ChatScreen() {
     }
   }, [pendingDeletes, activeId, setThread])
   const send = async (draft: Draft) => {
+    setTarget(null)
+    setPrevious(undefined)
     try {
       let id = activeId
       if (!id || missing) {
         const th = await api.invoke('chat.newThread', undefined)
         id = th.id
+        moveNotebook('chat:new', 'chat:' + id)
         setActiveId(id)
         setThread(th)
       }
@@ -83,11 +97,29 @@ export default function ChatScreen() {
     const m = await conv.cancel(id)
     if (m) composer.current?.restore(studentTextOf(m), m.mentions)
   }
+  const openAt = (threadId: string, messageId?: string) => {
+    setPrevious((before) => threadId === before ? undefined : before)
+    setTarget(messageId ? { threadId, messageId } : null)
+    setActiveId(threadId)
+    setListOpen(false)
+  }
+  const openResult = (threadId: string, messageId?: string) => {
+    if (threadId !== activeId && previous === undefined) setPrevious(activeId)
+    openAt(threadId, messageId)
+  }
   const open = (id: string) => {
+    setTarget(null)
+    setPrevious(undefined)
     setActiveId(id)
     setListOpen(false)
   }
   const startNew = () => {
+    moveNotebook('chat:new')
+    returnToDraft()
+  }
+  const returnToDraft = () => {
+    setTarget(null)
+    setPrevious(undefined)
     setActiveId(null)
     setThread(null)
     setListOpen(false)
@@ -102,9 +134,9 @@ export default function ChatScreen() {
       <div className="aula-chat-paper @container flex min-h-0 flex-1 gap-4 px-4 pb-4 @lg:px-6">
         {/* las conversaciones, sobre el papel y separadas por un filete (no es un objeto: no va en tarjeta) */}
         <div className="hidden @4xl:flex w-[268px] shrink-0 flex-col border-r border-rule pr-4 pt-1">
-          <ThreadList threads={threads} active={activeId} onOpen={open} onNew={startNew} />
+          <ThreadList threads={threads} active={activeId} onOpen={open} onOpenAt={openResult} onNew={startNew} />
         </div>
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div ref={chatRoot} className="relative flex min-w-0 flex-1 flex-col">
           {/* ventana estrecha: la lista no cabe al lado; se abre en un panel */}
           <div className="@4xl:hidden flex items-center gap-1.5 pt-1">
             <Button size="sm" variant="secondary" icon={<Icon name="chat" size={14} />} onClick={() => setListOpen(true)} aria-haspopup="dialog">
@@ -115,16 +147,24 @@ export default function ChatScreen() {
               {t('newShort')}
             </Button>
           </div>
+          {previous !== undefined && (!previous || threads.some((item) => item.id === previous)) && (
+            <div className="mx-auto w-full max-w-[780px] px-2 pt-1">
+              <Button size="sm" variant="ghost" icon={<Icon name="chevron-left" size={14} />}
+                onClick={() => previous ? open(previous) : returnToDraft()}>{t('history.return')}</Button>
+            </div>
+          )}
           <Conversation
             conv={conv}
+            threads={threads}
+            onOpenAt={openAt}
             language={i18n.language}
             onCancelQueued={(id) => void cancel(id)}
-            empty={emptyView}
+            empty={activeId && !thread ? null : emptyView}
             contentClassName="mx-auto max-w-[var(--content-prose)] px-2 pt-5 pb-6"
             jumpClassName="max-w-[var(--content-composer)] px-2"
           />
           <div className="mx-auto w-full max-w-[var(--content-composer)] px-2">
-            <Composer ref={composer} key={prompt ?? 'composer'} initial={prompt ?? ''} busy={busy.busy} awaiting={conv.awaiting} autoFocus onSend={(d) => void send(d)} onStop={conv.stop} />
+            <Composer ref={composer} threadId={activeId ?? undefined} key={prompt ?? 'composer'} initial={prompt ?? ''} busy={busy.busy} awaiting={conv.awaiting} autoFocus onSend={(d) => void send(d)} onStop={conv.stop} />
             <div className={cx('t-caption text-center mt-2', !spoken && 'invisible')} aria-hidden={!spoken || undefined}>{t('disclaimer')}</div>
           </div>
         </div>
@@ -132,7 +172,7 @@ export default function ChatScreen() {
           <div className="h-full p-4">
             {/* la selección que se desliza no salta desde la lista escondida */}
             <LayoutGroup id="chat-threads-drawer">
-              <ThreadList threads={threads} active={activeId} onOpen={open} onNew={startNew} />
+              <ThreadList threads={threads} active={activeId} onOpen={open} onOpenAt={openResult} onNew={startNew} />
             </LayoutGroup>
           </div>
         </Drawer>
@@ -169,11 +209,13 @@ function EmptyOpening({ busy, onAsk }: { busy: boolean; onAsk: (text: string) =>
     <div data-chat-opening className="mx-auto grid w-full max-w-[var(--content-reading)] grid-cols-[100px_minmax(0,1fr)] gap-x-6 pt-[9vh] text-left phone:grid-cols-1 phone:gap-y-2 phone:pt-[4vh]">
       {/* el flexo encendido sobre la mesa, pequeño, en el margen de lo que dice Aula (mientras piensa, su marca) */}
       <div className="pt-1">
-        {busy ? <div className="grid h-[84px] w-[100px] place-items-center text-text phone:h-[56px] phone:w-[66px]"><AulaMark size={48} state={mark} hover /></div> : <InkSpot name="lamp" className="h-[84px] w-[100px] phone:h-[56px] phone:w-[66px]" />}
+        <div className="grid h-[84px] w-[100px] place-items-center text-text phone:h-[56px] phone:w-[66px]">
+          <AulaMark size={84} state={mark} draw={!busy} alive hover className="phone:!size-[56px]" />
+        </div>
       </div>
       <motion.div className="min-w-0" initial={false} animate={{ opacity: ready ? 1 : 0 }} transition={{ duration: 0.25 }} aria-busy={!ready || undefined}>
         <h1 className="font-serif text-[2rem] leading-[calc(38rem/15)] tracking-[-0.3px] text-text text-balance phone:text-[1.6rem] phone:leading-[1.25]">{ready ? title : '\u00a0'}</h1>
-        <p className="mt-2 font-serif text-[calc(18rem/15)] leading-[calc(27rem/15)] text-text2 text-pretty">
+        <p className="mt-2 text-[calc(16rem/15)] leading-[calc(27rem/15)] text-text2 text-pretty">
           {ready ? (pending.length ? t('opening.pending', { list: pending.join(t('opening.and')) }) : opening ? t('opening.ready') : t('emptyBody')) : '\u00a0'}
         </p>
         {/* tres ideas sacadas de sus cursos, como una lista con filetes (no chips) */}

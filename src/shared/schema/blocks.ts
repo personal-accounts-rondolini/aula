@@ -6,20 +6,21 @@
 import { IDs } from '@engine/base/ids'
 import type { JSONObject, JSONValue } from '@engine/base/json'
 import {
-  bool, bounded, fallbackID, flexRow, flexStr, int, isObj, list, nested, num, pickKeys, prune, put, str, strings, tooDeep, uniquifyIDs, vStr,
+  bool, bounded, fallbackID, flexNum, flexRow, flexStr, int, isObj, list, nested, num, pickKeys, prune, put, str, strings, tooDeep, uniquifyIDs, vStr,
   type ItemID, type Obj
 } from './coding'
 import {
   decodeDrawing, decodeFormulaItem, decodeSourceRef, encodeDrawing, encodeFormulaItem, encodeSourceRef,
   type DrawingBlock, type FormulaItem, type SourceRef
 } from './common'
-import { parseCompareMode, parseCompareTone, parseDiagramForm, FORM_BASE, type CompareMode, type CompareTone, type DiagramForm } from './diagramForms'
+import { parseCompareMode, parseCompareTone, resolveDiagramForm, FORM_BASE, type CompareMode, type CompareTone, type DiagramForm } from './diagramForms'
 import { decodeExercise, encodeExercise, type Exercise } from './exercises'
 import { decodeExploreParam, decodePlotSpec, encodeExploreParam, encodePlotSpec, makePlotSpec, type ExploreParam, type PlotSpec } from './plot'
 import {
   decodeLabeled, decodeMap, decodeModel3D, decodeSimulation, encodeLabeled, encodeMap, encodeModel3D, encodeSimulation,
   type LabeledBlock, type MapBlock, type Model3DBlock, type SimulationBlock
 } from './visual'
+import { decodeDataStructure, encodeDataStructure, type DataStructure } from './dataStructure'
 import { decodeStructure, encodeStructure, routeStructureType, type StructureBlock } from './structure'
 
 // MARK: Tipos de bloque
@@ -108,6 +109,7 @@ export type DiagramKind = (typeof DIAGRAM_KINDS)[number]
 export const DIAGRAM_SHAPES = ['box', 'round', 'diamond', 'circle', 'note'] as const
 export type DiagramShape = (typeof DIAGRAM_SHAPES)[number]
 export interface DiagramNode { id: string; label: string; shape: DiagramShape; color?: string; detail?: string }
+export interface DiagramNodeGroup { label: string; nodes: string[] }
 export interface DiagramEdge { from: string; to: string; label?: string; dashed: boolean; arrow: boolean }
 /** Paso de un proceso animado: resalta nodos y flechas y explica qué pasa. */
 export interface DiagramStep {
@@ -129,6 +131,7 @@ export interface DiagramBlock {
   /** "lr" (izquierda→derecha) | "tb" (arriba→abajo) */
   direction: string
   nodes: DiagramNode[]
+  nodeGroups?: DiagramNodeGroup[]
   edges: DiagramEdge[]
   caption?: string
   /** Pasos animados (opcional). */
@@ -175,7 +178,7 @@ export interface StepsBlock { title?: string; steps: StepItem[] }
 
 export interface CompareRow { label?: string; left: string; right: string; /** «key» destaca la fila; «same», lo común. */ tone?: CompareTone }
 export interface CompareBlock { title?: string; leftTitle: string; rightTitle: string; rows: CompareRow[]; /** «analogy»: concepto real ↔ algo cotidiano. */ mode?: CompareMode }
-export { DIAGRAM_FORMS, FORM_BASE, COMPARE_TONES, COMPARE_MODES, parseDiagramForm, parseCompareTone, parseCompareMode, type DiagramForm, type CompareTone, type CompareMode } from './diagramForms'
+export { DIAGRAM_FORMS, FORM_BASE, COMPARE_TONES, COMPARE_MODES, parseDiagramForm, resolveDiagramForm, parseCompareTone, parseCompareMode, type DiagramForm, type CompareTone, type CompareMode } from './diagramForms'
 
 export interface FormulasBlock { title?: string; items: FormulaItem[] }
 
@@ -215,6 +218,7 @@ export type BlockBody =
   | ({ type: 'chart' } & ChartBlock)
   | ({ type: 'numberline' } & NumberLineBlock)
   | ({ type: 'diagram' } & DiagramBlock)
+  | ({ type: 'datastructure' } & DataStructure)
   | ({ type: 'drawing' } & DrawingBlock)
   | ({ type: 'timeline' } & TimelineBlock)
   | ({ type: 'image' } & ImageBlock)
@@ -241,7 +245,7 @@ export type BlockOf<T extends BlockType> = Extract<Block, { type: T }>
 /** Nombres canónicos de tipo (los que usa el JSON y los que ve la IA). */
 export const BLOCK_TYPES = ['text', 'math', 'callout', 'example', 'plot', 'explore', 'table', 'chart', 'numberline', 'diagram', 'drawing',
   'timeline', 'image', 'steps', 'compare', 'formulas', 'predict', 'spot', 'tryit', 'recap', 'code', 'quote',
-  'labeled', 'model3d', 'simulation', 'map', 'structure'] as const
+  'labeled', 'model3d', 'simulation', 'map', 'structure', 'datastructure'] as const
 
 /** Nombre del tipo como se guarda (el original en los desconocidos). */
 export const blockTypeName = (b: Block): string => (b.type === 'unknown' ? b.rawType : b.type)
@@ -275,6 +279,7 @@ export function canonicalBlockType(raw: string): string {
     case 'table': case 'grid': return 'table'
     case 'timeline': case 'chronology': return 'timeline'
     case 'diagram': return 'diagram'
+    case 'datastructure': return 'datastructure'
     case 'drawing': return 'drawing'
     case 'callout': return 'callout'
     case 'example': return 'example'
@@ -313,11 +318,14 @@ function decodeExampleStep(raw: unknown): ExampleStep | undefined {
 function decodeChartPoint(raw: unknown): ChartPoint | undefined {
   if (!isObj(raw)) return undefined
   const highlight = bool(raw, 'highlight') ?? (str(raw, 'tone') === 'accent' ? true : undefined)
-  return prune({ label: flexStr(raw, 'label'), x: num(raw, 'x'), y: num(raw, 'y') ?? 0, highlight: highlight ? true : undefined })
+  const y = flexNum(raw, 'y')
+  if (y === undefined || !Number.isFinite(y)) return undefined
+  return prune({ label: flexStr(raw, 'label'), x: flexNum(raw, 'x'), y, highlight: highlight ? true : undefined })
 }
 function decodeChartSeries(raw: unknown, d: number): ChartSeries | undefined {
   if (!isObj(raw)) return undefined
-  return prune({ name: flexStr(raw, 'name') ?? '', color: str(raw, 'color'), points: list(raw, 'points', decodeChartPoint, d) })
+  const points = list(raw, 'points', decodeChartPoint, d)
+  return prune({ name: flexStr(raw, 'name') ?? '', color: str(raw, 'color'), points })
 }
 /** «hbar» y compañía: barras horizontales (kind bar + horizontal). */
 const HORIZONTAL_KINDS = ['hbar', 'barh', 'horizontalbar', 'horizontal-bar', 'horizontal_bar', 'bar-horizontal']
@@ -348,6 +356,10 @@ function decodeDiagramNode(raw: unknown): DiagramNode | undefined {
   if (!isObj(raw)) return undefined
   const id = flexStr(raw, 'id') ?? IDs.short(4)
   return prune({ id, label: flexStr(raw, 'label') ?? id, shape: lowerEnum(raw, 'shape', DIAGRAM_SHAPES, 'box'), color: str(raw, 'color'), detail: str(raw, 'detail') })
+}
+function decodeDiagramNodeGroup(raw: unknown): DiagramNodeGroup | undefined {
+  if (!isObj(raw)) return undefined
+  return { label: str(raw, 'label') ?? '', nodes: strings(raw, 'nodes') }
 }
 function decodeDiagramEdge(raw: unknown): DiagramEdge | undefined {
   if (!isObj(raw)) return undefined
@@ -396,7 +408,7 @@ function decodeCompareRow(raw: unknown): CompareRow | undefined {
 }
 
 /** La forma del diagrama: `form`, o un `kind` o un tipo de bloque que la nombre («pyramid», «mapamental»…). */
-const diagramForm = (c: Obj, rawType: string): DiagramForm | undefined => parseDiagramForm(str(c, 'form')) ?? parseDiagramForm(str(c, 'kind')) ?? parseDiagramForm(rawType)
+const diagramForm = (c: Obj, rawType: string): DiagramForm | undefined => resolveDiagramForm(str(c, 'form'), str(c, 'kind'), rawType)
 
 function decodePredictOption(raw: unknown): PredictOption | undefined {
   if (!isObj(raw)) return undefined
@@ -447,9 +459,16 @@ function decodeBody(type: string, rawType: string, c: Obj, d: number): BlockBody
       })
     case 'diagram': {
       const form = diagramForm(c, rawType)
+      const nodes = list(c, 'nodes', decodeDiagramNode, d)
+      const groups = list(c, 'nodeGroups', decodeDiagramNodeGroup, d)
+      const edges = list(c, 'edges', decodeDiagramEdge, d)
+      // Se guardan las flechas de la cronología para que el flujo también se vea en versiones anteriores.
+      if (form === 'timeline' && !edges.length) {
+        for (let i = 1; i < nodes.length; i++) edges.push({ from: nodes[i - 1].id, to: nodes[i].id, dashed: false, arrow: true })
+      }
       return prune({
         type, kind: form ? FORM_BASE[form] : lowerEnum(c, 'kind', DIAGRAM_KINDS, 'flow'), form, build: bool(c, 'build') === true ? true : undefined, title: str(c, 'title'), direction: normalizeDiagramDirection(str(c, 'direction')),
-        nodes: list(c, 'nodes', decodeDiagramNode, d), edges: list(c, 'edges', decodeDiagramEdge, d), caption: str(c, 'caption'),
+        nodes, edges, nodeGroups: groups.length ? groups : undefined, caption: str(c, 'caption'),
         steps: list(c, 'steps', decodeDiagramStep, d).slice(0, 60)
       })
     }
@@ -479,6 +498,7 @@ function decodeBody(type: string, rawType: string, c: Obj, d: number): BlockBody
     case 'model3d': return { type, ...decodeModel3D(c, d)! }
     case 'simulation': return { type, ...decodeSimulation(c, d)! }
     case 'map': return { type, ...decodeMap(c, d)! }
+    case 'datastructure': return { type, ...decodeDataStructure(c) }
     case 'structure': return { type, ...decodeStructure(c, d)! }
     default: return undefined
   }
@@ -587,6 +607,7 @@ function encodeBody(b: BlockBody): JSONObject {
       if (b.build) out.build = true
       out.nodes = b.nodes.map((n) => pickKeys(n, ['id', 'label', 'shape', 'color', 'detail']))
       out.edges = b.edges.map((e) => pickKeys(e, ['from', 'to', 'label', 'dashed', 'arrow']))
+      if (b.nodeGroups?.length) out.nodeGroups = b.nodeGroups.map(group => ({ label: group.label, nodes: [...group.nodes] }))
       put(out, 'caption', b.caption)
       if (b.steps.length) out.steps = b.steps.map(encodeDiagramStep)
       return out
@@ -643,6 +664,7 @@ function encodeBody(b: BlockBody): JSONObject {
     case 'model3d': return encodeModel3D(b)
     case 'simulation': return encodeSimulation(b)
     case 'map': return encodeMap(b)
+    case 'datastructure': return encodeDataStructure(b)
     case 'structure': return encodeStructure(b)
     case 'unknown': return b.raw ? { ...b.raw } : {}
   }

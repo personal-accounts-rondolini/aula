@@ -10,7 +10,7 @@ import { auditSkill } from '@engine/pipeline'
 import { CourseLanguages } from '@engine/base/language'
 import { tr } from '@shared/ai/i18n'
 import { GENERATION_STAGES, type AgentLaneView, type CreateRequest, type GenerationStage, type RunReport, type RunState, type RunSummary, type RunView } from '@shared/generation/types'
-import { CourseIconCatalog, LESSON_LEARNING_MODES, courseHueForTitle, makePack, type LessonLearningMode, type Pack } from '@shared/schema'
+import { CourseIconCatalog, LESSON_LEARNING_MODES, courseHueForTitle, makePack, resolveCourseColophon, type ColophonRunFallback, type LessonLearningMode, type Pack } from '@shared/schema'
 import { AIError } from '../ai'
 import { keepAsIs } from '../calendar/preparation'
 import { AulaError } from '../errors'
@@ -110,6 +110,7 @@ export function validateCreateRequest(raw: unknown): CreateRequest {
     const focus = text(g.focus, 2000); if (focus) gather.focus = focus
   }
   const out: CreateRequest = {
+    ...(r.handwriting === true ? { handwriting: true } : {}),
     title, materialIds: ids(r.materialIds), officialIds: ids(r.officialIds), depth, lessonMode: r.lessonMode === 'explore' || r.lessonMode === 'read' ? r.lessonMode : 'stepByStep',
     allowWeb: r.allowWeb !== false, verify: r.verify !== false
   }
@@ -190,6 +191,7 @@ export class GenerationService {
 
   async start(draftId: string | undefined, raw: unknown): Promise<{ runId: string; packId: string }> {
     const req = validateCreateRequest(raw)
+    if (this.o.webSearch?.() === false) req.allowWeb = false
     if (draftId !== undefined && !this.drafts.isDraftID(draftId)) throw badArgs('Borrador no válido.', 'Invalid draft.')
     const language = req.language ?? this.o.language?.() ?? 'es'
     const hasMaterials = req.materialIds.length > 0
@@ -197,10 +199,21 @@ export class GenerationService {
       throw new AulaError('generation_no_material', tr('No tengo de dónde sacar el contenido: añade materiales, escribe el temario o permite la búsqueda en internet.',
         'I have nothing to build the content from: add materials, write the topics or allow web search.'))
     }
+    // Un borrador que dejó de existir o un PDF ilegible nunca se sustituye en silencio por contenido de internet.
+    const requireMaterials = (): void => {
+      if (!hasMaterials) return
+      const ready = new Set(draftId ? this.drafts.metas(draftId).map((m) => m.id) : [])
+      if (req.materialIds.some((id) => !ready.has(id))) throw new AulaError('generation_no_material',
+        tr('No se pudieron leer todos los materiales. Vuelve a añadir los que faltan o quítalos del borrador.',
+          'Some materials could not be read. Add the missing ones again or remove them from the draft.'))
+    }
+    if (draftId && hasMaterials && this.drafts.materials(draftId).some((m) => m.status === 'processing')) await this.drafts.idle(draftId)
+    requireMaterials()
     const subject = req.subject ?? ''
     // la IA tiene que estar lista ANTES de crear el curso (sin IA no queda un curso vacío «en preparación»)
     const probe = this.buildCreateRequest('probe', req, language)
     const agents = await this.agentsFor(probe)
+    requireMaterials()
     const store = this.library.createPack(makePack({ id: '', title: req.title, subject, language, icon: CourseIconCatalog.resolve('', subject, req.title), hue: hueFor(req.title) }))
     // en el mismo paso (sin esperas entre medias): identifica ESTE curso aunque luego se borre y se cree otro con su id
     const epoch = this.epochOf(store.id)
@@ -215,7 +228,23 @@ export class GenerationService {
     // mientras se leían (un PDF grande: minutos) el curso ya estaba en la biblioteca y lo pudieron borrar (y crear otro con el
     // mismo título): entonces no se mueve nada (los materiales siguen en el borrador) ni se lanza el equipo
     const target = this.claim(store.id, epoch)
-    if (fromDraft) this.drafts.moveToPack(draftId, target, { only: req.materialIds, official: req.officialIds })
+    let finishDraft: (() => void) | undefined
+    if (fromDraft) {
+      try {
+        requireMaterials()
+        finishDraft = this.drafts.stageForCreation(draftId, target, req.materialIds, req.officialIds)
+      } catch (error) {
+        log.warn('[generation] no se completó la entrega de materiales', error)
+        // claim ya comprobó la identidad. Sin otra espera, aparta sólo el curso nuevo sin iniciar.
+        try {
+          const pack = target.loadPack()
+          if (!pack.skills.length && !pack.sources.length) await this.library.deletePack(store.id)
+        } catch (cleanup) { log.warn('[generation] no se pudo apartar el curso incompleto', cleanup) }
+        throw new AulaError('generation_no_material',
+          tr('No se pudieron copiar todos los materiales. Conservé el borrador. Revisa los archivos y el espacio libre.',
+            'Some materials could not be copied. Your draft was kept. Check the files and available disk space.'))
+      }
+    }
     const request = this.buildCreateRequest(store.id, req, language)
     const pipeline = this.makePipeline(request, agents)
     if (req.eventId) {
@@ -223,6 +252,7 @@ export class GenerationService {
       try { this.o.linkEvent?.(req.eventId, store.id) } catch (err) { log.warn('[generation] no se pudo vincular el evento', err) }
     }
     this.launch(pipeline, store.id)
+    try { finishDraft?.() } catch (error) { log.warn('[generation] quedaron copias en el borrador', error) }
     return { runId: pipeline.runID, packId: store.id }
   }
 
@@ -235,6 +265,7 @@ export class GenerationService {
     }
     const r = makeRequest({
       packID, title: req.title, subject: req.subject ?? '', level: req.level ?? '', language, goal: req.goal ?? '', topics: req.topics ?? '', examNotes: req.examNotes ?? '',
+      ...(req.handwriting ? { handwriting: true } : {}),
       userNotes: req.userNotes ?? '', depth: req.depth, lessonMode: lessonModeOf(req.lessonMode), allowWeb: req.allowWeb, verifyAnswers: req.verify, maxParallel: this.maxParallel(),
       includeDecks: DEPTHS[req.depth].wantsDecks
     })
@@ -301,6 +332,7 @@ export class GenerationService {
     const last = previous.find((r) => r.request.mode.kind === 'create')
     const request = makeRequest({
       packID: packId, title: pack.title, subject: pack.subject, language: pack.language, goal: pack.exam?.title ?? '', examNotes: pack.exam?.notes ?? '',
+      ...(store.loadProgress().settings.handwriting ? { handwriting: true } : {}),
       depth: practice ? 'quick' : last?.request.depth ?? 'standard', lessonMode: practice ? 'guided' : last?.request.lessonMode ?? 'guided',
       allowWeb: practice ? false : this.o.webSearch?.() ?? true, includeDecks: false, verifyAnswers: true, maxParallel: this.maxParallel(), userNotes: practice?.notes ?? '',
       mode: skill ? { kind: 'extend', instruction, skill } : { kind: 'extend', instruction }
@@ -462,6 +494,11 @@ export class GenerationService {
     const last = v.lanes.reduce((m, l) => (l.finishedAt && l.finishedAt > m ? l.finishedAt : l.startedAt > m ? l.startedAt : m), v.startedAt)
     const out: RunSummary = { id: v.id, packId: v.packId, title: v.title, icon: v.icon, hue: v.hue, state: v.state, progress: v.progress, stageLabel: tr(label[0], label[1]), updated: v.finishedAt ?? last, mode: v.mode }
     if (v.skill) out.skill = v.skill
+    if (v.colophon) {
+      out.model = v.colophon.label
+      out.modelDetail = v.colophon.detail
+      out.colophon = v.colophon
+    }
     return out
   }
 
@@ -625,6 +662,8 @@ export class GenerationService {
     const findings = store ? loadFindings(store, s.runID) : undefined
     const brief = findings ? findingsMarkdown(findings) : ''
     if (brief) view.findings = brief
+    const colophon = colophonFromRun(s, state, pack)
+    if (colophon) view.colophon = colophon
     if (store && pack && (finished || state === 'failed' || state === 'limit' || state === 'paused' || state === 'cancelled')) view.report = this.report(s, store, pack)
     return view
   }
@@ -659,6 +698,28 @@ export class GenerationService {
       ...(s.aula2.researchNote ? { researchNote: s.aula2.researchNote } : {})
     }
   }
+}
+
+export function colophonFromRun(s: GenerationRunState, state: RunState, pack?: Pack) {
+  const fb: ColophonRunFallback = {
+    runId: s.runID,
+    date: s.finishedAt ?? s.startedAt,
+    startedAt: s.startedAt,
+    depth: s.request.depth,
+    status: state,
+    providerNames: s.providerNames,
+    promptTokens: s.usage.promptTokens,
+    completionTokens: s.usage.completionTokens,
+    cachedTokens: s.usage.cachedTokens,
+    reasoningTokens: s.usage.reasoningTokens,
+    verified: s.aula2.verify.verified,
+    fixed: s.aula2.verify.fixed,
+    flagged: s.aula2.verify.flagged
+  }
+  if (s.finishedAt) fb.finishedAt = s.finishedAt
+  return Object.keys(s.providerNames ?? {}).length > 0
+    ? resolveCourseColophon(undefined, fb)
+    : resolveCourseColophon(pack?.generation.filter((record) => record.id === s.runID), fb)
 }
 
 /** Lo que averiguó «Reunir materiales», en Markdown para el monitor. */

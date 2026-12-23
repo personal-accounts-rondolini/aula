@@ -3,6 +3,10 @@
 // CLI, por el relevo MCP que monta el propio modelo) y entrega la respuesta mientras llega. Las tarjetas que esperan al
 // estudiante se responden con el `broker`; al contestar a mitad de turno, el trozo en curso se cierra y su respuesta aparece como
 // mensaje del estudiante (`segmentBreak`).
+import { needsGuidance, simulationRequest } from './simulationRequest'
+import { siteRequest } from './guidedSite'
+import { guidedSimulation, simulationHint } from './guidedSimulation'
+import { compactTools } from './compactTools'
 import { messageTrust, studentTextOf, clip, extractCitations, isoLocal, oneLine, textOfBlocks } from '@engine/assistant'
 import type { AssistantCalendar } from '@engine/calendar'
 import type { ContentValidator } from '@engine/content/validator'
@@ -100,6 +104,19 @@ export class Segment {
   private cards: AssistantCard[] = []
   private steps: AssistantStep[] = []
   private breakBefore = false
+  private visuals = new Set<string>()
+
+  /** Una figura validada forma parte de la respuesta incluso si el modelo no repite el JSON. */
+  visual(block: import('@engine/base/json').JSONObject): string {
+    const raw = JSON.stringify(block)
+    if (!this.visuals.has(raw)) {
+      if (this.visuals.size >= 2) throw new Error('Two visuals already shown. Explain them now.')
+      this.visuals.add(raw)
+      this.text = [this.text.trimEnd(), '```aula-block\n' + raw + '\n```'].filter(Boolean).join('\n\n')
+      this.breakBefore = true
+    }
+    return this.text
+  }
   private _hadBreaks = false
   provider?: string
   /** Cuestionarios y tarjetas enseñados en este turno (también de trozos ya cerrados). */
@@ -142,6 +159,7 @@ export class Segment {
     this.cards = []
     this.steps = []
     this.breakBefore = false
+    this.visuals.clear()
     this._hadBreaks = true
     return m
   }
@@ -302,6 +320,7 @@ export async function runTurn(input: TurnInput, deps: TurnDeps, events: TurnEven
   const declined = new Set<string>()
   // respuestas escritas en la caja de escribir (no en la tarjeta): la interfaz ya enseña ese mensaje
   const io: TurnIO = {
+    visual: (block) => events.text(seg.visual(block)),
     ask: async (card) => {
       seg.upsertCard(card)
       events.card(card)
@@ -370,9 +389,14 @@ export async function runTurn(input: TurnInput, deps: TurnDeps, events: TurnEven
   let attachments = [...message.attachments]
   const images: ImagePart[] = []
   const imageNames = new Set<string>()
-  const pictures = attachments.filter((a) => a.imageAssets.length > 0)
+  // Una anotación no da permiso para buscar un segundo proveedor de visión.
+  const seesImages = canSee(model)
+  if (!seesImages && attachments.some(a => a.marked)) {
+    events.notice(tr('Este modelo no ve imágenes. Uso la descripción de tus marcas.', 'This model cannot see images. I’ll use the description of your marks.', '此模型无法查看图片。将使用标记的文字说明。'))
+  }
+  const pictures = attachments.filter((a) => a.imageAssets.length > 0 && (seesImages || !a.marked))
   if (pictures.length) {
-    if (canSee(model)) {
+    if (seesImages) {
       for (const a of pictures) {
         for (const img of imagesOf(a, filesStore, a.kind === 'video' ? 6 : 1, deps.store.root, deps.strictAttachments)) {
           if (images.length >= 10) break
@@ -387,7 +411,7 @@ export async function runTurn(input: TurnInput, deps: TurnDeps, events: TurnEven
         events.status(tr(`Mirando las imágenes con ${helper.providerName}…`, `Looking at the images with ${helper.providerName}…`))
         let failedHere = false
         attachments = await Promise.all(attachments.map(async (a) => {
-          if (failedHere || !a.imageAssets.length || a.visionNote) return a
+          if (failedHere || a.marked || !a.imageAssets.length || a.visionNote) return a
           const parts = imagesOf(a, filesStore, a.kind === 'video' ? 6 : 1, deps.store.root, deps.strictAttachments)
           if (!parts.length) return a
           const note = await describeImages(parts, a, helper, signal)
@@ -397,7 +421,7 @@ export async function runTurn(input: TurnInput, deps: TurnDeps, events: TurnEven
         }))
         if (!failedHere) break
       }
-      const left = attachments.some((a) => a.imageAssets.length > 0 && !a.visionNote)
+      const left = attachments.some((a) => !a.marked && a.imageAssets.length > 0 && !a.visionNote)
       if (used) {
         events.attachments(attachments)
         events.notice(tr(`${model.providerName} no ve imágenes: las ha mirado ${(used as ChatModel).providerName}.`, `${model.providerName} can't see images: ${(used as ChatModel).providerName} looked at them.`))
@@ -411,6 +435,37 @@ export async function runTurn(input: TurnInput, deps: TurnDeps, events: TurnEven
     }
   }
   if (signal.aborted) throw new AIError('cancelled', 'Cancelado.', { code: 'cancelled' })
+
+  const providerName = [model.providerName, model.model].filter((x) => x).join(' · ')
+  seg.provider = providerName
+  events.provider(providerName)
+
+  // A standalone lab needs neither the full agent catalog nor private course
+  // context. Source-dependent turns retain the regular tools and permissions.
+  if (!anyFiles && !g && needsGuidance(model)) {
+    const before = thread.messages.slice(0, Math.max(0, thread.messages.findIndex(m => m.id === message.id)))
+    const request = siteRequest(message) ?? simulationRequest(message, before)
+    if (request) {
+      const site = request.shape === 'site'
+      const step: AssistantStep = site
+        ? { id: 'site-' + message.id, tool: 'compose_visual', label: tr('Preparando las páginas…', 'Creating study pages…', '正在创建学习页面…') }
+        : { id: 'sim-' + message.id, tool: 'simulate', label: toolLabel('simulate', !!course) }
+      seg.upsertStep(step)
+      events.step(step)
+      events.status(step.label)
+      const block = await guidedSimulation(request, model, deps.validator, signal, step.id, () => {
+        events.status(site ? tr('Revisando las páginas…', 'Checking the pages…', '正在检查页面…') : tr('Ajustando la simulación…', 'Adjusting the simulation…', '正在调整模拟…'))
+      })
+      if (signal.aborted) throw new AIError('cancelled', 'Cancelado.', { code: 'cancelled' })
+      const done = { ...step, ok: !!block }
+      seg.upsertStep(done)
+      events.step(done)
+      if (block) io.visual?.(block)
+      events.text(seg.append(simulationHint(request, !!block)))
+      events.status(undefined)
+      return seg.snapshot('')
+    }
+  }
 
   // --- contexto del turno
   const info: AssistantAppInfo = (await deps.control?.appInfo().catch(() => undefined)) ?? {
@@ -433,9 +488,6 @@ export async function runTurn(input: TurnInput, deps: TurnDeps, events: TurnEven
   })
 
   // --- herramientas
-  const providerName = [model.providerName, model.model].filter((x) => x).join(' · ')
-  seg.provider = providerName
-  events.provider(providerName)
   const confirm: MemoryConfirmer = async (c) => {
     const forgetting = c.action === 'forgetMany' || c.action === 'forgetAfterReading'
     const label = forgetting ? tr('Recuerdo', 'Memory') : tr('Aula recordará', 'Aula will remember')
@@ -447,7 +499,10 @@ export async function runTurn(input: TurnInput, deps: TurnDeps, events: TurnEven
     return ans.kind === 'approved' || (ans.kind === 'option' && ans.index === 0)
   }
   const memoryTools = conversationMemoryTools(deps.memory, thread.id, confirm, memoryCourse, () => trust.sawUntrusted)
-  const tools = [...assistantTools(env), ...memoryTools]
+  const all = [...assistantTools(env), ...memoryTools]
+  const window = model.capabilities.contextWindow
+  const compact = !model.runAgent && window > 0 && window <= 12_000 && !all.some((t) => t.name === 'load_tool') ? compactTools(all) : undefined
+  const tools = compact?.tools ?? all
   const available = new Set(tools.map((t) => t.name))
   let system = systemPrompt({ appLanguage: deps.appLanguage, course: course?.pack, available, compact: budget.compact })
   system += memorySystemGuide(memoryTools)
@@ -470,7 +525,8 @@ export async function runTurn(input: TurnInput, deps: TurnDeps, events: TurnEven
     }
   }))
   const result = await runToolLoop({
-    model, system, prompt, images, tools: detailed, maxSteps: 30, timeoutSec: 1800, temperature: course ? 0.3 : 0.4, maxOutputTokens: 4000, signal,
+    consecutiveLimit: needsGuidance(model) ? { tools: ['simulate', 'compose_visual'], rounds: 3 } : undefined,
+    model, system, prompt, images, tools: detailed, visibleTool: compact?.visible, maxSteps: 30, timeoutSec: 1800, temperature: course ? 0.3 : 0.4, maxOutputTokens: compact ? Math.min(4000, Math.floor(window / 4)) : 4000, signal,
     onEvent: (ev) => {
       switch (ev.type) {
         case 'text': {

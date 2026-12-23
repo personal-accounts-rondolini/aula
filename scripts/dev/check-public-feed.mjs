@@ -45,12 +45,15 @@ const targets = [
     ['darwin', arch, null, bridge ? BRIDGE_VERSION : target],
     ...(bridge ? [['darwin', arch, 'developer-id', target]] : [])
   ]),
-  ['win32', 'x64', null, target], ['linux', 'x64', null, target], ['linux', 'arm64', null, target]
+  ...['win32', 'linux'].flatMap(platform => ['x64', 'arm64'].map(arch => [platform, arch, null, target]))
 ]
 for (const [platform, arch, channel, wanted] of targets) {
   process.env.TEST_UPDATER_ARCH = arch
   const updater = { allowPrerelease: false, channel, currentVersion: semver.parse('0.0.1'), fullChangelog: false }
   const p = new GitHubProvider({ provider: 'github', owner, repo: name }, updater, { isUseMultipleRangeRequest: false, platform, executor: new NodeHttpExecutor() })
+  // Cada plataforma simula una instalación independiente. No reutilizar
+  // sockets ni temporizadores de la anterior con el ejecutor de Node.
+  p.setRequestHeaders({ Connection: 'close' })
   try {
     const info = await p.getLatestVersion()
     const files = p.resolveFiles(info)

@@ -231,7 +231,10 @@
     }
   },
   "block": {
-    "pending": "Preparazione del contenuto visivo…"
+    "pending": "Preparazione del contenuto visivo…",
+    "invalid": "Impossibile mostrare questo contenuto. Vedi originale",
+    "retry": "Chiedi un’altra versione",
+    "retryRequest": "Ricrea l’elemento visivo che non è stato possibile mostrare in questa chat. Controlla dati e formato prima di inviarlo."
   },
   "error": {
     "settings": "Impostazioni IA"
@@ -263,5 +266,83 @@
     "ideaCards_other": "Chiedimi le {{count}} flashcard di oggi",
     "ideaExam": "Cosa c’è nell’esame di {{exam}}?",
     "ready": "Chiedimi quello che vuoi sui tuoi corsi."
+  },
+  "aside": {
+    "draft": "Invia o cancella la bozza prima di salvare questa chat.",
+    "title": "Chiedi a margine",
+    "scope": "Il tuo modello riceve questo passaggio e questo scambio a margine. Chiudendo lo scambio viene scartato, a meno che tu non lo salvi come chat.",
+    "placeholder": "Puoi farmi un esempio numerico?",
+    "follow": "Fai una domanda di approfondimento su questo passaggio…",
+    "ask": "Chiedi",
+    "cancel": "Annulla e chiudi",
+    "save": "Salva come nuova chat",
+    "saved": "Salvata nella cronologia delle chat",
+    "back": "Torna a «{{title}}»",
+    "part": "Passaggio {{n}} di {{total}}",
+    "prev": "Passaggio precedente",
+    "next": "Passaggio successivo",
+    "full": "Salva come chat per continuare a fare domande."
+  },
+  "lab": {
+    "title": "Laboratorio",
+    "experiment": "Esperimento",
+    "curve": "Funzione personalizzata",
+    "choices": "Narrazione",
+    "apply": "Applica",
+    "invalid": "Scegli una funzione continua di x che varia nell’intervallo. Il massimo deve superare il minimo.",
+    "min": "Minimo",
+    "max": "Massimo"
+  },
+  "discover": {
+    "course": "Trova immagini e fonti",
+    "images": "Immagini",
+    "commons": "Wikimedia Commons riceve i tuoi termini di ricerca e mostra le anteprime.",
+    "courseTip": "Apri un titolo per controllare l’originale. Aggiungendolo ne salvi una copia in Materiali.",
+    "import_one": "Aggiungi al corso",
+    "import_other": "Aggiungi {{count}} al corso",
+    "title": "Cerca su internet",
+    "query": "Argomento o parole chiave",
+    "web": "Web + Reddit",
+    "web_only": "Solo web",
+    "youtube": "YouTube",
+    "reddit": "Reddit",
+    "social": "Post social",
+    "academic": "Articoli",
+    "clear": "Cancella",
+    "attach_one": "Aggiungi un link alla chat",
+    "attach_other": "Aggiungi {{count}} link alla chat",
+    "tip": "Anteprime di ricerca. Apri un titolo per controllare la fonte o seleziona + per aggiungerlo alla bozza.",
+    "duck": "Solo DuckDuckGo riceve la tua ricerca.",
+    "exa": "Exa riceve solo i termini di ricerca che inserisci qui.",
+    "direct": "YouTube riceve i tuoi termini di ricerca.",
+    "privateIndex": "Cerca solo con DuckDuckGo",
+    "searching": "Ricerca delle fonti…",
+    "unavailable": "Il servizio di ricerca non è disponibile. Prova un altro indice o riprova più tardi.",
+    "invalid": "Usa al massimo 500 caratteri.",
+    "limit": "Il servizio ha limitato le ricerche. Riprova più tardi.",
+    "private": "Rimuovi dati personali o credenziali e riprova.",
+    "disabled": "Attiva la ricerca web nelle Impostazioni.",
+    "partial": "Erano disponibili solo alcune fonti.",
+    "empty": "Nessun risultato da questa fonte. Prova parole chiave diverse.",
+    "add": "Seleziona «{{title}}»",
+    "remove": "Rimuovi «{{title}}»"
+  },
+  "history": {
+    "search": "Cerca nella cronologia chat",
+    "clear": "Cancella ricerca",
+    "searching": "Ricerca nella cronologia chat…",
+    "scope": "Messaggi della chat generale e titoli delle conversazioni",
+    "error": "Impossibile cercare nella cronologia chat.",
+    "empty": "Nessuna corrispondenza. Prova con parole diverse.",
+    "user": "Tu",
+    "assistant": "Aula",
+    "peek": "Mostra contesto",
+    "hide": "Nascondi contesto",
+    "jump": "Vai al messaggio",
+    "open": "Apri conversazione",
+    "previous": "Precedente",
+    "next": "Altri risultati",
+    "changed": "Questo messaggio non è più disponibile.",
+    "return": "Torna alla chat precedente"
   }
 }

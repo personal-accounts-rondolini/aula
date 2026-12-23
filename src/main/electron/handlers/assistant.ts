@@ -2,6 +2,7 @@
 // `@main/services/assistant` y `@main/services/memory`; aquí se validan los argumentos, se emiten los eventos a la interfaz y se pone
 // lo que solo tiene Electron: el navegador de la plataforma (solo lectura), las imágenes (`nativeImage`), el equipo que crea cursos
 // y la navegación. Las automatizaciones dejan sus mensajes en «Novedades de Aula» por `setInboxChatSink`.
+import { ASIDE_CHARS } from '@engine/assistant/aside'
 import { timecode } from '@shared/ingest'
 import { readHead } from '@main/services/ingest/kind'
 import { transcriptPages } from '@main/services/ingest/extract/media'
@@ -19,15 +20,18 @@ import { setInboxChatSink } from '@main/services/automations'
 import { AulaError, invalidArgs } from '@main/services/errors'
 import { importSourceIntoPack } from '@main/services/ingest'
 import { isCheckedAttachmentFiles, withAttachmentOriginals } from '@main/services/assistant/attachments'
+import { searchHistory } from '@main/services/assistant/historySearch'
+import { CHAT_HISTORY_QUERY } from '@shared/assistant/historySearch'
+import { checkedMarkedImage } from '@main/services/assistant/markedImage'
 import { log } from '@main/services/log'
-import { MEMORY_KINDS, MemoryError, isSaved, memoryService, recordView, type MemoryKind } from '@main/services/memory'
+import { conversationScope, MEMORY_KINDS, MemoryError, isSaved, memoryService, recordView, type MemoryKind } from '@main/services/memory'
 import { getSettings, onSettingsChange } from '@main/services/settings'
 import { defaultCourseLanguage } from '@main/services/settings/courseLanguage'
 import { getLibrary } from '@main/services/store'
 import type { PackStore } from '@main/services/store'
 import { userFiles } from '@main/services/userFiles'
 import { platformBrowser } from '../browser'
-import { emit, handle } from '../rpc'
+import { emit, handle, type RpcContext } from '../rpc'
 import { generationService } from './generation'
 import { liveBrowser } from './live'
 import { remoteAccess } from '../remote'
@@ -274,7 +278,15 @@ function memoryStatus(): MemoryStatus {
   const m = memoryService()
   const all = m.records(true)
   const until = m.pausedUntil
-  return { enabled: m.isEnabled, ...(until ? { pausedUntil: until.toISOString() } : {}), active: m.records(false).length, total: all.length }
+  return { enabled: m.isEnabled, personalizeCourses: m.personalizeCourses, ...(until ? { pausedUntil: until.toISOString() } : {}), active: m.records(false).length, total: all.length }
+}
+
+function memoryCourse(o: Obj) {
+  const id = str(o, 'courseID', 160, false)
+  if (id === undefined) return undefined
+  const store = id && getLibrary().openPack(id)
+  if (!store) throw invalidArgs(tr('Ese curso no existe.', 'That course does not exist.', '课程不存在。'))
+  return { id, title: store.loadPack().title }
 }
 
 function kindArg(o: Obj): MemoryKind | undefined {
@@ -311,6 +323,36 @@ export function register(): void {
   // al salir: se detiene lo que esté en marcha (lo que llegó se guarda) y la memoria aprende de las conversaciones de hoy
   app.on('before-quit', () => { try { assistantService().shutdown() } catch { /* saliendo */ } })
 
+  const owner = (ctx: RpcContext) => ctx.remote ? 'device-' + ctx.remote.deviceId : 'window-' + ctx.sender.id
+  const searches = new Map<string, AbortController>()
+  handle('chat.search', async (args, ctx) => {
+    const raw = obj(args)
+    const query = str(raw, 'query', CHAT_HISTORY_QUERY, false)
+    const offset = raw.offset === undefined ? 0 : raw.offset
+    if (query === undefined || typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset < 0 ||
+        Object.keys(raw).some((key) => key !== 'query' && key !== 'offset')) throw invalidArgs(tr('Búsqueda no válida', 'Invalid search', '搜索无效'))
+    const caller = owner(ctx)
+    searches.get(caller)?.abort()
+    const controller = new AbortController()
+    searches.set(caller, controller)
+    try {
+      return await searchHistory(assistantService().global, query, offset, controller.signal)
+    } catch {
+      throw new AulaError('chat_search', tr('No se pudo consultar el historial.', 'Could not read conversation history.', '无法读取聊天记录。'))
+    } finally {
+      if (searches.get(caller) === controller) searches.delete(caller)
+    }
+  })
+  handle('chat.askAside', (args, ctx) => {
+    const o = obj(args)
+    if (typeof o.turn !== 'number') throw invalidArgs('turn')
+    return assistantService().asides.ask(owner(ctx), {
+      id: str(o, 'id', 64)!, threadId: str(o, 'threadId', 100)!, messageId: str(o, 'messageId', 100)!,
+      passage: str(o, 'passage', 1801)!, text: str(o, 'text', ASIDE_CHARS)!, turn: o.turn
+    })
+  })
+  handle('chat.closeAside', (args, ctx) => assistantService().asides.close(owner(ctx), str(obj(args), 'id', 64)!))
+  handle('chat.saveAside', (args, ctx) => assistantService().asides.save(owner(ctx), str(obj(args), 'id', 64)!))
   handle('chat.threads', () => assistantService().threads())
   handle('chat.thread', (args) => {
     const thread = assistantService().thread(str(obj(args), 'id', 100) as string)
@@ -324,10 +366,15 @@ export function register(): void {
   })
   handle('chat.send', (args, ctx) => {
     const o = obj(args)
-    return assistantService().send({
+    const request = {
       threadId: str(o, 'threadId', 100) as string, text: messageText(o), mentions: mentions(o.mentions), attachments: userFiles.check(strings(o, 'attachments', 10, 4096) ?? [], ctx.remote?.deviceId),
       context: context(o.context), messageId: str(o, 'messageId', 80, false)
-    })
+    }
+    if (o.markedPng === undefined) return assistantService().send(request)
+    if (ctx.remote || !request.context?.blockID || !request.context.markedFigure || request.attachments.length) {
+      throw invalidArgs(tr('Imagen marcada no válida', 'Invalid marked image', '标记图片无效'))
+    }
+    return checkedMarkedImage(o.markedPng).then(markedImage => assistantService().send({ ...request, markedImage }))
   })
   handle('chat.stop', (args) => { assistantService().stop(str(obj(args), 'threadId', 100) as string) })
   handle('chat.retry', (args) => {
@@ -379,6 +426,12 @@ export function register(): void {
   try { memory.learnLeftovers() } catch (err) { log.debug('Memoria: no pude retomar lo pendiente', err) }
 
   handle('memory.status', () => memoryStatus())
+  handle('memory.personalizeCourses', (args) => {
+    const enabled = bool(obj(args), 'enabled')
+    if (enabled === undefined) throw invalidArgs(tr('Falta el estado de la memoria.', 'Missing memory setting.', '缺少记忆设置。'))
+    memoryService().setCoursePersonalization(enabled)
+    return memoryStatus()
+  })
   handle('memory.list', (args) => {
     const o = optObj(args)
     const m = memoryService()
@@ -386,9 +439,20 @@ export function register(): void {
     const all = q ? m.filter(q, bool(o, 'includeInactive') ?? false) : m.records(bool(o, 'includeInactive') ?? false)
     return all.map((r) => recordView(r))
   })
+  handle('memory.preview', (args) => {
+    const o = obj(args)
+    const { purpose, budget } = conversationScope(memoryCourse(o))
+    return memoryService().preview(str(o, 'query', 2000) as string, purpose, budget)
+  })
   handle('memory.add', async (args) => {
     const o = obj(args)
-    const r = await memoryService().remember({ kind: kindArg(o) ?? 'other', text: str(o, 'text', 2000) as string, source: 'student', confirmedByStudent: true })
+    const course = memoryCourse(o)
+    const window = str(o, 'window', 10, false)
+    if (window !== undefined && window !== 'day' && window !== 'week') throw invalidArgs(tr('Duración no válida.', 'Invalid duration.', '时长无效。'))
+    const r = await memoryService().remember({
+      kind: kindArg(o) ?? 'other', text: str(o, 'text', 2000) as string, source: 'student', confirmedByStudent: true,
+      window, courseID: course?.id, courseTitle: course?.title
+    })
     if (!isSaved(r) || !r.record) throw new AulaError(r.status === 'rejectedSecret' ? 'memory_secret' : 'memory_rejected', r.message)
     return recordView(r.record)
   })

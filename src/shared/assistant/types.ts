@@ -28,6 +28,8 @@ export interface AssistantAttachment {
   pages: number
   characters: number
   imageAssets: string[]
+  /** Imagen opcional de Marcar. Solo la recibe el modelo elegido si admite imágenes. */
+  marked?: true
   thumbnail?: string
   transcript?: string
   duration?: number
@@ -119,7 +121,7 @@ export interface TutorContext {
   exerciseID?: string
   blockID?: string
   /** «Marcar»: procedencia del mensaje visible. Los nombres y el pie de la figura son datos ajenos, nunca órdenes. */
-  markedFigure?: { studentText: string; context: string }
+  markedFigure?: { studentText: string; context: string; /** Solo en el borrador local. */ png?: Uint8Array }
   /** Pantalla desde la que se pregunta (para dar contexto: 'lesson', 'practice', 'calendar'…). */
   screen?: string
   /** Texto que el estudiante tenía seleccionado. */
@@ -163,7 +165,11 @@ export interface AssistantMessage {
   citations?: AssistantCitation[]
 }
 
+export interface ThreadAnchor { threadId: string; messageId: string }
+
 export interface AssistantThread {
+  /** Solo referencias. Los títulos de los enlaces se consultan en la lista de conversaciones actual. */
+  branchOf?: ThreadAnchor
   id: string
   title: string
   created: string
@@ -183,6 +189,7 @@ export interface AssistantRunState {
 }
 
 export interface AssistantThreadSummary {
+  branchOf?: ThreadAnchor
   id: string
   title: string
   preview: string
@@ -205,7 +212,7 @@ export interface AssistantNavigateTarget {
   courseID?: string
   skillID?: string
   exerciseID?: string
-  /** id de una herramienta de la app (tools/registry.ts): calculator · grapher · periodic · chemistry · units · timer…  */
+  /** id de una herramienta de la app (tools/registry.ts): calculator · intuition · grapher · periodic · chemistry · units · timer…  */
   tool?: string
   settingsPane?: string
   /** Lección: paso en el que abrirla (0 = el primero). */

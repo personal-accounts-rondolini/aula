@@ -25,7 +25,10 @@ import { secrets as defaultSecrets, type SecretStore } from '../secrets'
 import { captureCommand, exitSucceeded, type CaptureOutput } from '../agents/child-process'
 import { childEnvironment } from '../agents/locator'
 import { invalidateAvailability } from '../ai/registry'
-import { BUILTIN_CATALOG } from './catalog'
+import { BUILTIN_CATALOG, downloadBytes } from './catalog'
+import { modelGroups } from '@shared/agents/modelChoice'
+import { estimateFit, F16_FIT_POLICY } from './fit'
+import { probeHardware } from './hardware'
 import type { FetchLike } from './downloader'
 import { LoopbackError, LoopbackHTTP } from './loopback'
 import { ENGINE_DEFAULT_PORTS, findInstalledLocalApps, parseByteCount } from './servers'
@@ -729,22 +732,31 @@ export class LMStudioService {
     const results: LMStudioSearchResult[] = []
     const seen = new Set<string>()
 
+    // LM Studio gestiona su propio backend y directorio. El disco y la caché f16 son estimaciones.
+    const hardware = await probeHardware()
     // 1. Catálogo curado de Aula (GGUF verificados y MLX)
     for (const card of BUILTIN_CATALOG) {
       const repo = card.gguf?.repo ?? card.mlxRepo
-      if (!repo) continue
+      if (!repo || seen.has(repo.toLowerCase())) continue
+      // LM Studio publica las variantes de su propio repositorio para esta familia.
+      if (card.family === 'qwen4-35b-a3b' && !repo.startsWith('lmstudio-community/')) continue
       const haystack = `${card.name} ${card.publisher} ${repo} ${card.blurb ?? ''} ${card.blurbEn ?? ''}`.toLowerCase()
-      if (q && !haystack.includes(q)) continue
+      if (q && !q.split(/\s+/).every((word) => haystack.includes(word))) continue
       seen.add(repo.toLowerCase())
+      const variants = card.family ? modelGroups(BUILTIN_CATALOG
+        .filter((other) => other.gguf?.repo === repo)
+        .map((other) => ({ card: other, fit: estimateFit(other, hardware, F16_FIT_POLICY) })))[0]
+        .map((e) => ({ quantization: e.card.gguf!.quantization, bytes: downloadBytes(e.card)!, fit: e.fit })) : undefined
       results.push(compact<LMStudioSearchResult>({
         id: repo,
-        name: card.name,
+        name: card.name.split(' · ')[0],
         publisher: card.publisher,
         source: 'catalog',
         format: card.gguf ? 'gguf' : 'mlx',
         parameters: `${card.parametersB}B`,
-        quantizations: card.gguf?.quantization ? [card.gguf.quantization, ...LMSTUDIO_QUANTIZATIONS.filter((x) => x !== card.gguf?.quantization)] : [...LMSTUDIO_QUANTIZATIONS],
-        sizeBytes: card.gguf?.bytes,
+        variants,
+        quantizations: variants?.map((v) => v.quantization) ?? (card.gguf?.quantization ? [card.gguf.quantization, ...LMSTUDIO_QUANTIZATIONS.filter((x) => x !== card.gguf?.quantization)] : [...LMSTUDIO_QUANTIZATIONS]),
+        sizeBytes: variants ? undefined : card.gguf?.bytes,
         blurb: locale === 'en' ? (card.blurbEn ?? card.blurb) : (card.blurb ?? card.blurbEn),
         installed: installedIds.has(repo.toLowerCase()) || installedIds.has(card.id.toLowerCase())
       }))

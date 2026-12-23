@@ -11,10 +11,11 @@ import { goalTools } from '../goals'
 import { fact, findCourse } from './common'
 import { addCalendarEventTool, addFlashcardTool, askUserTool, completeTaskTool, createCourseTool, deleteCalendarEventTool, extendCourseTool, openScreenTool, setExamDateTool, showItemsTool, updateCalendarEventTool } from './act'
 import { calendarEventsTool, findItemsTool, getCourseTool, getExerciseTool, getLessonTool, listCoursesTool, readCourseMaterialTool, searchCourseMaterialsTool, studyOverviewTool } from './read'
-import { calculateTool, chemistryTool, listSourcesTool, readSourceTool, searchSourcesTool } from './research'
+import { calculateTool, chemistryTool, inspectMaterialTool, listSourcesTool, readSourceTool, searchSourcesTool } from './research'
 import { blockReferenceTool, convertUnitsTool, graphFunctionTool, makeFlashcardsTool, makeQuizTool, saveStudySetTool } from './study'
 import { platformTools } from './platform'
 import { studentBrowserTools } from './student'
+import { composeVisualTool, simulateTool } from '../../tools/composeVisual'
 import { fetchURL, webSearch, type ToolContext } from '../../tools'
 
 /** Herramientas que añaden otras áreas al chat y al tutor (documentos, automatizaciones…). Se registran una vez al arrancar. */
@@ -37,7 +38,9 @@ export function ownTools(env: ToolEnv): AgentTool[] {
     studyOverviewTool(env, 'study_overview'), studyOverviewTool(env, 'student_status'), searchCourseMaterialsTool(env), readCourseMaterialTool(env), calendarEventsTool(env),
     askUserTool(env), showItemsTool(env), openScreenTool(env), createCourseTool(env), extendCourseTool(env), addCalendarEventTool(env), updateCalendarEventTool(env),
     deleteCalendarEventTool(env), completeTaskTool(env), setExamDateTool(env), addFlashcardTool(env),
-    makeQuizTool(env), makeFlashcardsTool(env), saveStudySetTool(env), graphFunctionTool(env), convertUnitsTool(), blockReferenceTool()
+    makeQuizTool(env), makeFlashcardsTool(env), saveStudySetTool(env), graphFunctionTool(env), convertUnitsTool(), blockReferenceTool(),
+    simulateTool({ validator: () => env.validator }, env.io.visual),
+    composeVisualTool({ validator: () => env.validator }, env.io.visual)
   ]
 }
 
@@ -45,15 +48,16 @@ export function ownTools(env: ToolEnv): AgentTool[] {
 function researchTools(env: ToolEnv): AgentTool[] {
   const course = env.defaultCourseID ? findCourse(env, env.defaultCourseID) : undefined
   const store = course ? () => course.store : env.filesHandle
-  const out = [listSourcesTool(store), searchSourcesTool(store, env.vectors), readSourceTool(store), calculateTool(), chemistryTool()]
+  const out = [listSourcesTool(store), searchSourcesTool(store, env.vectors), readSourceTool(store), inspectMaterialTool(env, store), calculateTool(), chemistryTool()]
   // internet: buscar y leer páginas públicas (lo que traen es dato; `guarded` pide permiso para direcciones que no salen de aquí)
   if (env.allowWeb && env.web) {
     const ctx: ToolContext = { store: store(), validator: () => env.validator, web: env.web, notify: () => undefined }
-    out.push(webSearch(ctx), fetchURL(ctx))
+    out.push(webSearch(ctx, true), fetchURL(ctx))
   }
   if (course) {
     // en el tutor, lo que el estudiante adjunta en la conversación se lee con estas
     out.push(
+      inspectMaterialTool(env, env.filesHandle, true),
       listSourcesTool(env.filesHandle, 'list_attachments', 'Files the student attached to THIS conversation (documents, photos, audio/video transcripts). For the course materials use list_sources.'),
       searchSourcesTool(env.filesHandle, undefined, 'search_attachments', 'Search the files attached to this conversation (returns passages with page). For the course materials use search_sources.'),
       readSourceTool(env.filesHandle, 'read_attachment', 'Read text of a file attached to this conversation (source_id from list_attachments).')

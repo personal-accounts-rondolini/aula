@@ -3,6 +3,14 @@
 import { decodeBlock, type Block } from '@shared/schema/blocks'
 
 const raw: Record<string, unknown[]> = {
+  datastructure: [
+    { id: 'ds-array', type: 'datastructure', kind: 'array', title: 'Índices de un vector', values: [0, 8, 8] },
+    { id: 'ds-list', type: 'datastructure', kind: 'linked-list', title: 'Cadena de tareas', nodes: [{ id: 'a', value: 'leer' }, { id: 'b', value: 'generar' }] },
+    { id: 'ds-stack', type: 'datastructure', kind: 'stack', title: 'Pila de llamadas', values: ['main', 'visitar', 'leer'] },
+    { id: 'ds-queue', type: 'datastructure', kind: 'queue', title: 'Cola de impresión', values: ['Tesis', 'Apuntes', 'Índice'] },
+    { id: 'ds-tree', type: 'datastructure', kind: 'tree', title: 'Árbol de búsqueda', nodes: [{ id: 'r', value: 4 }, { id: 'a', value: 2 }, { id: 'b', value: 6 }], edges: [{ from: 'r', to: 'a' }, { from: 'r', to: 'b' }] },
+    { id: 'ds-graph', type: 'datastructure', kind: 'graph', title: 'Rutas entre estaciones', directed: false, nodes: [{ id: 'a', value: 'Sur' }, { id: 'b', value: 'Centro' }, { id: 'c', value: 'Norte' }], edges: [{ from: 'a', to: 'b', label: '5 min' }, { from: 'b', to: 'c', label: '3 min' }] }
+  ],
   diagram: [
     {
       id: 'd-flow', type: 'flowchart', title: '¿Es primo un número $n$?', direction: 'tb',
@@ -214,7 +222,17 @@ const raw: Record<string, unknown[]> = {
     { id: 's-wave', type: 'simulation', preset: 'wave' },
     { id: 's-pop', type: 'simulation', preset: 'population' },
     { id: 's-decay', type: 'simulation', preset: 'decay' },
-    { id: 's-spring', type: 'simulation', preset: 'spring' }
+    { id: 's-spring', type: 'simulation', preset: 'spring' },
+    {
+      id: 's-cart', type: 'simulation', title: 'El coche a velocidad constante',
+      params: [{ name: 'v', label: 'Velocidad', min: 0, max: 4, step: 1, value: 2, unit: 'm/s' }],
+      time: { name: 't', label: 'Tiempo', unit: 's', min: '0', max: '3' },
+      derived: [{ name: 'd', expr: 'v*t', label: 'Distancia recorrida', unit: 'm' }],
+      scene: { width: 360, height: 125, title: 'Coche que se desplaza sobre una pista recta', items: [
+        { kind: 'object', object: 'ground', x: 180, y: 92, w: 320 },
+        { kind: 'object', object: 'car', id: 'car', name: 'Coche', x: 54, y: 79, w: 52, fill: 'blue', motion: { dx: '20*d' } }
+      ] }
+    }
   ],
   map: [
     {
@@ -340,6 +358,19 @@ const raw: Record<string, unknown[]> = {
     { id: 'sl-chalk', type: 'slides', title: 'Pizarra', theme: 'chalk', slides: [{ layout: 'focus', title: 'Tema «chalk»', blocks: [{ type: 'math', tex: 'E = mc^2' }] }] }
   ],
   drawing: [
+    {
+      id: 'dr-measuring-points', type: 'drawing', title: '¿Cómo cambia la distancia entre A y B?', width: 360, height: 240,
+      params: [{ name: 'h', label: 'Altura de B', min: 0, max: 100, step: 1, value: 0 }],
+      items: [
+        { kind: 'line', x1: 70, y1: 180, x2: 215, y2: 180, stroke: 'gray', dashed: true },
+        { kind: 'dot', id: 'a', cx: 70, cy: 180, label: 'A' },
+        { kind: 'dot', id: 'axis', cx: 215, cy: 180, r: 2 },
+        { kind: 'dot', id: 'b', cx: 190, cy: 180, label: 'B', fill: 'blue', motion: { dy: '-h' } },
+        { kind: 'measure', pointRefs: ['a', 'b'], offset: -12, showValue: true, stroke: 'blue' },
+        { kind: 'angle', pointRefs: ['axis', 'a', 'b'], r: 28, showValue: true }
+      ],
+      caption: 'Sube B con el deslizador. La cota muestra la distancia AB en unidades del dibujo y el arco mide el ángulo con la horizontal.'
+    },
     {
       id: 'dr-objects', type: 'drawing', title: 'Objetos hechos', width: 560, height: 300,
       items: [

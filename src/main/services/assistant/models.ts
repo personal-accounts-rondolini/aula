@@ -63,7 +63,7 @@ export function decodeAttachment(raw: unknown): AssistantAttachment | undefined 
   return prune({
     id: s(raw.id) ?? IDs.short(8), kind: oneOf(raw.kind, ['document', 'image', 'video', 'audio', 'other'] as const) ?? 'other', name: s(raw.name) ?? '',
     bytes: n(raw.bytes) ?? 0, status: oneOf(raw.status, ['processing', 'ready', 'failed'] as const) ?? 'ready', sourceID: s(raw.sourceID), pages: n(raw.pages) ?? 0,
-    characters: n(raw.characters) ?? 0, imageAssets: arr(raw.imageAssets, s), thumbnail: s(raw.thumbnail), transcript: s(raw.transcript), duration: n(raw.duration),
+    characters: n(raw.characters) ?? 0, imageAssets: arr(raw.imageAssets, s), ...(raw.marked === true ? { marked: true as const } : {}), thumbnail: s(raw.thumbnail), transcript: s(raw.transcript), duration: n(raw.duration),
     visionNote: s(raw.visionNote), note: s(raw.note)
   })
 }
@@ -167,7 +167,10 @@ export function decodeThread(raw: unknown): AssistantThread {
   const created = date(o.created) ?? new Date().toISOString()
   return prune({
     id: s(o.id) ?? IDs.short(10), title: s(o.title) ?? '', created, updated: date(o.updated) ?? created, messages: arr(o.messages, decodeMessage), pinned: b(o.pinned) ?? false,
-    courseID: s(o.courseID)
+    courseID: s(o.courseID),
+    branchOf: isObj(o.branchOf) && typeof o.branchOf.threadId === 'string' && typeof o.branchOf.messageId === 'string'
+      && o.branchOf.threadId !== o.id && o.branchOf.threadId.length <= 100 && o.branchOf.messageId.length <= 100
+      ? { threadId: o.branchOf.threadId, messageId: o.branchOf.messageId } : undefined
   })
 }
 
@@ -228,7 +231,7 @@ export function encodeMessage(m: AssistantMessage): Obj {
 }
 
 export function encodeThread(t: AssistantThread): Obj {
-  return prune({ id: t.id, title: t.title, created: t.created, updated: t.updated, messages: t.messages.map(encodeMessage), pinned: t.pinned, courseID: t.courseID })
+  return prune({ id: t.id, title: t.title, created: t.created, updated: t.updated, messages: t.messages.map(encodeMessage), pinned: t.pinned, courseID: t.courseID, branchOf: t.branchOf })
 }
 
 // MARK: Crear

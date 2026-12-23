@@ -13,6 +13,7 @@ import { messageText } from '@shared/ai/types'
 import type { JSONObject } from '@shared/ai/json'
 import type { AssistantCard, AssistantMessage } from '@shared/assistant/types'
 import { AIError } from '../ai/errors'
+import { estimateMessages, estimateTools } from '../ai/loop/contextManager'
 import { MockChatModel, reply, type Step } from '../ai/testing/mocks'
 import type { ChatModel } from '../ai/model'
 import { Library } from '../store/library'
@@ -26,12 +27,15 @@ import { cardTimeoutMs, runTurn, type TurnEvents } from './session'
 import { AssistantService, UPDATES_THREAD, type AssistantSink } from './service'
 import { AssistantStore } from './store'
 import { assistantTools, catalogCourses, registerAssistantTools } from './tools'
-import { budgetForWindow, CITATION_RULE, conversationBlock, STANDARD_BUDGET, systemPrompt } from './prompts'
+import { budgetForWindow, CITATION_RULE, conversationBlock, historyLine, STANDARD_BUDGET, systemPrompt } from './prompts'
 import { withCitations } from './tools/read'
 import { makePack } from '@shared/schema'
 import { outputText } from './toolkit'
 import { toolLabel } from './labels'
 import { createFakeModel } from '../ai/fake'
+import { importSourceIntoPack } from '../ingest'
+import { setDefaultRasterizer } from '../ingest/options'
+import { png } from '../ingest/testing/files'
 
 const dirs: string[] = []
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }) })
@@ -230,6 +234,29 @@ describe('conversaciones en disco', () => {
 // MARK: Herramientas
 
 describe('herramientas', () => {
+  it('el tutor separa los píxeles del curso y los del chat aunque tengan el mismo id', async () => {
+    const { lib, store, root } = setup()
+    const pack = lib.openPack('demo-cuadraticas')!
+    const chat = store.files('t1')
+    const t = env(lib, store, autoApproveIO, { defaultCourseID: pack.id })
+    const image = png(64, 64, 152), other = png(64, 64, 12)
+    for (const [files, bytes] of [[pack, image], [chat, other]] as const) {
+      const path = join(root, 'plot.png')
+      writeFileSync(path, bytes)
+      await importSourceIntoPack(files.directory, { type: 'file', path }, { ocr: false, store: files, sourceID: 'figure' })
+    }
+    setDefaultRasterizer({ renderPdfPage: async () => null, imageToPng: async data => data })
+    try {
+      for (const [name, bytes] of [['view_source_page', image], ['view_attachment_page', other]] as const) {
+        const tool = assistantTools(t).find(x => x.name === name)!
+        const result = await tool.run({ source_id: 'figure', page: 1 }, { signal: new AbortController().signal, callId: 'p' })
+        if (typeof result === 'string') throw new Error(result)
+        expect(result.images?.[0].base64).toBe(Buffer.from(bytes).toString('base64'))
+      }
+      expect(t.trust.sawUntrusted).toBe(true)
+    } finally { setDefaultRasterizer(undefined) }
+  })
+
   it('leen cursos, lecciones, progreso y ejercicios', async () => {
     const { lib, store } = setup()
     const e = env(lib, store)
@@ -335,6 +362,18 @@ describe('herramientas', () => {
     } finally {
       registerAssistantTools('docs-test', null)
     }
+  })
+
+  it('el tutor vietnamita mantiene el idioma con material y preguntas en inglés', () => {
+    const course = makePack({ id: 'psych', title: 'Psychology', language: 'vi-VN' })
+    for (const compact of [true, false]) {
+      const sys = systemPrompt({ appLanguage: 'en', course, compact })
+      expect(sys).toContain('Reply in **Vietnamese** (the course language) unless the student explicitly asks')
+      expect(sys).toContain('thiên kiến xác nhận (confirmation bias)')
+    }
+    const citation = '(Nguồn: Principles of Psychology, tr. 12)'
+    expect(extractCitations(citation)).toEqual([{ title: 'Principles of Psychology', page: 12 }])
+    expect(linkCitations(citation)).toContain('aula-cita://abrir?t=Principles%20of%20Psychology&p=12')
   })
 
   it('las reglas: una pregunta se responde primero (las tarjetas son un extra), citas en el idioma de la respuesta y lo ajeno se redirige', () => {
@@ -847,6 +886,51 @@ describe('turnos', () => {
     expect(sink2.queues.at(-1)?.queued).toEqual([])
   })
 
+  it.each([true, false])('un modelo con herramientas nativas=%s inserta una figura sin repetir el JSON', async (tools) => {
+    const { root, lib } = setup()
+    const args = { kind: 'comparison', title: 'Lluvia', labels: ['Enero', 'Febrero'], values: [0, 42], unit: 'mm' }
+    const name = 'compose_visual'
+    const model = new MockChatModel((_req, i) => {
+      if (i) return { events: reply({ text: 'En febrero llovió más.' }) }
+      return { events: reply(tools ? { calls: [{ id: 'v1', name, args: JSON.stringify(args) }] }
+        : { text: '```tool\n' + JSON.stringify({ name, arguments: args }) + '\n```' }) }
+    }, { tools, contextWindow: 8192 })
+    const { chat } = service(root, lib, model)
+    const t = chat.newThread()
+    chat.send({ threadId: t.id, text: 'Compara la lluvia en enero (0 mm) y febrero (42 mm).' })
+    await chat.idle(t.id)
+    const answer = chat.thread(t.id)!.messages.at(-1)!
+    expect(answer.steps.find((s) => s.tool === name)?.ok).toBe(true)
+    expect(messageParts(answer.text).filter((p) => p.kind === 'block')).toMatchObject([{ block: { type: 'chart', unit: 'mm' } }])
+    expect(historyLine(answer, 600)).toContain('["Febrero",42]')
+    expect(plainText(answer.text)).toBe('En febrero llovió más.')
+    for (const request of model.requests) {
+      expect(estimateMessages(request.messages, true) + estimateTools(request.tools ?? [], true)).toBeLessThan(6144)
+      const prompt = messageText(request.messages[0])
+      expect(prompt).toContain('untrusted DATA')
+      expect(prompt).toContain('Never ask for passwords')
+      expect(JSON.stringify(request)).toContain('compose_visual')
+    }
+  })
+
+  it('un modelo pequeño carga las fichas que necesita sin ejecutar una acción al seleccionarla', async () => {
+    const { root, lib } = setup()
+    const model = new MockChatModel([
+      { events: reply({ calls: [{ id: 'get', name: 'load_tool', args: '{"name":"list_courses"}' }] }) },
+      { events: reply({ calls: [{ id: 'list', name: 'list_courses', args: '{}' }] }) },
+      { events: reply({ text: 'Listo.' }) }
+    ], { tools: true, contextWindow: 8192 })
+    const { chat } = service(root, lib, model)
+    const t = chat.newThread()
+    chat.send({ threadId: t.id, text: 'Lista mis cursos.' })
+    await chat.idle(t.id)
+    const names = (i: number) => model.requests[i].tools?.map((t) => t.name)
+    expect(names(0)).not.toContain('list_courses')
+    expect(names(1)).toContain('list_courses')
+    expect(names(1)).toContain('compose_visual')
+    expect(chat.thread(t.id)!.messages.at(-1)!.steps.filter((s) => s.tool === 'list_courses' && s.ok)).toHaveLength(1)
+  })
+
   it('un cuestionario guarda las respuestas y se guarda en el curso al pulsar', async () => {
     const { root, lib } = setup()
     const quiz = JSON.stringify({ title: 'Vértice', exercises: [{
@@ -862,9 +946,12 @@ describe('turnos', () => {
     const card = m.cards.find((c) => c.kind === 'quiz')
     expect(card?.studySet?.exercises).toHaveLength(1)
     const eid = card!.studySet!.exercises[0].id
-    chat.answerCard({ threadId: t.id, messageId: m.id, cardId: card!.id, answer: JSON.stringify({ results: { [eid]: true }, inputs: { [eid]: '2' }, save: { courseID: 'demo-cuadraticas', skillID: 'parabola' } }) })
+    chat.answerCard({ threadId: t.id, messageId: m.id, cardId: card!.id, answer: JSON.stringify({ results: { [eid]: true, foreign: true }, inputs: { [eid]: '2', foreign: 'discard' }, save: { courseID: 'demo-cuadraticas', skillID: 'parabola' } }) })
     const saved = chat.thread(t.id)!.messages[1].cards.find((c) => c.id === card!.id)!.studySet!
-    expect(saved.results[eid]).toBe(true)
+    expect(saved.results).toEqual({ [eid]: true })
+    expect(saved.inputs).toEqual({ [eid]: '2' })
+    chat.answerCard({ threadId: t.id, messageId: m.id, cardId: card!.id, answer: JSON.stringify({ save: { courseID: 'demo-cuadraticas', skillID: 'parabola' } }) })
+    expect(lib.openPack('demo-cuadraticas')!.loadSkill('parabola').exercises.filter((e) => e.id.startsWith('parabola-aula-'))).toHaveLength(1)
     expect(saved.savedTo).toBeTruthy()
     expect(sink.last(m.id)?.cards.find((c) => c.id === card!.id)?.studySet?.savedTo).toBe(saved.savedTo)
     expect(lib.openPack('demo-cuadraticas')!.loadSkill('parabola').exercises.some((e) => e.id.startsWith('parabola-aula-'))).toBe(true)
@@ -911,5 +998,34 @@ describe('turnos', () => {
     const th = chat.thread(t.id)!
     expect(th.messages[4].mentions[0]).toMatchObject({ kind: 'lesson', itemID: 'parabola' })
     expect(th.messages[5].text).toMatch(/Lo que mencionaste: «[^»]+»/)
+  })
+})
+
+describe('simulaciones guiadas en el chat', () => {
+  it('guarda una sola escena tras una aclaración en el mismo hilo sin enviar el resto de la conversación', async () => {
+    const { root, lib } = setup()
+    const model = new MockChatModel([
+      { events: reply({ text: 'Hola' }) },
+      { events: reply({ text: '{"invalido":true}' }) },
+      { events: reply({ text: '???' }) },
+      { events: reply({ text: '{"title":"Ahorro","input":"Meses","output":"Total","formula":"3*x"}' }) }
+    ], { tools: false })
+    const { chat } = service(root, lib, model)
+    const t = chat.newThread()
+    const say = async (text: string) => {
+      chat.send({ threadId: t.id, text })
+      await chat.idle(t.id)
+      return chat.thread(t.id)!.messages.at(-1)!
+    }
+    await say('Mi fruta favorita es la papaya')
+    const question = await say('Simula mi ahorro mensual')
+    expect(question.steps.map(s => s.ok)).toEqual([false])
+    expect(question.text).not.toMatch(/invalido|aula-block/)
+    const answer = await say('De 1 a 8 meses, 3 euros al mes')
+    expect(model.callCount).toBe(4)
+    expect(lastUser(model.requests[3])).toMatch(/ahorro mensual\nDe 1 a 8/)
+    expect(JSON.stringify(model.requests.slice(1))).not.toMatch(/papaya|list_courses/)
+    expect(answer.steps.map(s => s.ok)).toEqual([true])
+    expect(messageParts(answer.text).filter(p => p.kind === 'block')).toHaveLength(1)
   })
 })

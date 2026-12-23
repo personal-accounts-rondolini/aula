@@ -4,9 +4,10 @@ Aula can run without a window on a computer that is always on (a home server, a 
 be used from the student's iPhone, iPad and Android, the same way those devices use Aula on a Mac. Courses, materials,
 the AI and its keys all live on the server; the devices are only windows to it.
 
-Everything travels over **the student's own Tailscale network**: the server and each device sign in to Tailscale with the
-same personal account, and only that account's devices are let in. Nothing goes through the Aula project or anyone else,
-and the server opens no port to the internet.
+For the integrated mobile view, sign in to **the student’s own Tailscale network** on the server and each device.
+A server can also offer **HTTPS with OIDC**, including Pocket ID, over a private network such as WireGuard. The Android,
+iPhone and iPad connection screens can open this address in a system browser tab. The HTTPS listener is opt-in.
+For several accounts, see [Provisioning libraries with a shared sign-in address](#provisioning-libraries-with-a-shared-sign-in-address).
 
 ```
 iPhone / iPad / Android                         Linux server or container
@@ -63,6 +64,187 @@ starts, and warns when it is UTC because nothing was set. Older names that are l
 
 The image is `linux/amd64` and `linux/arm64` (a Raspberry Pi 4 or 5 with a 64-bit system works). Your data is in the
 `/data` volume.
+
+### Separate libraries on one Docker host
+
+A host administrator can run a personal Aula instance for each student. Give each person a distinct Compose project
+name and use both files for every command. For example, start two independent instances:
+
+```bash
+docker compose -f server/compose.yaml -f server/compose.personal.yaml -p study-ana up -d
+docker compose -f server/compose.yaml -f server/compose.personal.yaml -p study-sam up -d
+```
+
+Each project gets its own container, network and named data volume. For example, Ana's volume is
+`study-ana_aula-data`. It contains her library, credentials, paired devices and Tailscale identity. Keep the same project
+name when updating her installation. Give each student the sign-in link and pairing code from their own instance
+privately. Each student signs in with their own Tailscale account on both the server and their devices.
+
+```bash
+docker logs study-ana-aula
+docker exec study-ana-aula aula-server link
+```
+
+The Docker host administrator can read these volumes. Native mobile clients use the personal Tailscale connection.
+For access in a desktop or mobile browser over your LAN or WireGuard, enable the optional HTTPS listener below.
+
+### Browser sign-in with Pocket ID or another OIDC provider
+
+Use **one hostname, one library volume and one configured user per student**. For example, `ana.study.example` and
+`sam.study.example` can reach the same Docker host through WireGuard. Use distinct hostnames even if you publish different
+ports; browser cookies are scoped to the hostname. Each person gets the ordinary Aula interface, including courses, materials,
+AI and live events, from their personal server. Browser sign-in works independently of the Tailscale setup. Each new browser also needs that instance’s device pairing code.
+
+1. Choose the HTTPS URL for the student, for example `https://ana.study.example:8443`. Give the browser and Aula a trusted
+   certificate chain for their respective endpoints. The server terminates TLS itself. For WireGuard, resolve the hostname
+   to the VPN address and publish the port on that address. The browser must also be able to reach the identity provider.
+2. In Pocket ID, create a **confidential** OIDC client with the exact callback URL
+   `https://ana.study.example:8443/auth/callback`. Enable PKCE and grant the student access. Copy the exact issuer identifier (the `issuer` in its discovery document), client ID,
+   client secret and the student’s **user ID** (the `sub` claim). Other providers must support authorization code flow,
+   S256 PKCE, client secret basic authentication, discovery, and signed ID tokens with a JWKS endpoint.
+   See [Pocket ID’s client setup](https://pocket-id.org/docs/setup/connect-an-app).
+3. Save the following JSON outside the checkout as `/srv/aula/ana/oidc.json`, replacing the example values.
+   Keep the file and TLS private key readable only by the operator and the container’s Aula user (UID 1000). With a
+   private issuer CA, install its root in the server trust store or point Node’s `NODE_EXTRA_CA_CERTS` to a mounted PEM file.
+
+   ```json
+   {
+     "origin": "https://ana.study.example:8443",
+     "issuer": "https://id.example",
+     "clientId": "POCKET_ID_CLIENT_ID",
+     "clientSecret": "POCKET_ID_CLIENT_SECRET",
+     "subject": "POCKET_ID_USER_ID",
+     "address": "0.0.0.0",
+     "port": 8443,
+     "certFile": "/run/secrets/aula-tls.crt",
+     "keyFile": "/run/secrets/aula-tls.key"
+   }
+   ```
+
+4. Use a server image built from this revision or a release that includes browser sign-in. To build locally, follow [Building the image yourself](#building-the-image-yourself) with an AppImage from this revision and tag the result `aula-server:oidc`. From the root of this checkout,
+   set the paths and **the private IP assigned to your host**, then start the personal project.
+
+   ```bash
+   export AULA_SERVER_IMAGE=aula-server:oidc
+   export AULA_BIND_IP=10.8.0.1 AULA_HTTPS_PORT=8443
+   export AULA_OIDC_CONFIG_FILE=/srv/aula/ana/oidc.json
+   export AULA_TLS_CERT_FILE=/srv/aula/ana/fullchain.pem AULA_TLS_KEY_FILE=/srv/aula/ana/key.pem
+   docker compose -p study-ana -f server/compose.yaml -f server/compose.personal.yaml -f server/compose.oidc.yaml up -d
+   ```
+
+   On a Linux host or in LXC, set `AULA_OIDC_CONFIG` to the JSON path before starting `aula-server run`, and use the
+   actual certificate paths in that file. The listener defaults to loopback and port 8443. Restart Aula after updating
+   certificates or configuration. To add Sam on the same private IP, use `study-sam`, a separate secret and volume,
+   `sam.study.example:8444` for the origin and callback, and `AULA_HTTPS_PORT=8444`.
+5. Open Ana’s URL, choose **Continue with my identity provider** and authenticate. On first use, enter the pairing code
+   from `docker exec study-ana-aula aula-server link`. Later visits reuse that device’s pairing. Use **Settings → Your
+   browser session → Sign out** or open `/auth/session` to end the Aula session and its live connections. A new session
+   requests authentication from the identity provider. Sessions expire with the ID token or after eight hours, whichever
+   comes first. Restarting Aula ends all its browser sessions. Signing out at the identity provider alone leaves the local session active until its deadline. Pairing can also be revoked from the owner’s device.
+
+On first configuration, the library records its exact issuer and subject under `Remote/oidc-owner.json`. Reusing the volume
+with another account fails at startup. Keep that identity record with the library in backups. Each request requires an
+active browser session, and course access still uses Aula’s device permissions. The server console stays on loopback.
+Add `"tailscale": false` to the OIDC JSON for an HTTPS-only library. This leaves the loopback console and health
+check available, disables device traffic over plain loopback and skips starting the server’s Tailscale node.
+Omit the field to keep both existing connection methods.
+
+### Opening an OIDC server from Android, iPhone or iPad
+
+On a connection screen choose **Open server with OIDC**. Enter the HTTPS DNS name with its optional port, e.g.
+`https://ana.study.example:8443`, and choose **Open in browser**. Use the address from the administrator. Omit any
+path, username, code or query string. **Remember the address on this device** saves only that origin. Uncheck it and
+open the address again to remove the saved value. The login and study interface stay in a system browser tab.
+The app’s Tailscale component may still start in the background. It needs no sign-in for this route.
+Sign out in **Settings → Your browser session** before closing a shared browser tab.
+
+### Provisioning libraries with a shared sign-in address
+
+An operator can provision multiple personal libraries from one private JSON file. The optional portal adds a single
+entry address such as `https://study.example:9443`. It authenticates with the configured OIDC issuer, looks up the
+verified subject in its assigned users and redirects to that person’s library. The library requests its own fresh
+sign-in, so a provider may ask twice. Bookmark the personal address for later visits.
+
+The portal runs as one additional server container. It has no pairing, courses, RPC, event stream or persistent login
+session. It redirects only to preconfigured HTTPS origins, without passing a token or authorization code.
+Each library still has its own hostname, process, network, data volume, owner, TLS key and OIDC client.
+Separate origins keep browser storage apart. Cookies [can cross ports on the same host](https://www.rfc-editor.org/rfc/rfc6265#section-8.5).
+An account missing from the roster is denied. Adding a student is an operator action.
+
+1. Choose private DNS names with distinct ports on a private IPv4 address assigned to the server.
+   Create a confidential [OIDC client](https://pocket-id.org/docs/setup/connect-an-app) with PKCE for each library
+   and one for the optional portal. For each origin register exactly `<origin>/auth/callback`. Give each learner
+   access to the portal and their assigned client. Obtain a separate certificate and key per host with an exact DNS
+   subject alternative name. The script checks the name, validity dates and key match. Browsers must trust the chains.
+2. With Node 22.12+ and an operator-only directory outside the checkout, save a roster like this in
+   `/srv/aula/roster.json` (mode `0600`). Replace all placeholders. Set `subject` to the user’s exact `sub` for that
+   library. If the provider issues a different subject to the portal, add `portalSubject` to the student’s record.
+   Omit the entire `portal` property for direct access only.
+
+   ```json
+   {
+     "project": "study",
+     "bindAddress": "10.8.0.1",
+     "timeZone": "Europe/Madrid",
+     "issuer": "https://id.example",
+     "portal": {
+       "origin": "https://study.example:9443",
+       "clientId": "PORTAL_CLIENT", "clientSecret": "PORTAL_SECRET",
+       "certFile": "/srv/aula/portal/fullchain.pem", "keyFile": "/srv/aula/portal/key.pem"
+     },
+     "students": [
+       {
+         "id": "ana", "subject": "ANA_USER_ID", "origin": "https://ana.study.example:8443",
+         "clientId": "ANA_CLIENT", "clientSecret": "ANA_SECRET",
+         "certFile": "/srv/aula/ana/fullchain.pem", "keyFile": "/srv/aula/ana/key.pem"
+       },
+       {
+         "id": "sam", "subject": "SAM_USER_ID", "origin": "https://sam.study.example:8444",
+         "clientId": "SAM_CLIENT", "clientSecret": "SAM_SECRET",
+         "certFile": "/srv/aula/sam/fullchain.pem", "keyFile": "/srv/aula/sam/key.pem"
+       }
+     ]
+   }
+   ```
+
+3. Check the roster locally, then generate a **new directory**. These commands do not start Docker or contact the issuer.
+   The output contains private OIDC files and a Compose file referencing [per-service secrets](https://docs.docker.com/reference/compose-file/secrets/).
+   Keep the directory private. The generated OIDC files and TLS keys must be readable by the container user (UID 1000).
+   Run the generator as that UID or adjust ownership of the individual secret files before starting.
+
+   ```bash
+   node server/provision.mjs check /srv/aula/roster.json
+   node server/provision.mjs write /srv/aula/roster.json /srv/aula/deploy-1
+   export AULA_SERVER_IMAGE="ghcr.io/luumlabs/aula-server:$(cat VERSION)"
+   export COMPOSE_FILE=/srv/aula/deploy-1/compose.json
+   docker compose config --quiet
+   docker compose up -d
+   docker compose exec library-ana aula-server link
+   ```
+
+   Use an image built from this revision or the matching release. Give the owner code only to the intended learner.
+   Repeat the last line for `library-sam`. The generated services use HTTPS only. Stable `project` and student `id`
+   values keep the same volumes when generating a new deployment. For updates, point `COMPOSE_FILE` at the new
+   directory, check it and recreate the services. To remove access, revoke the user’s client grants, stop their
+   library container and remove the portal assignment. Updating the roster file alone leaves running servers unchanged.
+   Back up the personal volume before removing a container. Leave its identity file intact.
+
+### Checking a private WireGuard or LXC deployment
+
+From a client on the intended private route, resolve the portal, each library and the issuer. Run the following
+checks with Node 22.12+ from the checkout. The checks use normal TLS validation, send no cookies or credentials and
+do not follow redirects. They check the login page and that the console and event stream reject anonymous access.
+
+```bash
+node server/provision.mjs probe https://study.example:9443
+node server/provision.mjs probe https://ana.study.example:8443
+```
+
+For a private CA, supply the trusted PEM via `NODE_EXTRA_CA_CERTS`. If a check fails, verify private DNS, the
+WireGuard route to the server, the address inside LXC, port rules and the certificate chain. For a full field test,
+use two test identities in separate browser profiles. Verify each profile opens its assigned library, rejects the
+other library and stops receiving events after sign-out. Record the host architecture, client, browser and failing
+step. Keep codes, keys, identities, callback URLs and logs private.
 
 ### The first time
 
@@ -201,7 +383,7 @@ AULA_HOME="$HOME/.local/share/aula-server" ~/aula-server status   # the console,
 
 ## Security notes
 
-- **Who can reach it.** Only devices on your tailnet, signed in as the same Tailscale user as the server, and linked with
+- **Who can reach it over Tailscale.** Only devices on your tailnet, signed in as the same Tailscale user as the server, and linked with
   a code. The Tailscale node refuses everyone else (other users of a shared tailnet, nodes shared in, tagged machines)
   before they reach Aula; Aula then requires the device's token (90 days without use and it expires).
 - **Keys at rest.** A server has no system keychain, so API keys are stored unencrypted in `/data/secrets.enc` with mode
@@ -217,17 +399,26 @@ AULA_HOME="$HOME/.local/share/aula-server" ~/aula-server status   # the console,
   Docker usually blocks user namespaces, so in the image Aula runs with `--no-sandbox` and the log says the container
   still isolates it: it runs as an unprivileged user inside the container. `aula-server` checks again at every start, so
   a container that is given user namespaces (a seccomp profile that allows them) gets the sandbox back.
-- **No inbound ports.** Tailscale connects outwards (and through its relays when direct connections are not possible).
+- **Inbound ports.** Private HTTPS needs the configured port on the private interface. Tailscale connects outwards (and through its relays when direct connections are not possible).
   Nothing has to be opened on your router.
 
 ## Other ways to reach it
 
-The devices reach the server only over Tailscale. A plain WireGuard tunnel or a reverse proxy in front of Aula is not
-supported: the device linking, the owner check and the apps' discovery all rely on Tailscale knowing which account a
-device belongs to. Tailscale is free for personal use and works through NAT without opening ports; a self-hosted
-control server compatible with Tailscale is not supported yet.
+For a **browser** on a private network such as WireGuard, use the dedicated HTTPS listener with OIDC sign-in
+described above. Give each learner their own hostname and library volume.
+
+The **integrated native view** uses Tailscale for device discovery, pairing and owner checks. A plain WireGuard tunnel or a
+reverse proxy alone cannot supply that identity. Tailscale works through NAT without opening ports. Aula currently
+requires Tailscale's control service for this connection.
 
 ## What is verified
+
+- `node --test scripts/release-tests/server-provision.test.mjs` checks the generated deployment and its separation,
+  invalid certificates and accounts, file permissions and the diagnostic requests. With Docker Compose available it
+  also checks the generated Compose model.
+- `src/main/services/remote/oidc.test.ts` uses signed test tokens and local HTTP requests to check issuer, audience,
+  state, nonce, PKCE, directory routing, volume identity and session expiry. A real LXC and WireGuard field test with
+  two devices remains separate.
 
 - `server/smoke.sh`, on every change and before every image is pushed, on Linux x64 and arm64 (GitHub Actions): the
   image starts Aula without a window in the time zone given with `TZ` (and older zone names work outside Aula too),

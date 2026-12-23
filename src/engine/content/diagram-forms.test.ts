@@ -1,10 +1,11 @@
 // Formas ya hechas: modelos (Venn, mapa mental, niveles), atajos de la IA, validación y lo que se ve al construir paso a paso.
 import { describe, expect, it } from 'vitest'
 import type { JSONValue } from '@engine/base/json'
-import { decodeBlock, type BlockOf } from '@shared/schema'
+import { decodeBlock, encodeBlock, type BlockOf } from '@shared/schema'
 import { checkCompare, checkDiagramForm } from './diagram-checks'
 import { mindNodes, mindmapTree, pyramidLevels, regionKey, revealedAt, vennModel, vennRegions } from './diagram-forms'
 import { normalizeBlock } from './normalizer'
+import { diagramNodeGroups } from './diagram-groups'
 import { ContentValidator } from './validator'
 
 const diagram = (raw: Record<string, unknown>): BlockOf<'diagram'> => {
@@ -13,6 +14,49 @@ const diagram = (raw: Record<string, unknown>): BlockOf<'diagram'> => {
   return b
 }
 const node = (id: string, label = id, shape?: string): Record<string, unknown> => ({ id, label, ...(shape ? { shape } : {}) })
+
+describe('grupos de nodos', () => {
+  const nodes = ['a', 'b', 'c']
+  it('conserva las cajas en disco y acepta diagramas anteriores y el atajo groups de Venn', () => {
+    const nodeGroups = [{ label: 'Inicio', nodes: ['a', 'b'] }]
+    const d = diagram({ nodes, nodeGroups })
+    expect(decodeBlock(encodeBlock(d))).toEqual(d)
+    expect(diagramNodeGroups(d)).toEqual(nodeGroups)
+    expect(encodeBlock(diagram({ nodes }))).not.toHaveProperty('nodeGroups')
+    const venn = diagram({ form: 'venn', groups: [{ label: 'A', items: ['x'] }, { label: 'B', items: ['y'] }] })
+    expect(venn.nodes.filter(n => n.shape === 'circle').map(n => n.label)).toEqual(['A', 'B'])
+    expect(venn.nodeGroups).toBeUndefined()
+  })
+  it('conserva el grafo y los miembros válidos indicando qué cajas debe corregir el autor', () => {
+    const d = diagram({ nodes, nodeGroups: [
+      { label: ' ', nodes: ['a'] }, { label: 'Uno', nodes: ['a', 'a', 'b'] },
+      { label: 'Dos', nodes: ['missing', 'b', 'c'] }, { label: 'Vacío', nodes: [] }
+    ] })
+    expect(diagramNodeGroups(d)).toEqual([{ label: 'Uno', nodes: ['a', 'b'] }, { label: 'Dos', nodes: ['c'] }])
+    expect(checkDiagramForm(d, 'b').map(issue => issue.path)).toEqual(['b.nodeGroups[0].label', 'b.nodeGroups[1].nodes', 'b.nodeGroups[2].nodes', 'b.nodeGroups[3].nodes'])
+    expect(checkDiagramForm({ ...d, form: 'matrix2x2' }, 'b')[0].path).toBe('b.nodeGroups')
+  })
+})
+
+describe('formas ordenadas', () => {
+  it('conserva los cuatro cuadrantes en orden y avisa si faltan o llevan flechas', () => {
+    const d = diagram({ form: 'matriz2×2', nodes: ['a', 'b', 'c', 'd'] })
+    expect(d.form).toBe('matrix2x2')
+    expect(checkDiagramForm(d, 'b')).toEqual([])
+    expect(checkDiagramForm({ ...d, nodes: d.nodes.slice(0, 3) }, 'b')).toHaveLength(1)
+    expect(checkDiagramForm({ ...d, edges: [{ from: 'a', to: 'd', arrow: true, dashed: false }] }, 'b')).toHaveLength(1)
+  })
+  it('enlaza los hitos escritos en orden y conserva los diagramas y las cronologías anteriores', () => {
+    const d = diagram({ form: 'timeline', nodes: ['a', 'b', 'c'] })
+    expect(d.edges.map(e => [e.from, e.to])).toEqual([['a', 'b'], ['b', 'c']])
+    expect(checkDiagramForm(d, 'b')).toEqual([])
+    expect(checkDiagramForm({ ...d, edges: [d.edges[0], d.edges[0]] }, 'b')).toHaveLength(1)
+    const old = diagram({ kind: 'timeline', nodes: ['a', 'b', 'c'] })
+    expect(old.form).toBeUndefined()
+    expect(old.edges).toEqual([])
+    expect(decodeBlock(normalizeBlock({ type: 'timeline', events: [{ when: '1896', title: 'Athens' }] }))).toMatchObject({ type: 'timeline', events: [{ when: '1896', title: 'Athens' }] })
+  })
+})
 
 describe('Venn', () => {
   const v = diagram({

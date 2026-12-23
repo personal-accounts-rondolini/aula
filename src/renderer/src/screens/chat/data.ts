@@ -194,6 +194,11 @@ export function useConversation(id: string | null): Conversation {
       return false
     }
     context = draftContext(draft, context)
+    const markedPng = context?.markedFigure?.png
+    if (context?.markedFigure && markedPng) {
+      const { studentText, context: description } = context.markedFigure
+      context = { ...context, markedFigure: { studentText, context: description } }
+    }
     const optimistic = { ...userMessage(draft), ...(context ? { context } : {}) }
     revision.current++
     // mientras Aula responde (y no espera una respuesta), el mensaje espera en cola
@@ -204,7 +209,7 @@ export function useConversation(id: string | null): Conversation {
     setSending((n) => n + 1)
     try {
       const r = await api.invoke('chat.send', {
-        threadId, text: draft.text, attachments: draft.files, messageId: optimistic.id, ...(draft.mentions.length ? { mentions: draft.mentions } : {}), ...(context ? { context } : {})
+        threadId, text: draft.text, attachments: draft.files, ...(markedPng ? { markedPng } : {}), messageId: optimistic.id, ...(draft.mentions.length ? { mentions: draft.mentions } : {}), ...(context ? { context } : {})
       })
       // el proceso principal decide: si estaba respondiendo, a la cola; si no, enviado ya
       if (r.queued && !toQueue) {
@@ -277,26 +282,4 @@ function upsert(t: AssistantThread, m: AssistantMessage): AssistantThread {
   const i = t.messages.findIndex((x) => x.id === m.id)
   const messages = i >= 0 ? t.messages.map((x, k) => (k === i ? m : x)) : [...t.messages, m]
   return { ...t, messages, updated: m.date }
-}
-
-/** Parte el texto de un mensaje en trozos de prosa y bloques visuales (```aula-block {json}```). */
-export type Segment = { kind: 'text'; text: string } | { kind: 'block'; raw: unknown } | { kind: 'slides'; raw: unknown }
-
-export function splitSegments(text: string): Segment[] {
-  const out: Segment[] = []
-  const re = /```(aula-block|aula-slides|estudio-block|estudio-slides)\s*\n([\s\S]*?)```/g
-  let last = 0
-  let m: RegExpExecArray | null
-  while ((m = re.exec(text))) {
-    if (m.index > last) out.push({ kind: 'text', text: text.slice(last, m.index) })
-    try {
-      const raw = JSON.parse(m[2]) as unknown
-      out.push({ kind: m[1].endsWith('slides') ? 'slides' : 'block', raw })
-    } catch {
-      out.push({ kind: 'text', text: m[0] })
-    }
-    last = m.index + m[0].length
-  }
-  if (last < text.length) out.push({ kind: 'text', text: text.slice(last) })
-  return out.filter((s) => s.kind !== 'text' || s.text.trim())
 }

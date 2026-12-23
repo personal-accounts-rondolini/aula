@@ -14,6 +14,7 @@ import { assetCredit, assetNeedsCredit, captionHasCredit } from './asset-meta'
 import { buildMolecule, ELEMENT_SYMBOLS } from './molecules'
 import { SimulationEngine } from './simulation'
 import { latexIssues, texProblems } from './tex'
+import { checkDrawing } from './drawing-validation'
 import { checkLabeledSteps } from './labeled-steps'
 import { checkMapCountries, mapQuizNames } from './map-validation'
 
@@ -99,7 +100,8 @@ export function sourcePageIssue(s: SourceRef, path: string): ContentIssue {
 
 export function checkLabeled(v: ContentValidator, l: LabeledBlock, path: string): ContentIssue[] {
   const out: ContentIssue[] = []
-  const bases = [l.asset !== undefined, l.drawing !== undefined, l.source !== undefined].filter(Boolean).length
+  // Una figura extraída conserva su fuente como cita junto al archivo local.
+  const bases = [l.asset !== undefined, l.drawing !== undefined, l.source !== undefined && !l.asset].filter(Boolean).length
   if (bases === 0) out.push(issue('error', path, 'El diagrama etiquetado necesita la figura: `asset` (de add_image), `drawing` (dibujo vectorial) o `source` (página de un material).'))
   if (bases > 1) out.push(issue('warning', path, 'Usa solo una figura (asset, drawing o source); se mostrará la primera.'))
   let pixel: [number, number] | undefined
@@ -180,6 +182,7 @@ export function checkCardFigure(v: ContentValidator, f: CardFigure, path: string
     if (!v.assetExists(f.asset)) out.push(issue('error', path + '.asset', `El archivo «${f.asset}» no existe.`))
     out.push(...checkCredit(v, f.asset, f.credit, undefined, path))
   }
+  if (f.drawing) out.push(...checkDrawing(f.drawing, path + '.drawing', true))
   if (!cardTargetPart(f)) out.push(issue('error', path + '.target', `\`target\` debe ser el id de una de las partes (${f.parts.map((p) => p.id).join(', ')}).`))
   out.push(...checkParts(f.parts, [], effectiveAspect(f), path + '.parts', false))
   return out
@@ -275,7 +278,14 @@ export function checkSimulation(_v: ContentValidator, s: SimulationBlock, path: 
   pl.points.forEach((pt, i) => { expr(pt.x, `${path}.plot.points[${i}]`, []); expr(pt.y, `${path}.plot.points[${i}]`, []) })
   if (pl.xMin !== undefined && pl.xMax !== undefined && pl.xMin >= pl.xMax) out.push(issue('error', path + '.plot', 'xMin debe ser menor que xMax.'))
   if (pl.yMin !== undefined && pl.yMax !== undefined && pl.yMin >= pl.yMax) out.push(issue('error', path + '.plot', 'yMin debe ser menor que yMax.'))
-  if (!pl.curves.length && !s.objects.length) out.push(issue('error', path, 'La simulación no dibuja nada: añade curvas a `plot` u `objects`.'))
+  if (s.scene) {
+    if (s.scene.params?.length || s.scene.time || s.scene.steps?.length) {
+      out.push(issue('error', path + '.scene', 'La escena usa los deslizadores y el reloj de la simulación. Define params y time en la simulación y quita los pasos del dibujo.'))
+    }
+    const drawing = { ...s.scene, params: s.params, time: s.time, steps: undefined }
+    out.push(...checkDrawing(drawing, path + '.scene', false, engine))
+  }
+  if (!s.scene && !pl.curves.length && !s.objects.length) out.push(issue('error', path, 'La simulación no dibuja nada: añade curvas a `plot` u `objects`.'))
   if (!s.time && s.objects.some((o) => o.trail)) out.push(issue('warning', path + '.objects', '`trail` necesita un reloj (`time`).'))
   if ((pl.xMin === undefined || pl.xMax === undefined) && s.objects.length) out.push(issue('info', path + '.plot', 'Fija xMin/xMax/yMin/yMax para que los ejes no cambien al mover los deslizadores.'))
   s.formulas.forEach((f, i) => out.push(...texProblems(f.tex, `${path}.formulas[${i}].tex`)))

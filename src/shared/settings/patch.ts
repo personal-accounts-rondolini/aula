@@ -2,6 +2,7 @@
 // Las IA (proveedores, ejecutables, referencias de claves) y las cuentas de plataformas se cambian con sus propios métodos
 // (ai.*, platforms.*), que validan y nunca aceptan rutas de programas ni referencias de secretos desde la interfaz.
 import type { SettingsPatch } from './index'
+import { UI_CHOICES } from '@shared/settings/interfaceLanguage'
 import { COURSE_LANGUAGE_CHOICES } from './courseLanguage'
 
 export class SettingsPatchError extends Error {}
@@ -33,7 +34,7 @@ const time = (v: unknown, k: string): string => {
 /** Para cada sección, los campos permitidos y cómo se comprueban. */
 const SECTIONS: Record<string, Record<string, (v: unknown, k: string) => unknown>> = {
   general: {
-    language: (v, k) => oneOf(v, k, ['system', 'es', 'en', 'it'] as const),
+    language: (v, k) => oneOf(v, k, UI_CHOICES),
     theme: (v, k) => oneOf(v, k, ['system', 'light', 'dark'] as const),
     motion: (v, k) => oneOf(v, k, ['system', 'full', 'reduced'] as const),
     textScale: (v, k) => num(v, k, 0.85, 1.4),
@@ -44,7 +45,7 @@ const SECTIONS: Record<string, Record<string, (v: unknown, k: string) => unknown
     name: (v, k) => text(v, k, 80),
     courseLanguage: (v, k) => oneOf(v, k, COURSE_LANGUAGE_CHOICES)
   },
-  data: { memory: bool, webSearch: bool, autoUpdate: bool },
+  data: { memory: bool, webSearch: bool, expandedSearch: bool, autoUpdate: bool },
   persistent: {
     enabled: bool,
     style: (v, k) => oneOf(v, k, ['quiet', 'balanced', 'attentive'] as const),
@@ -57,6 +58,8 @@ const SECTIONS: Record<string, Record<string, (v: unknown, k: string) => unknown
   },
   platforms: { keepSignedIn: bool, keepAliveMinutes: (v, k) => num(v, k, 10, 120), sessionCookieDays: (v, k) => num(v, k, 1, 90) },
   ai: {
+    lmStudioSequential: bool,
+    lmStudioCompact: bool,
     maxParallel: (v, k) => Math.round(num(v, k, 1, 8)),
     dailyBudgetUSD: (v, k) => num(v, k, 0, 10_000),
     warnFraction: (v, k) => num(v, k, 0.1, 1),

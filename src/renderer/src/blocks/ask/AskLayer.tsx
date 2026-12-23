@@ -7,6 +7,7 @@
 // marcas se guardan en fracciones de lo que se amplía, así que siguen al zoom; al enviarse, se desvanecen.
 // Adaptado de Sketchy (https://github.com/ddkbs/sketchy), MIT © 2026 ddkbs: viewer/src/annotate.ts (createAnnotator) y
 // viewer/src/scene-view.ts (drawbar y ask), reescrito como componente de React con el estilo de Aula.
+import { unavailableMoleculeFigure } from '@engine/drawing/molecule'
 import {
   createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
   type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent, type ReactNode
@@ -14,6 +15,8 @@ import {
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
+import { FigureExportAction } from '@renderer/lib/figureExport/FigureExportAction'
+import { MarkSource, markedImage, type CaptureMarked } from '@renderer/lib/figureExport/marked'
 import { Button, Icon, IconButton, SegmentedTabs, TextField, cx, useTheme } from '@renderer/design'
 import type { Block } from '@shared/schema/blocks'
 import type { AskFrom, BlockContext } from '../types'
@@ -25,7 +28,7 @@ import {
 } from './marks'
 
 /** Los bloques que se pueden marcar (los demás pasan tal cual). `structure` llega como tipo propio o como desconocido. */
-const ASKABLE: ReadonlySet<string> = new Set(['diagram', 'drawing', 'labeled', 'map', 'structure'])
+const ASKABLE: ReadonlySet<string> = new Set(['diagram', 'datastructure', 'drawing', 'labeled', 'map', 'structure'])
 
 export const blockKind = (b: Block): string => (b.type === 'unknown' ? b.rawType : b.type)
 
@@ -37,6 +40,7 @@ export function blockInfo(b: Block, inPrompt = false): AskedBlock {
   const o = b as unknown as Record<string, unknown>
   const s = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v : undefined)
   const kind = blockKind(b)
+  if (inPrompt && unavailableMoleculeFigure(b)) return { kind }
   // lo que la figura no enseña en pantalla tampoco va en el mensaje (si no, el estudiante vería la respuesta en el chat)
   const title = inPrompt && TITLE_HIDDEN_IN_PROMPT.has(kind) ? undefined : (s(o.title) ?? s(o.alt))
   return { kind, title, caption: s(o.caption) }
@@ -58,6 +62,11 @@ interface AskApi {
 
 const AskContext = createContext<AskApi | null>(null)
 
+/** Permite pausar sin sustituir el botón de marcar del bloque. */
+export function useMarking(): boolean {
+  return useContext(AskContext)?.control.open ?? false
+}
+
 /**
  * Para un bloque que pone el botón de marcar en su propia barra (o que lo apaga mientras se practica): devuelve el control
  * (o null si aquí no se puede preguntar o el bloque lo apaga).
@@ -72,7 +81,10 @@ export function useAskTrigger(enabled: boolean): AskControl | null {
 /** El envoltorio de cada bloque (en `SafeBlockView`): sin tutor, en papel o en bloques no visuales, nada. */
 export function AskLayer({ block, ctx, children }: { block: Block; ctx: BlockContext; children: ReactNode }) {
   const onAsk = ctx.onAskTutor
-  if (!onAsk || ctx.mode === 'print' || !ASKABLE.has(blockKind(block))) return <>{children}</>
+  // Al terminar el mensaje se activa el tutor. Mantener el mismo árbol evita
+  // reiniciar una actividad que el estudiante ha empezado durante la respuesta.
+  const chatPlayer = ctx.mode === 'chat' && block.type === 'drawing' && block.playback
+  if ((!onAsk && !chatPlayer) || ctx.mode === 'print' || !ASKABLE.has(blockKind(block)) || (ctx.inPrompt && unavailableMoleculeFigure(block))) return <>{children}</>
   return (
     <AskHost block={block} ctx={ctx} onAsk={onAsk}>
       {children}
@@ -109,15 +121,51 @@ interface KbFocus {
 
 const UNIT: Box = { x: 0, y: 0, width: 1, height: 1 }
 
-function AskHost({ block, ctx, onAsk, children }: { block: Block; ctx: BlockContext; onAsk: NonNullable<BlockContext['onAskTutor']>; children: ReactNode }) {
+function AskHost({ block, ctx, onAsk, children }: { block: Block; ctx: BlockContext; onAsk: BlockContext['onAskTutor']; children: ReactNode }) {
   const { t, i18n } = useTranslation('visual')
   const { reducedMotion } = useTheme()
+  const available = !!onAsk
   const host = useRef<HTMLDivElement>(null)
   const [slots, setSlots] = useState<Slots | null>(null)
   const [open, setOpen] = useState(false)
   const [claimed, setClaimed] = useState<boolean | null>(null)
   const [tool, setTool] = useState<MarkTool>('pen')
   const [marks, setMarks] = useState<Mark[]>([])
+  const source = useRef<CaptureMarked | null>(null)
+  const [picture, setPicture] = useState<{ url: string; bytes: Uint8Array } | null>(null)
+  const [capturing, setCapturing] = useState(false)
+  const [captureFailed, setCaptureFailed] = useState(false)
+  const pendingImage = useRef<AbortController | null>(null)
+  useLayoutEffect(() => {
+    setPicture(null)
+    setCaptureFailed(false)
+    setCapturing(false)
+    return () => {
+      pendingImage.current?.abort()
+      pendingImage.current = null
+    }
+  }, [marks, open, slots, block.id])
+  useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url) }, [picture])
+  const attach = async (): Promise<void> => {
+    if (!source.current || !marks.length || !frame?.w || pendingImage.current) return
+    const job = new AbortController()
+    pendingImage.current = job
+    setCapturing(true)
+    setCaptureFailed(false)
+    try {
+      const brick = host.current && getComputedStyle(host.current).getPropertyValue('--pigment-brick').trim()
+      const bytes = await markedImage(source.current, marks, frame.w, brick || '#b4462b', job.signal)
+      if (job.signal.aborted) return
+      setPicture({ bytes, url: URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/png' })) })
+    } catch {
+      if (!job.signal.aborted) setCaptureFailed(true)
+    } finally {
+      if (pendingImage.current === job) {
+        pendingImage.current = null
+        setCapturing(false)
+      }
+    }
+  }
   const [question, setQuestion] = useState('')
   const [fading, setFading] = useState<number | null>(null)
   const [frame, setFrame] = useState<Frame | null>(null)
@@ -144,7 +192,7 @@ function AskHost({ block, ctx, onAsk, children }: { block: Block; ctx: BlockCont
   // el lienzo del bloque y, dentro, la capa (se vuelve a buscar si el bloque cambia: carga perezosa, medidas, otro lienzo)
   useLayoutEffect(() => {
     const h = host.current
-    if (!h) return
+    if (!h || !available) return
     let raf = 0
     let cur: (Slots & { restore?: () => void }) | null = null
     const detach = (): void => {
@@ -215,7 +263,7 @@ function AskHost({ block, ctx, onAsk, children }: { block: Block; ctx: BlockCont
       cancelAnimationFrame(raf)
       detach()
     }
-  }, [])
+  }, [available])
 
   const surfaceOf = useCallback((): Element | null => {
     if (!slots) return null
@@ -535,9 +583,9 @@ function AskHost({ block, ctx, onAsk, children }: { block: Block; ctx: BlockCont
     return () => cancelAnimationFrame(raf)
   }, [open, summarize])
 
-  const canSend = marks.length > 0 || question.trim().length > 0
+  const canSend = !capturing && (marks.length > 0 || question.trim().length > 0)
   const send = (): void => {
-    if (!canSend) return
+    if (!canSend || !onAsk) return
     const summary = summarize()
     if (!summary) return
     const r = surfaceOf()?.getBoundingClientRect()
@@ -554,7 +602,7 @@ function AskHost({ block, ctx, onAsk, children }: { block: Block; ctx: BlockCont
     })
     // una figura del enunciado de un ejercicio: el tutor sabe cuál es (y, si está sin resolver, ayuda sin resolverlo)
     const from: AskFrom | undefined = ctx.exerciseId ? { exerciseId: ctx.exerciseId, unsolved: ctx.inPrompt === true } : undefined
-    onAsk(block.id, message, from, markedFigure)
+    onAsk(block.id, message, from, picture ? { ...markedFigure, png: picture.bytes } : markedFigure)
     ctx.onInteract?.(block.id, 'ask-tutor')
     setQuestion('')
     dismiss(true)
@@ -716,6 +764,21 @@ function AskHost({ block, ctx, onAsk, children }: { block: Block; ctx: BlockCont
                 ))}
               </div>
             )}
+            {marks.length > 0 && source.current && !ctx.inPrompt && (
+              <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+                {picture ? <>
+                  <img src={picture.url} alt={t('figureExport.preview')} className="max-h-40 w-full rounded-lg object-contain bg-fill1" />
+                  <span className="flex-1 t-caption text-text2">{t('figureExport.preview')}</span>
+                  <FigureExportAction kind="marked" capturePng={async () => picture.bytes} />
+                  <Button size="sm" variant="ghost" onClick={() => setPicture(null)}>{t('figureExport.remove')}</Button>
+                </> : <>
+                  <Button size="sm" variant="secondary" disabled={capturing} onClick={() => void attach()}>
+                    {t(capturing ? 'figureExport.preparing' : 'figureExport.attach')}
+                  </Button>
+                  {captureFailed && <span role="alert" className="t-caption text-text2">{t('figureExport.previewFailed')}</span>}
+                </>}
+              </div>
+            )}
             <form
               className="flex flex-wrap items-center gap-2"
               onSubmit={(e) => {
@@ -754,13 +817,13 @@ function AskHost({ block, ctx, onAsk, children }: { block: Block; ctx: BlockCont
       : null
 
   return (
-    <AskContext.Provider value={api}>
+    <AskContext.Provider value={available ? api : null}>
       <div ref={host} data-ask-host="">
-        {children}
+        <MarkSource.Provider value={source}>{children}</MarkSource.Provider>
       </div>
-      {layerView}
-      {headTrigger}
-      {bar}
+      {available && layerView}
+      {available && headTrigger}
+      {available && bar}
     </AskContext.Provider>
   )
 }

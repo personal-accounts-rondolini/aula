@@ -20,6 +20,8 @@ import type { AgentTool, ToolOutput } from '../ai'
 import { log } from '../log'
 import type { PackStore } from '../store'
 import { readJSONFile } from '../store/jsonFile'
+import { composeScene } from './composeVisual'
+import { prepareSourceFigures } from './sourceVisuals'
 import { assetLookup } from '../study/assets'
 import { defineTool, ToolOut, type ToolArgs, type ToolContext } from './context'
 
@@ -29,7 +31,7 @@ const issue = (severity: ContentIssue['severity'], path: string, message: string
 export const SPLIT_HINT = 'If your call was long, it was probably cut off by your output limit: send smaller batches (at most 4–5 blocks/exercises/cards per call; write_lesson with mode "append" for the rest).'
 const RENAMED_HINT = 'Some ids were changed so nothing gets overwritten (see renamed_from): use the new ids from now on, e.g. in tryit exerciseIDs.'
 
-const BLOCK_SCHEMA = Schema.freeObject('A block object: {"type": "text|math|callout|example|plot|explore|table|chart|numberline|diagram|drawing|timeline|image|steps|compare|formulas|predict|spot|tryit|recap|code|quote|labeled|model3d|simulation|map|structure", ...fields}. See the authoring guide; call block_reference for the exact schema and examples of a type.')
+const BLOCK_SCHEMA = Schema.freeObject('A block object: {"type": "text|math|callout|example|plot|explore|table|chart|numberline|diagram|drawing|scene|timeline|image|steps|compare|formulas|predict|spot|tryit|recap|code|quote|labeled|model3d|simulation|map|structure", ...fields}. See the authoring guide; call block_reference for the exact schema and examples of a type.')
 
 /**
  * El arreglo no llegó o no se pudo leer: le dice al modelo exactamente qué pasó y guarda lo recibido para depurar
@@ -300,7 +302,7 @@ export function setCoursePlan(ctx: ToolContext): AgentTool {
           const t = a.string('title'); if (t !== undefined) p.title = t
           const sub = a.string('subject'); if (sub !== undefined) p.subject = sub
           const code = a.string('course_code', ['courseCode']); if (code !== undefined) p.courseCode = code
-          const lang = a.string('language'); if (lang !== undefined) p.language = lang
+          const lang = ctx.courseLanguage ?? a.string('language'); if (lang !== undefined) p.language = lang
           const el = a.string('exam_language', ['examLanguage']); if (el !== undefined) p.examLanguage = el
           const icon = a.string('icon'); if (icon !== undefined) p.icon = CourseIconCatalog.resolve(icon, p.subject, p.title)
           const hue = a.number('hue'); if (hue !== undefined && hue >= 0 && hue <= 1) p.hue = canonicalCourseHue(hue)
@@ -411,18 +413,25 @@ export function getSkill(ctx: ToolContext): AgentTool {
 }
 
 export function writeLesson(ctx: ToolContext): AgentTool {
-  return defineTool(ctx, 'write_lesson', 'Write the lesson of a skill as an ordered list of blocks (the student reads it step by step). All blocks are validated first: if any block has an ERROR nothing is saved and you get every issue so you can resend the corrected lesson. Warnings are saved. mode=replace (default) overwrites the lesson; mode=append adds blocks at the end (use it to send long lessons in parts).',
+  const writer = defineTool(ctx, 'write_lesson', 'Write the lesson of a skill as an ordered list of blocks (the student reads it step by step). For a diagram or photo from a material, copy the block from view_source_page or use {type:"image",source_id,page,alt}. Optional crop [left,top,width,height] uses fractions 0..1. For simulations include a block with type="scene", title, input and output. Add stages and results (one phrase per stage) or min, max and formula in x. For more control use the compose_visual scene arguments instead. All blocks are validated first: if any block has an ERROR nothing is saved and you get every issue so you can resend the corrected lesson. Warnings are saved. mode=replace (default) overwrites the lesson; mode=append adds blocks at the end (use it to send long lessons in parts).',
     Schema.object([['skill_id', Schema.string()], ['blocks', Schema.array(BLOCK_SCHEMA, 'Ordered blocks. 12–20 for a full lesson.')], ['mode', Schema.string('replace | append', ['replace', 'append'])]], { required: ['blocks'] }),
-    (a) => {
+    async (a, signal) => {
       const sid = skillIDOf(a, ctx)
       if (!sid) return ToolOut.error("Missing required argument 'skill_id'.")
       const denied = guardSkill(ctx, sid); if (denied) return denied
       const raw = a.array('blocks')
       if (!raw) return badArray(ctx, 'write_lesson', 'blocks', a, 'an array of block objects')
-      const normalized = ContentNormalizer.blocks(raw)
+      // Los modelos pequeños pueden escribir la receta directamente en vez de copiar el dibujo expandido.
+      const normalized = ContentNormalizer.blocks(raw.map((v) => {
+        if (!isJSONObject(v) || v.type !== 'scene') return v
+        const scene = composeScene(v)
+        if (typeof v.id === 'string') scene.id = v.id
+        return scene
+      }))
       const lookup = assetLookup(ctx.store)
       const seen = new Set<string>()
-      const fixed: Block[] = normalized.map((v, i) => {
+      const figures = await prepareSourceFigures(ctx.store, ctx.rasterizer, normalized, signal)
+      const fixed: Block[] = figures.blocks.map((v, i) => {
         let b: Block = decodeBlock(v) ?? { id: '', type: 'unknown', rawType: isJSONObject(v) && typeof v.type === 'string' ? v.type : '?', raw: isJSONObject(v) ? v : {} }
         if (!rawHasID(v)) b = { ...b, id: `b${i + 1}` }
         // ids únicos y legibles
@@ -432,7 +441,7 @@ export function writeLesson(ctx: ToolContext): AgentTool {
         if (b.type === 'tryit') b = { ...b, inline: b.inline.map((e) => ({ ...e, skill: sid })) }
         return enrichBlock(b, lookup)
       })
-      const validator = ctx.validator()
+      const validator = figures.validator(ctx.validator())
       const append = a.string('mode') === 'append'
       const existing = loadSkillOrUndefined(ctx.store, sid) ?? makeSkill({ id: sid, title: sid })
       const probe: Skill = { ...existing, lesson: append ? [...existing.lesson, ...fixed] : fixed }
@@ -445,6 +454,7 @@ export function writeLesson(ctx: ToolContext): AgentTool {
       }
       try {
         // leer, unir y guardar dentro del cerrojo: dos partes en paralelo («append») no se pisan ni vuelve la lección vieja
+        figures.commit()
         const r = ctx.store.updateSkill(sid, (s) => {
           let add = fixed.map((b) => ({ ...b })) as Block[]
           if (append) {
@@ -470,6 +480,13 @@ export function writeLesson(ctx: ToolContext): AgentTool {
         return ToolOut.error(`Could not save: ${err instanceof Error ? err.message : String(err)}`)
       }
     })
+  // Un append de texto no debe adelantar al replace que aún dibuja una página de PDF.
+  let pending = Promise.resolve()
+  return { ...writer, run(args, context) {
+    const result = pending.then(() => writer.run(args, context))
+    pending = result.then(() => undefined, () => undefined)
+    return result
+  } }
 }
 
 export function addExercises(ctx: ToolContext): AgentTool {

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import electronLog from 'electron-log/main'
+import { interfaceLocale } from '@shared/settings/interfaceLanguage'
 import { emit, installRpc, setTrustedPage } from './electron/rpc'
 import { createMainWindow, getMainWindow, isAppURL } from './electron/window'
 import { guardHiddenWindows, reveal, windowsAlwaysHidden } from './electron/visibility'
@@ -14,6 +15,7 @@ import { setDataRoot, paths } from './services/paths'
 import { setPackaged } from './services/runtime'
 import { log } from './services/log'
 import { readJSON } from './services/fs'
+import { refreshMacIcon } from './services/updates/mac-icon'
 import { registerAppProtocol, registerAssetProtocol, SCHEME_PRIVILEGES } from './electron/protocol'
 import { setSecretStore } from './services/secrets'
 import { SafeStorageSecretStore } from './electron/secrets'
@@ -30,6 +32,15 @@ import { migrateFileStorage } from './electron/migrate-storage'
 import { isAuditBuild, refusedDebugSwitch } from './electron/debug-guard'
 import { installServerCrashHandlers, isServerMode } from './services/remote/server-mode'
 
+import { macAppStore } from '@shared/distribution'
+
+// No ejecutar una compilación de escritorio en el runtime de la tienda, ni a la inversa.
+if (app.isPackaged && !!process.mas !== macAppStore) app.exit(1)
+if (macAppStore) {
+  process.env.AULA_NO_LOGIN_ITEM = '1'
+  process.env.AULA_NO_UPDATES = '1'
+}
+
 // la app instalada no abre la depuración remota (CDP): se sale antes de leer datos, sesiones o cookies
 const debugSwitch = refusedDebugSwitch(app.isPackaged, (s) => app.commandLine.hasSwitch(s), isAuditBuild())
 if (debugSwitch) {
@@ -39,7 +50,7 @@ if (debugSwitch) {
 app.setName('Aula')
 // Aula como servidor (`--server`): sin ventana ni escritorio; se usa desde los dispositivos por la red privada. Sin GPU (no
 // hay pantalla) y sin actualizarse sola (un servidor se actualiza con su imagen o su paquete).
-const serverMode = isServerMode()
+const serverMode = !macAppStore && isServerMode()
 if (serverMode) {
   // lo antes posible: un error sin capturar se apunta y el proceso termina (Docker o systemd lo vuelven a arrancar) en vez
   // del diálogo de Electron, que en un servidor nadie ve ni cierra y lo dejaría parado (en el Mac, el diálogo de siempre)
@@ -56,7 +67,7 @@ if (serverMode) {
 // los servicios no importan Electron: así saben si es la app instalada (sin atajos de desarrollo)
 setPackaged(app.isPackaged)
 // Carpeta de datos: la misma que la app Swift (~/Library/Application Support/Aula) o $AULA_HOME.
-const dataRoot = process.env.AULA_HOME || join(app.getPath('appData'), 'Aula')
+const dataRoot = (!macAppStore && process.env.AULA_HOME) || join(app.getPath('appData'), 'Aula')
 app.setPath('userData', dataRoot)
 setDataRoot(dataRoot)
 // una sola instancia: la segunda solo avisa a la primera (y nunca toca la carpeta de datos)
@@ -69,9 +80,8 @@ app.setPath('sessionData', paths.browserData())
 // Fechas y horas nativas (<input type="date">, «mm/dd/aaaa») en el idioma elegido en Aula, no en el del sistema
 // (se aplica al arrancar: un cambio de idioma se nota en ellas tras reiniciar).
 const chosenLanguage = readJSON<{ general?: { language?: unknown } }>(paths.settings())?.general?.language
-if (chosenLanguage === 'es' || chosenLanguage === 'en' || chosenLanguage === 'it') {
-  app.commandLine.appendSwitch('lang', chosenLanguage === 'es' ? 'es-ES' : chosenLanguage === 'it' ? 'it-IT' : 'en-US')
-}
+const chromiumLanguage = interfaceLocale(chosenLanguage)
+if (chromiumLanguage) app.commandLine.appendSwitch('lang', chromiumLanguage)
 
 electronLog.transports.file.resolvePathFn = () => join(paths.logs(), 'main.log')
 electronLog.transports.file.maxSize = 2 * 1024 * 1024
@@ -161,7 +171,17 @@ if (!primaryInstance) {
       await remoteInitPromise()
       return
     }
-    createMainWindow()
+    const mainWindow = createMainWindow()
+    if (!macAppStore && process.platform === 'darwin' && app.isPackaged && !windowsAlwaysHidden()) {
+      mainWindow.webContents.once('did-finish-load', () => {
+        void refreshMacIcon({
+          execPath: process.execPath, dataRoot, version: app.getVersion(),
+          setLegacyIcon: parseInt(process.getSystemVersion(), 10) < 26 ? (icon) => {
+            try { app.dock?.setIcon(icon) } catch (error) { log.warn('[dock] icono', error) }
+          } : undefined
+        }).catch((error) => log.warn('[dock] registro de Aula', error))
+      })
+    }
     // menú, workers secundarios y tareas de fondo arrancan justo tras empezar a cargar la ventana
     setImmediate(() => {
       installMenu()

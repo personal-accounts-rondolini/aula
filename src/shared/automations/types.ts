@@ -259,6 +259,11 @@ export interface InboxEntry {
   title: string
   /** La primera línea del mensaje, sin marcas. */
   preview: string
+  /** Electron: solo avisos deterministas del calendario. Nunca se infieren fechas ni identidades del texto de la IA. */
+  eventID?: string
+  eventAt?: ISODate
+  /** Otro aviso más reciente o un cambio de fecha sustituyó este aviso. Se conserva en el historial. */
+  superseded?: boolean
   course?: string
   /** De dónde viene («Rutina de la mañana», «Automatización: Revisar Canvas»). */
   source: string
@@ -315,11 +320,23 @@ export function routineID(r: ProactiveRoutine): string {
 
 // MARK: Vistas para la interfaz
 
+/** Fases comprobadas por el motor. Nunca contienen texto de la IA, rutas ni argumentos. */
+export type CheckPhase = 'queued' | 'starting' | 'calendar' | 'study' | 'platform' | 'thinking' | 'prepare' | 'followup' | 'report' | 'stopping' | 'delivering'
+
+export interface CheckActivity {
+  runKey: string
+  phase: CheckPhase
+  since: ISODate
+  steps: number
+  position?: number
+}
+
 /** Una automatización con su estado resumido (sin la memoria de lo visto). */
 export interface AutomationItemView {
   automation: Automation
   nextRun?: ISODate
   running: boolean
+  activity?: CheckActivity
   lastRun?: ISODate
   lastOutcome?: AutomationOutcome
   lastSummary?: string

@@ -86,7 +86,8 @@
     "pageOf": "Pagina {{n}} di {{total}}",
     "ocr": "Testo riconosciuto da una pagina scansionata",
     "emptyPage": "Questa pagina non contiene testo.",
-    "copied": "Copiato"
+    "copied": "Copiato",
+    "goToPage": "Vai alla pagina"
   },
   "sidebar": {
     "pages": "Pagine",

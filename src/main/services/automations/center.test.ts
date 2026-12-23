@@ -13,6 +13,7 @@ import type { AssistantMessage } from '@shared/assistant/types'
 import { defaultProactiveSettings, defaultSchedule, previewLine, routineID, visibleSwift, type AutomationNotice, type ProactiveSettings } from '@shared/automations'
 import { AIError, type ChatModel } from '../ai'
 import { AutomationCenter } from './center'
+import { seedDemoAutomations } from './demo'
 import type { AutomationEnvironment, AutomationPlatforms } from './env'
 import type { RoutineEvent } from './routines'
 import { AutomationStore } from './store'
@@ -411,6 +412,89 @@ describe('«Aula siempre activa»', () => {
 })
 
 describe('bandeja en el centro', () => {
+  it('la demostración enseña el mismo resultado en el repaso y en la bitácora', async () => {
+    const { center, env } = setup(at(2026, 10, 12, 10))
+    seedDemoAutomations(center, env.now)
+    const items = await center.items()
+    expect(items.map((i) => i.lastOutcome)).toEqual(['news', 'nothingNew'])
+    for (const item of items) {
+      const latest = center.runs(item.automation.id)[0]
+      expect(item).toMatchObject({ lastRun: latest.finished, lastOutcome: latest.outcome, lastSummary: latest.summary })
+    }
+  })
+
+  it('el repaso pertenece al perfil y no lee, archiva ni retira avisos; admite dos ventanas y resultados en tránsito', async () => {
+    const { env, center } = setup(at(2026, 10, 12, 10))
+    await center.setProactive(quietOff())
+    await center.waitIdle()
+    const before = center.unread()
+    expect(before).toBeGreaterThan(0)
+    const reviewed = env.now - 60_000
+    center.reviewInbox(reviewed)
+    center.reviewInbox(reviewed - 60_000)
+    center.reviewInbox(env.now + 1)
+    center.reviewInbox(NaN)
+    const reopened = setup(env.now).center
+    expect(reopened.inboxReviewedAt()).toBe(new Date(reviewed).toISOString())
+    expect(reopened.unread()).toBe(before)
+    expect(env.withdrawn).toEqual([])
+    expect(reopened.inboxEntries().some((e) => Date.parse(e.date) > reviewed && !e.archived)).toBe(true)
+  })
+
+  it('misma hora y título no mezclan dos eventos; el aviso más reciente de cada uno sustituye al anterior, también al despertar', async () => {
+    const { env, center, run } = setup(at(2026, 10, 12, 10))
+    const start = at(2026, 10, 13, 12)
+    env.events_ = ['A', 'B'].map((id) => ev(id, 'Parcial', 'exam', start))
+    await center.setProactive({ ...quietOff(), deadlineReminders: true, reminderHours: [24, 2] })
+    await run(at(2026, 10, 12, 12, 1))
+    const active = () => center.inboxEntries().filter((e) => e.kind === 'reminder' && !e.archived)
+    expect(active().map((e) => e.eventID).sort()).toEqual(['A', 'B'])
+    const previous = active().map((e) => e.id)
+    center.snooze(previous, start - 2 * 3_600_000)
+    const n = env.notices.length
+    await run(at(2026, 10, 13, 10, 1))
+    expect(env.notices.slice(n).map((x) => x.level)).toEqual(['timeSensitive', 'timeSensitive'])
+    expect(active()).toHaveLength(2)
+    const stored = new AutomationStore(root).inbox()!
+    for (const id of previous) {
+      expect(env.withdrawn).toContain(id)
+      expect(stored.find((e) => e.id === id)).toMatchObject({ archived: true, superseded: true, eventAt: new Date(start).toISOString() })
+    }
+  })
+
+  it('conserva el aplazamiento explícito entre dos avisos y no interrumpe si ya pasó la entrega', async () => {
+    const { env, center, run } = setup(at(2026, 10, 12, 10))
+    const start = at(2026, 10, 13, 12)
+    env.events_ = [ev('A', 'Informe', 'assignment', start)]
+    await center.setProactive({ ...quietOff(), deadlineReminders: true, reminderHours: [24, 2] })
+    await run(at(2026, 10, 12, 12, 1))
+    const current = () => center.inboxEntries().find((e) => e.kind === 'reminder' && !e.archived)!
+    center.snooze([current().id], start + 10_000)
+    const n = env.notices.length
+    await run(at(2026, 10, 13, 10, 1))
+    expect(current().snoozedUntil).toBe(new Date(start + 10_000).toISOString())
+    await run(start + 20_000)
+    expect(env.notices).toHaveLength(n)
+  })
+
+  it('si se mueve la entrega no interrumpe al volver el aviso pospuesto y respeta el plazo nuevo', async () => {
+    const { env, center, run } = setup(at(2026, 10, 12, 10))
+    const start = at(2026, 10, 13, 12)
+    env.events_ = [ev('A', 'Informe', 'assignment', start)]
+    await center.setProactive({ ...quietOff(), deadlineReminders: true, reminderHours: [24] })
+    await run(at(2026, 10, 12, 12, 1))
+    const old = center.inboxEntries().find((e) => e.kind === 'reminder')!
+    center.snooze([old.id], env.now + 30 * 60_000)
+    const n = env.notices.length
+    env.events_ = [ev('A', 'Informe', 'assignment', start + 3_600_000)]
+    await run(at(2026, 10, 12, 12, 35))
+    expect(env.notices).toHaveLength(n)
+    expect(center.inboxEntries().find((e) => e.id === old.id)).toMatchObject({ archived: true, superseded: true })
+    await run(at(2026, 10, 12, 13, 1))
+    expect(env.notices).toHaveLength(n + 1)
+    expect(center.inboxEntries().find((e) => e.kind === 'reminder' && !e.archived)?.eventAt).toBe(new Date(start + 3_600_000).toISOString())
+  })
+
   it('leer, posponer (y volver con aviso), archivar y despejar; todo se guarda', async () => {
     const { env, center, run } = setup(at(2026, 10, 12, 10))
     env.events_ = [ev('own:ensayo', 'Ensayo de inglés', 'assignment', at(2026, 10, 13, 12), 'ENG1101')]
@@ -457,5 +541,89 @@ describe('bandeja en el centro', () => {
     await center.waitIdle()
     expect(center.runs(a.automation.id).length).toBe(2)
     expect(center.inboxEntries().length).toBe(1)
+  })
+})
+
+describe('control de lo que hace Aula', () => {
+  it('puede retirar una tarea en cola y parar otra mientras busca el modelo, sin afectar a la próxima pasada', async () => {
+    const { env, center } = setup(at(2026, 10, 12, 12))
+    const create = async (title: string) => (await center.save({ title, instruction: 'x', schedule: { ...defaultSchedule('daily'), times: ['14:00'] }, capabilities: ['courses'], notify: 'news', untilFound: false })).automation.id
+    const first = await create('Notas')
+    const second = await create('Fechas')
+    let resume!: () => void
+    const waiting = new Promise<void>(r => { resume = r })
+    const ran: string[] = []
+    env.model = async () => { await waiting; return reporter(undefined, ran) }
+    center.runNow(first)
+    center.runNow(second)
+    const a = (await center.item(first))!.activity!
+    const b = (await center.item(second))!.activity!
+    expect(a.phase).toBe('starting')
+    expect(b).toMatchObject({ phase: 'queued', position: 1 })
+    expect(center.stopRun(second, a.runKey)).toBe(false)
+    expect(center.stopRun(second, b.runKey)).toBe(true)
+    expect(center.stopRun(first, a.runKey)).toBe(true)
+    expect((await center.item(first))?.activity?.phase).toBe('stopping')
+    resume()
+    await center.waitIdle()
+    expect(ran).toEqual([])
+    expect(center.runs(first)[0].outcome).toBe('skipped')
+    expect(center.runs(second)[0].outcome).toBe('skipped')
+    center.runNow(first)
+    expect(center.stopRun(first, a.runKey)).toBe(false)
+    await center.waitIdle()
+    expect(ran).toHaveLength(1)
+  })
+
+  it('la pausa incluye los encargos del asistente y al vencer se borra de los ajustes', async () => {
+    const { env, center, run } = setup(at(2026, 10, 12, 12))
+    const { automation } = await center.save({ title: 'Avisos', instruction: 'x', schedule: { ...defaultSchedule('daily'), times: ['17:00'] }, capabilities: ['courses'], notify: 'news', untilFound: false })
+    let resume!: () => void
+    const waiting = new Promise<void>(r => { resume = r })
+    env.model = async () => { await waiting; return reporter() }
+    expect(center.runNow(automation.id, true)).toBe(true)
+    await center.pause(at(2026, 10, 12, 13))
+    resume()
+    await center.waitIdle()
+    expect(center.runs(automation.id)[0].outcome).toBe('skipped')
+    expect(center.runNow(automation.id, true)).toBe(false)
+    await run(at(2026, 10, 12, 13, 1))
+    expect(center.proactiveSettings().pausedUntil).toBeUndefined()
+  })
+
+  it('si coinciden dos avisos de noche, solo entrega el que vence antes de despertar', async () => {
+    const { env, center, run } = setup(at(2026, 10, 12, 21))
+    env.events_ = [ev('A', 'Urgente', 'exam', at(2026, 10, 13, 1)), ev('B', 'Después', 'exam', at(2026, 10, 13, 23))]
+    await center.setProactive({ ...quietOff(), deadlineReminders: true, reminderHours: [24, 2], quiet: { enabled: true, from: '22:00', to: '07:30' } })
+    await run(at(2026, 10, 12, 23))
+    const reminders = () => center.inboxEntries().filter(e => e.kind === 'reminder')
+    expect(reminders()).toHaveLength(1)
+    await run(at(2026, 10, 13, 7, 31))
+    expect(reminders()).toHaveLength(2)
+  })
+
+  it('al salir del silencio recupera avisos pendientes y respeta cambios de agenda durante la noche', async () => {
+    const { env, center, run } = setup(at(2026, 10, 12, 21))
+    const exams = ['A', 'B', 'C'].map((name, i) => ev(name, name, 'exam', at(2026, 10, 13, 23, i * 10)))
+    env.events_ = exams
+    await center.setProactive({ ...quietOff(), deadlineReminders: true, reminderHours: [24], quiet: { enabled: true, from: '22:00', to: '07:30' } })
+    await run(at(2026, 10, 12, 23, 30))
+    expect(center.inboxEntries().filter(e => e.kind === 'reminder')).toHaveLength(0)
+    env.events_ = exams.slice(0, 2)
+    await run(at(2026, 10, 13, 7, 31))
+    await run(at(2026, 10, 13, 7, 32))
+    expect(center.inboxEntries().filter(e => e.kind === 'reminder')).toHaveLength(2)
+  })
+
+  it('al desactivar los seguimientos no ejecuta una promesa previa', async () => {
+    const { env, center, run } = setup(at(2026, 10, 12, 12))
+    const ran: string[] = []
+    env.model_ = reporter(undefined, ran)
+    await center.setProactive(quietOff())
+    await center.scheduleFollowup({ title: 'Diapositivas', instruction: 'Revisar', when: new Date(at(2026, 10, 12, 13)) })
+    await center.patchProactive({ followups: false })
+    await run(at(2026, 10, 12, 13))
+    expect(ran).toEqual([])
+    expect(center.followupsLeft()).toBe(0)
   })
 })

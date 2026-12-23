@@ -2,16 +2,21 @@
 // elegido queda como ficha), Enter envía, Mayús+Enter salto de línea. Mientras Aula responde se puede seguir escribiendo: Enter deja
 // el mensaje en cola (se envía al terminar) y «Detener» para solo la respuesta en curso. Si Aula espera una respuesta (una
 // pregunta o un permiso), lo que se escribe la contesta.
-import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { lazy, Suspense, forwardRef, useImperativeHandle, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { FlaskConical } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'motion/react'
 import { MAX_MESSAGE_CHARS, type AssistantRef } from '@shared/assistant/types'
 import { canAutoFocus, Icon, IconButton, Tooltip, cx, spring, useTheme } from '@renderer/design'
 import { api } from '@renderer/lib/api'
 import type { Draft } from './data'
+import { InkButton } from '@renderer/tools/ink/InkButton'
+import { PublicSearch } from './PublicSearch'
 import { MentionChip, MentionPicker, refKey, useMentionResults } from './Mentions'
 import { insertAt, mentionQueryAt, removeMentionQuery } from './mentionText'
 import './chat.css'
+
+const LabDialog = lazy(() => import('./LabDialog'))
 
 export interface ComposerHandle {
   /** Devuelve a la caja lo que se quitó de la cola o no se pudo enviar (solo si está vacía: nunca pisa lo que se está escribiendo). */
@@ -29,10 +34,12 @@ export interface ComposerProps {
   initial?: string
   /** El curso del tutor: sus lecciones salen primero al mencionar. */
   courseID?: string
+  threadId?: string
 }
 
-export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer({ busy, awaiting = false, onSend, onStop, autoFocus, initial = '', courseID }, ref) {
+export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer({ busy, awaiting = false, onSend, onStop, autoFocus, initial = '', courseID, threadId }, ref) {
   const { t, i18n } = useTranslation('chat')
+  const [labs, setLabs] = useState(false)
   const [text, setText] = useState(initial)
   const [caret, setCaret] = useState(initial.length)
   const [files, setFiles] = useState<{ name: string; path: string }[]>([])
@@ -168,7 +175,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       <div
         // el mismo papel de los menús, pero SIN backdrop-filter: el desenfoque (casi invisible con --menu al 97 %) obligaba a
         // componer dos capas de ventana entera más: 135–180 MB de memoria de GPU solo en el chat (A5-P2-4)
-        className={cx('w-full rounded-[24px] bg-[var(--menu)] border-[0.5px] border-line shadow-[var(--e3)] px-3 py-2.5 transition-shadow duration-300', drag && 'ring-2 ring-accent', busy && !drag && 'ring-1 ring-[var(--sun-glow)]')}
+        className={cx('aula-instrument w-full rounded-[26px] px-3 py-2.5 transition-shadow duration-300', drag && 'ring-2 ring-accent', busy && !drag && 'ring-1 ring-[var(--sun-glow)]')}
         onDragOver={(e) => {
           e.preventDefault()
           setDrag(true)
@@ -194,6 +201,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             </motion.div>
           )}
         </AnimatePresence>
+        {!awaiting && <div className="pl-2 pb-1"><InkButton purpose="chat" scope={'chat:' + (courseID ?? threadId ?? 'new')} onUse={value => {
+          const next = [text.trimEnd(), value].filter(Boolean).join('\n')
+          setValue(next, next.length)
+          requestAnimationFrame(() => area.current?.focus())
+        }} /></div>}
         <div className="flex items-end gap-1.5">
           <IconButton label={t('attach')} onClick={() => picker.current?.click()}>
             <Icon name="plus" size={18} />
@@ -201,6 +213,13 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           <IconButton label={t('mention.button')} onClick={beginMention}>
             <span className="text-[17px] font-medium leading-none" aria-hidden>@</span>
           </IconButton>
+          {!awaiting && <PublicSearch insert={urls => {
+            const next = [text.trimEnd(), ...urls.filter(url => !text.split(/\s+/).includes(url))].filter(Boolean).join('\n') + '\n'
+            setValue(next, next.length)
+            requestAnimationFrame(() => area.current?.focus())
+          }} />}
+          {!awaiting && <IconButton label={t('lab.title')} onClick={() => setLabs(true)}><FlaskConical size={17} /></IconButton>}
+          {labs && <Suspense fallback={null}><LabDialog close={() => setLabs(false)} /></Suspense>}
           <input ref={picker} type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} />
           <textarea
             ref={area}
@@ -223,7 +242,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onBlur={() => setDismissedAt(mention ? mention.at : null)}
             onFocus={() => setDismissedAt(null)}
             placeholder={placeholder}
-            className="flex-1 resize-none overflow-y-hidden bg-transparent outline-none t-body py-1.5 max-h-[220px] placeholder:text-text3"
+            className="min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent outline-none t-body py-1.5 max-h-[220px] placeholder:text-text3"
             aria-label={t('placeholder')}
             aria-autocomplete="list"
             aria-expanded={open}

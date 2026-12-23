@@ -15,6 +15,7 @@ import type {
 } from '@shared/agents'
 import { validateAPIKey } from '@shared/ai/apiKey'
 import { aiClient, lmstudioClient } from '@renderer/lib/aiClient'
+import { useSettings } from '@renderer/lib/settings'
 import { api } from '@renderer/lib/api'
 
 const QUANT_OPTIONS = ['Q2_K', 'Q3_K_M', 'Q4_K_M', 'Q5_K_M', 'Q6_K', 'Q8_0'] as const
@@ -48,6 +49,9 @@ export function LMStudioPanel({
 }) {
   const { t } = useTranslation('settings')
   const canManage = api.manageAI
+  const sequential = useSettings((s) => !!s.settings?.ai.lmStudioSequential)
+  const compact = useSettings((s) => !!s.settings?.ai.lmStudioCompact)
+  const update = useSettings((s) => s.update)
   const [status, setStatus] = useState<LMStudioStatus | null>(initialStatus ?? null)
   const [loading, setLoading] = useState(false)
   const [busyModel, setBusyModel] = useState<string | null>(null)
@@ -264,12 +268,12 @@ export function LMStudioPanel({
     }, misses > 0 ? 2400 : 1200)
   }
 
-  const handleDownload = async (model: string) => {
+  const handleDownload = async (model: string, quantization?: string) => {
     const gen = ++pollGenRef.current
     if (pollRef.current) { clearTimeout(pollRef.current); pollRef.current = null }
     setBusyAction(`dl:${model}`)
     try {
-      const job = await lmstudioClient.download({ model, ...(quant ? { quantization: quant } : {}) })
+      const job = await lmstudioClient.download({ model, ...(quantization ? { quantization } : {}) })
       if (!aliveRef.current || pollGenRef.current !== gen) return
       setDlJob({ model, job })
       if (job.status === 'already_downloaded') {
@@ -325,6 +329,24 @@ export function LMStudioPanel({
           <Button size="sm" variant="plain" loading={loading} icon={<Icon name="refresh" size={13} />} aria-label={t('ai.models.refresh')} onClick={() => void refreshStatus(true)} />
         </div>
       </div>
+
+      {canManage && (
+        <div className="flex flex-col gap-3">
+          {([
+            ['compact', 'lmStudioCompact', compact],
+            ['sequential', 'lmStudioSequential', sequential]
+          ] as const).map(([label, field, checked]) => (
+            <div className="flex items-center justify-between gap-3" key={field}>
+              <div>
+                <div className="t-callout font-medium">{t(`ai.lmstudioPanel.${label}`)}</div>
+                <p className="t-ui text-text3">{t(`ai.lmstudioPanel.${label}Hint`)}</p>
+              </div>
+              <Switch label={t(`ai.lmstudioPanel.${label}`)} checked={checked}
+                onChange={(value) => void update({ ai: { [field]: value } }).catch((e: Error) => toast.error(e.message))} />
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Puerto y control del servidor (solo escritorio o dispositivo con manageAI) */}
       {canManage && (
@@ -471,7 +493,14 @@ export function LMStudioPanel({
                     <Select
                       label={t('ai.lmstudioPanel.presetLabel')}
                       value={preset || 'default'}
-                      onChange={(v) => setPreset(v === 'default' ? '' : (v as LMStudioLoadPreset))}
+                      onChange={(v) => {
+                        setPreset(v === 'default' ? '' : (v as LMStudioLoadPreset))
+                        setContextDraft('')
+                        setBatchDraft('')
+                        setGpuOffload('auto')
+                        setFlashAttention(true)
+                        setKvOffload(v !== 'low-memory')
+                      }}
                       options={[
                         { value: 'default', label: t('ai.lmstudioPanel.presetDefault') },
                         { value: 'low-memory', label: t('ai.lmstudioPanel.presetLowMemory') },
@@ -591,13 +620,22 @@ export function LMStudioPanel({
                   ) : (
                     <div className="flex flex-col gap-1.5 max-h-[260px] overflow-y-auto pr-0.5">
                       {(results ?? []).slice(0, 12).map((item) => {
-                        const meta = [item.publisher, item.parameters, item.format?.toUpperCase(), item.sizeBytes ? fmtBytes(item.sizeBytes) : undefined].filter(Boolean).join(' · ')
+                        const variant = quant ? item.variants?.find((v) => v.quantization === quant) : item.variants?.[0]
+                        const size = variant?.bytes ?? item.sizeBytes
+                        const meta = [item.publisher, item.parameters, item.format?.toUpperCase(), variant?.quantization, size && fmtBytes(size)].filter(Boolean).join(' · ')
+                        const problem = variant?.fit.level === 'tooBig' ? t('ai.localCatalog.memoryLimit')
+                          : variant && !variant.fit.diskOK ? t('ai.localCatalog.diskFull')
+                          : quant && item.quantizations && !item.quantizations.includes(quant) ? t('ai.localCatalog.unverified') : undefined
                         return (
                           <div key={item.id} className="flex items-center justify-between gap-2 rounded-[10px] bg-sunken/70 px-2.5 py-2">
                             <div className="min-w-0 flex-1">
                               <div className="t-ui font-medium truncate">{item.name}</div>
                               {meta && <div className="t-caption text-text3 truncate">{meta}</div>}
-                              {item.blurb && <div className="t-caption text-text3 truncate mt-0.5">{item.blurb}</div>}
+                              {problem ? <div className="t-caption text-danger mt-0.5">{problem}</div>
+                                : variant ? <div className="t-caption text-text2 mt-0.5">
+                                  {variant.fit.device === 'cpu' ? t('ai.localCatalog.cpuOption') : t('ai.models.context', { k: variant.fit.contextTokens / 1024 })}
+                                  {' · ≈'}{(variant.fit.memoryBytes / 2 ** 30).toFixed(1)} GiB
+                                </div> : item.blurb && <div className="t-caption text-text3 truncate mt-0.5">{item.blurb}</div>}
                             </div>
                             {item.installed ? (
                               <span className="t-caption shrink-0 rounded-full bg-fill1 px-2 py-0.5 text-text3">{t('ai.lmstudioPanel.installedBadge')}</span>
@@ -605,9 +643,10 @@ export function LMStudioPanel({
                               <Button
                                 size="sm"
                                 variant="secondary"
+                                disabled={!!problem}
                                 loading={busyAction === `dl:${item.id}`}
                                 icon={<Icon name="download" size={12} />}
-                                onClick={() => void handleDownload(item.id)}
+                                onClick={() => void handleDownload(item.id, variant?.quantization ?? quant)}
                               >
                                 {t('ai.lmstudioPanel.downloadButton')}
                               </Button>

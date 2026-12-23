@@ -8,6 +8,7 @@
 // menos lo que necesita la pantalla del equipo donde corre Aula o deja sin acceso a todos (`OWNER_DENIED`).
 import type { SettingsPatch } from '@shared/settings'
 import { settingsPatchChecks } from '@shared/settings/patch'
+import { UI_CHOICES } from '@shared/settings/interfaceLanguage'
 import { COURSE_LANGUAGE_CHOICES } from '@shared/settings/courseLanguage'
 
 // («live»: el navegador de Aula en vivo, para iniciar sesión o hacer una tarea desde el dispositivo)
@@ -15,16 +16,16 @@ const DOMAINS_OPEN: ReadonlySet<string> = new Set(['achievements', 'automations'
 
 // («ai.consent», «ai.acceptConsent»: el aviso de la IA de terceros; los contesta el propio servidor remoto: remote/ai-consent.ts)
 const METHODS_OPEN: ReadonlySet<string> = new Set([
-  'ai.status', 'ai.costs', 'ai.cancel', 'ai.choices', 'ai.models', 'ai.consent', 'ai.acceptConsent',
+  'ai.status', 'ai.inkModel', 'ai.readInk', 'ai.costs', 'ai.cancel', 'ai.choices', 'ai.models', 'ai.consent', 'ai.acceptConsent',
   'app.info',
   'calendar.add', 'calendar.delete', 'calendar.get', 'calendar.link', 'calendar.list', 'calendar.quickAdd', 'calendar.refreshFeeds', 'calendar.reminders',
   'calendar.search', 'calendar.snapshot', 'calendar.subscriptions', 'calendar.toggleTask', 'calendar.upcomingExams', 'calendar.update',
   'courses.get', 'courses.getSkill', 'courses.getSkills', 'courses.list', 'courses.update',
-  'create.addFiles', 'create.addText', 'create.addURL', 'create.attachToCourse', 'create.discardDraft', 'create.draft', 'create.removeMaterial', 'create.start',
+  'create.addFiles', 'create.addText', 'create.addSearch', 'create.addURL', 'create.attachToCourse', 'create.discardDraft', 'create.draft', 'create.removeMaterial', 'create.start',
   'documents.aiCancel', 'documents.aiStart', 'documents.aiStatus', 'documents.annotate', 'documents.annotations', 'documents.cardTargets', 'documents.fileData',
   'documents.find', 'documents.import', 'documents.kinds', 'documents.library', 'documents.open', 'documents.saveCards', 'documents.search', 'documents.setPage', 'documents.unannotate',
   'lmstudio.status',
-  'memory.list', 'memory.status', 'memory.add', 'memory.edit', 'memory.pause',
+  'memory.list', 'memory.status', 'memory.preview', 'memory.add', 'memory.edit', 'memory.pause',
   'platforms.list', 'platforms.courses', 'platforms.check',
   'settings.get', 'settings.systemLanguages'
 ])
@@ -43,6 +44,8 @@ export type RemoteVerdict = 'allow' | 'noop' | 'deny'
  * página normal vuelve a una dirección del propio servidor que el dispositivo no ve.
  */
 const OWNER_DENIED: ReadonlySet<string> = new Set([
+  // El token de alquiler y la confirmación nativa de parada pertenecen a la ventana local.
+  'ai.rentalConnect', 'ai.rentalRefresh', 'ai.rentalTunnel', 'ai.rentalStop', 'ai.rentalDisconnect',
   'app.showItemInFolder', 'app.openLicenses', 'app.openExternal', 'app.focus', 'app.command',
   'calendar.exportICS', 'calendar.importICS',
   'courses.export', 'courses.import',
@@ -100,7 +103,7 @@ const SETTINGS_OPEN: ReadonlyMap<string, ReadonlyMap<string, Check>> = new Map([
     ['contentWidth', (v, k) => oneOf(v, k, ['normal', 'wide', 'full'] as const)],
     ['motion', (v, k) => oneOf(v, k, ['system', 'full', 'reduced'] as const)],
     ['name', (v, k) => text(v, k, 80)],
-    ['language', (v, k) => oneOf(v, k, ['system', 'es', 'en'] as const)],
+    ['language', (v, k) => oneOf(v, k, UI_CHOICES)],
     ['courseLanguage', (v, k) => oneOf(v, k, COURSE_LANGUAGE_CHOICES)],
     ['reminders', bool],
     ['reminderTime', time]
@@ -111,7 +114,9 @@ const SETTINGS_OPEN: ReadonlyMap<string, ReadonlyMap<string, Check>> = new Map([
   ])]
 ])
 
-const SETTINGS_AI_BUDGET: ReadonlyMap<string, Check> = new Map<string, Check>([
+const SETTINGS_AI_MANAGED: ReadonlyMap<string, Check> = new Map<string, Check>([
+  ['lmStudioSequential', bool],
+  ['lmStudioCompact', bool],
   ['dailyBudgetUSD', (v, k) => num(v, k, 0, 10_000)]
 ])
 
@@ -119,12 +124,12 @@ const SETTINGS_AI_BUDGET: ReadonlyMap<string, Check> = new Map<string, Check>([
  * El cambio de ajustes que pide un dispositivo, ya comprobado; `null` si trae CUALQUIER cosa fuera de la lista (otra sección,
  * otro campo, un tipo o un rango que no vale): un campo malo anula el cambio entero, no se aplica «lo que sí vale».
  */
-export function remoteSettingsPatch(args: unknown, opts: { allowAIBudget?: boolean } = {}): SettingsPatch | null {
+export function remoteSettingsPatch(args: unknown, opts: { allowAISettings?: boolean } = {}): SettingsPatch | null {
   if (!isObj(args)) return null
   const out: Record<string, Obj> = {}
   try {
     for (const [section, value] of Object.entries(args)) {
-      const fields = SETTINGS_OPEN.get(section) ?? (opts.allowAIBudget && section === 'ai' ? SETTINGS_AI_BUDGET : undefined)
+      const fields = SETTINGS_OPEN.get(section) ?? (opts.allowAISettings && section === 'ai' ? SETTINGS_AI_MANAGED : undefined)
       if (!fields || !isObj(value)) return null
       const clean: Obj = {}
       for (const [k, v] of Object.entries(value)) {
@@ -222,7 +227,7 @@ const AI_ADMIN_METHODS: ReadonlySet<string> = new Set([
   'ai.providers', 'ai.configure', 'ai.setKey', 'ai.removeKey', 'ai.test', 'ai.costs',
   'ai.opencodeStatus', 'ai.opencodeLogin', 'ai.opencodeLoginCancel', 'ai.opencodeLogout',
   'agents.detect', 'agents.codexLoginCancel', 'agents.codexLogout',
-  'local.catalog', 'local.download', 'local.cancel', 'local.delete', 'local.start', 'local.stop',
+  'local.catalog', 'local.download', 'local.downloadOllama', 'local.cancel', 'local.delete', 'local.start', 'local.stop',
   'lmstudio.status', 'lmstudio.load', 'lmstudio.unload', 'lmstudio.setPort', 'lmstudio.server',
   'lmstudio.download', 'lmstudio.downloadStatus', 'lmstudio.search'
 ])
@@ -244,7 +249,7 @@ export function remoteCall(method: string, args: unknown, opts: { owner?: boolea
       return clean ? { verdict: 'allow', args: clean } : { verdict: 'deny', args: undefined }
     }
     if (method === 'settings.update') {
-      const clean = remoteSettingsPatch(args, { allowAIBudget: true })
+      const clean = remoteSettingsPatch(args, { allowAISettings: true })
       return clean === null ? { verdict: 'deny', args: undefined } : { verdict: 'allow', args: clean }
     }
     if (AI_ADMIN_METHODS.has(method)) return { verdict: 'allow', args }

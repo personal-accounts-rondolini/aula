@@ -21,7 +21,8 @@ import type { AgentEvent, AgentResult } from '@shared/ai/types'
 import { aiLocale, tr } from '@shared/ai/i18n'
 import { settingsPath } from '@shared/settings/sections'
 import type { PageRasterizer } from '@shared/ingest'
-import type { Pack, Skill } from '@shared/schema'
+import type { GenerationRecord, Pack, Skill } from '@shared/schema'
+import { parseProviderModel, resolveCourseColophon, type ColophonRunFallback } from '@shared/schema'
 import { AIError, BudgetError, withAIUse } from '../ai'
 import { classificationText } from '../ai/errors'
 import { waitText } from '../ai/http/providerErrors'
@@ -44,6 +45,7 @@ import { isUnreachable, retryDecision, waitingText } from './retry'
 
 /** Servicios que usan las herramientas durante la generación (se inyectan: así se prueba sin red). */
 export interface PipelineServices {
+  courseBrief?: (role: PipelineRole, request: GenerationRequest & { instruction?: string }, budget: number) => string
   search?: (store: PackStore) => SourceSearching
   web?: WebAccess
   calc?: Calculating
@@ -310,6 +312,7 @@ export class GenerationPipeline {
       this.controller.abort()
       if (this.laneTimer) { clearTimeout(this.laneTimer); this.laneTimer = undefined }
       this.closeLanes()
+      this.recordGenerationMetadata()
       this.save()
       this.changed()
     }
@@ -348,6 +351,85 @@ export class GenerationPipeline {
   private closeLanes(): void {
     const at = this.now().toISOString()
     for (const l of this.state.aula2.lanes) if (l.status === 'working') { l.status = 'done'; l.finishedAt = at }
+  }
+
+  /** Persist resolved model provenance and telemetry into `pack.generation` on run completion/stop. */
+  private recordGenerationMetadata(): void {
+    const roles: Record<string, string> = {}
+    for (const [role, val] of Object.entries(this.state.providerNames ?? {})) {
+      if (typeof val === 'string' && val.trim()) roles[role] = val.trim()
+    }
+    if (Object.keys(roles).length === 0) return
+
+    const finishedIso = this.state.finishedAt ?? this.now().toISOString()
+    const startedMs = Date.parse(this.state.startedAt)
+    const finishedMs = Date.parse(finishedIso)
+    const durationSec =
+      Number.isFinite(startedMs) && Number.isFinite(finishedMs) && finishedMs >= startedMs
+        ? Math.round((finishedMs - startedMs) / 1000)
+        : undefined
+
+    const fb: ColophonRunFallback = {
+      runId: this.runID,
+      date: finishedIso,
+      startedAt: this.state.startedAt,
+      finishedAt: finishedIso,
+      depth: this.state.request.depth,
+      status: this.state.aula2.state ?? 'done',
+      providerNames: roles,
+      promptTokens: this.state.usage.promptTokens,
+      completionTokens: this.state.usage.completionTokens,
+      cachedTokens: this.state.usage.cachedTokens,
+      reasoningTokens: this.state.usage.reasoningTokens,
+      ...(durationSec !== undefined ? { durationSec } : {}),
+      verified: this.state.aula2.verify.verified,
+      fixed: this.state.aula2.verify.fixed,
+      flagged: this.state.aula2.verify.flagged
+    }
+    const colophon = resolveCourseColophon(undefined, fb)
+
+    const order = ['author', 'planner', 'extender', 'verifier', 'crossCutting', 'reader', 'gatherer', 'adjudicator']
+    const providers: string[] = []
+    const models: string[] = []
+    for (const role of [...order, ...Object.keys(roles).filter((k) => !order.includes(k))]) {
+      const raw = roles[role]
+      if (!raw) continue
+      const parsed = parseProviderModel(raw)
+      if (parsed.provider && !providers.includes(parsed.provider)) providers.push(parsed.provider)
+      if (parsed.model && !models.includes(parsed.model)) models.push(parsed.model)
+    }
+
+    const record: GenerationRecord = {
+      id: this.runID,
+      date: finishedIso,
+      provider: providers.join(' + ') || colophon?.detail || '',
+      model: models.join(' + ') || colophon?.label || '',
+      // El curso se puede compartir: la petición del estudiante pertenece solo al historial local.
+      summary: isExtend(this.state.request) ? tr('Ampliación del curso', 'Course refinement') : tr('Creación del curso', 'Course creation'),
+      promptTokens: Math.max(0, Math.round(this.state.usage.promptTokens || 0)),
+      completionTokens: Math.max(0, Math.round(this.state.usage.completionTokens || 0)),
+      status: this.state.aula2.state ?? 'done',
+      roles,
+      depth: this.state.request.depth
+    }
+    const cached = this.state.usage.cachedTokens ?? 0
+    const reasoning = this.state.usage.reasoningTokens ?? 0
+    if (cached > 0) record.cachedTokens = Math.round(cached)
+    if (reasoning > 0) record.reasoningTokens = Math.round(reasoning)
+    if (durationSec !== undefined && durationSec > 0) record.durationSec = durationSec
+    if (this.state.aula2.verify.verified > 0) record.verified = this.state.aula2.verify.verified
+    if (this.state.aula2.verify.fixed > 0) record.fixed = this.state.aula2.verify.fixed
+    if (this.state.aula2.verify.flagged > 0) record.flagged = this.state.aula2.verify.flagged
+
+    try {
+      this.store.updatePack((p) => {
+        const idx = p.generation.findIndex((r) => r.id === record.id)
+        if (idx >= 0) p.generation[idx] = record
+        else p.generation.push(record)
+      })
+    } catch {
+      /* el curso ya no existe al cerrar */
+    }
   }
 
   /** ¿Se llegó al tope de gasto de hoy? Se para entre etapas en vez de dejar trabajo a medias. */
@@ -405,7 +487,12 @@ export class GenerationPipeline {
       }
     })
     if (r.mode.kind === 'create') {
-      try { this.store.updateProgress((p) => { p.settings.lessonMode = r.lessonMode }) } catch { /* sin progreso aún */ }
+      try {
+        this.store.updateProgress((p) => {
+          p.settings.lessonMode = r.lessonMode
+          if (r.handwriting) p.settings.handwriting = true
+        })
+      } catch { /* sin progreso aún */ }
     }
     const noTopics = !r.topics.trim()
     this.stage('prepare', 'done', hasSources ? tr(`${pack.sources.length} material(es)`, `${pack.sources.length} material(s)`, `${pack.sources.length} materiale/i`)
@@ -511,7 +598,7 @@ export class GenerationPipeline {
     const r = this.state.request
     const allowed = new Set([...r.sourceIDs, ...r.exampleSourceIDs])
     const have = new Set(loadDigests(this.store, pack).map((d) => d.sourceID))
-    const todo = pack.sources.filter((s) => (allowed.size === 0 || allowed.has(s.id)) && s.status === 'ready' && s.characters > 0 && !have.has(s.id))
+    const todo = pack.sources.filter((s) => (allowed.size === 0 || allowed.has(s.id)) && s.status === 'ready' && (s.characters > 0 || !!s.filename && (s.kind === 'pdf' || s.kind === 'image')) && !have.has(s.id))
     const groups = readingGroups(todo.map((s) => ({ id: s.id, characters: s.characters })), r.maxParallel)
     // solo merece la pena si hay bastante que leer (al menos dos lectores) o si quedaron fichas a medias
     if (!(groups.length >= 2 || (groups.length > 0 && have.size > 0))) return
@@ -950,6 +1037,7 @@ export class GenerationPipeline {
       store: this.store,
       validator: () => boundValidator(this.store),
       assignedSkill: skill,
+      courseLanguage: r.language,
       search: this.services.search?.(this.store),
       web: r.allowWeb ? this.services.web : undefined,
       webGate: r.allowWeb ? (this.webGateCache ??= new RunWebGate(requestTextForGate(r), this.store)) : undefined,
@@ -1032,6 +1120,18 @@ export class GenerationPipeline {
     })
   }
 
+  /** Contexto pedagógico acotado. Nunca se guarda en el estado ni se entrega a lectores, navegadores o correctores. */
+  private memoryFor(role: PipelineRole, skill?: string): string {
+    if (!this.services.courseBrief || !['planner', 'author', 'extender', 'crossCutting'].includes(role)) return ''
+    try {
+      const r = this.state.request
+      const instruction = [skill && this.loadPack().skills.find(s => s.id === skill)?.title, isExtend(r) && r.mode.instruction].filter(Boolean).join(' ')
+      return this.services.courseBrief(role, { ...r, instruction }, this.agents.compactWindow ? 320 : 700)
+    } catch {
+      return ''
+    }
+  }
+
   private async runAgentNow(o: { role: PipelineRole; set: ToolSet; stage: GenerationStage; skill?: string; prompt: string; maxSteps: number; timeoutSec: number; system?: string; shared?: string[]; computer?: boolean }, lane: LaneRecord): Promise<AgentResult> {
     const split = splitSharedContext(o.prompt, o.shared ?? [])
     const system = o.system ?? systemPrompt(o.role, this.state.request)
@@ -1040,7 +1140,8 @@ export class GenerationPipeline {
       const tools = makeTools(o.set, this.toolContext(o.skill, !!o.computer), this.state.request.allowWeb)
       const started = new Map<string, string>()
       const task: AgentTask = {
-        role: o.role, system, prompt: split.prompt, sharedContext: split.shared || undefined, tools, maxSteps: o.maxSteps, timeoutSec: o.timeoutSec, signal: this.controller.signal,
+        role: o.role, system, prompt: split.prompt, memory: this.memoryFor(o.role, o.skill), sharedContext: split.shared || undefined, tools, maxSteps: o.maxSteps, timeoutSec: o.timeoutSec, signal: this.controller.signal,
+        compactSystem: this.agents.compactWindow ? o.system ?? systemPrompt(o.role, this.state.request, true) : undefined,
         onEvent: (e) => this.onAgentEvent(e, lane, o, started)
       }
       try {

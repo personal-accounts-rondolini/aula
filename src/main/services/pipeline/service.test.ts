@@ -1,7 +1,7 @@
 // «Crear curso» de punta a punta con la IA simulada (`AULA_FAKE_AI`) sobre una carpeta de datos temporal: el área de
 // preparación lee .txt/.md, el curso se crea al momento («en preparación»), el equipo lo escribe y verifica, el registro se
 // guarda y se reanuda, «Pedir cambios» se deshace con el historial y recoge la petición de «Preparar más ejercicios».
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -53,6 +53,39 @@ describe('crear un curso', () => {
   let packId = ''
   let runId = ''
 
+  it('no crea un curso si falta parte del borrador, incluso con web y temario', async () => {
+    const d = svc.drafts.addText(undefined, 'Texto sobre la energía solar y los paneles fotovoltaicos.')
+    await svc.drafts.idle(d.draftId)
+    const failed = svc.drafts.addFiles(d.draftId, [join(files, 'falta.pdf')])
+    const req = { ...BASE, title: 'Energía', topics: 'La luz', allowWeb: true, materialIds: failed.materials.map((m) => m.id) }
+    for (const id of [undefined, d.draftId]) await expect(svc.start(id, req)).rejects.toMatchObject({ code: 'generation_no_material' })
+    expect(svc.drafts.metas(d.draftId)).toHaveLength(1)
+    expect(getLibrary().listPacks().some((p) => p.title === req.title)).toBe(false)
+    svc.drafts.discard(d.draftId)
+  })
+
+  it('si falta un archivo de la segunda fuente, conserva todo el borrador y no deja un curso a medias', async () => {
+    const d = svc.drafts.addText(undefined, 'La energía del Sol alcanza la superficie terrestre.', 'Radiación')
+    svc.drafts.addText(d.draftId, 'El panel convierte una parte de la energía en electricidad.', 'Panel')
+    await svc.drafts.idle(d.draftId)
+    const ids = svc.drafts.metas(d.draftId).map(m => m.id)
+    expect(ids).toHaveLength(2)
+    const chunks = (id: string) => join(svc.drafts.directory(d.draftId), 'sources', id, 'chunks.json')
+    renameSync(chunks(ids[1]), chunks(ids[1]) + '.bak')
+    const req = { ...BASE, title: 'Energía del sol', topics: 'Fotovoltaica', materialIds: ids, officialIds: [ids[1]] }
+    await expect(svc.start(d.draftId, req)).rejects.toMatchObject({ code: 'generation_no_material' })
+    expect(getLibrary().listPacks().some(p => p.title === req.title)).toBe(false)
+    expect(svc.drafts.metas(d.draftId).map(m => m.id)).toEqual(ids)
+    expect(existsSync(chunks(ids[0]))).toBe(true)
+    renameSync(chunks(ids[1]) + '.bak', chunks(ids[1]))
+    const r = await svc.start(d.draftId, req)
+    await svc.whenFinished(r.runId)
+    const sources = store(r.packId).loadPack().sources
+    expect(sources.map(m => m.id)).toEqual(ids)
+    expect(sources[1].trust).toBe('official')
+    expect(svc.drafts.metas(d.draftId)).toEqual([])
+  })
+
   it('el área de preparación lee textos, .md y .txt (y avisa del avance o del error)', async () => {
     writeFileSync(join(files, 'apuntes.md'), '# Fracciones\n\nUna **fracción** es una parte de un todo: $\\frac{a}{b}$.\n\n## Suma\n\nCon el mismo denominador se suman los numeradores.\n')
     writeFileSync(join(files, 'resumen.txt'), 'Para restar fracciones con distinto denominador, primero se busca un denominador común.\n')
@@ -70,7 +103,7 @@ describe('crear un curso', () => {
     expect(ready.map((m) => m.kind).sort()).toEqual(['markdown', 'text', 'text'])
     expect(ready.every((m) => m.characters > 20 && m.pages >= 1 && m.progress === undefined)).toBe(true)
     expect(materials.some((m) => m.status === 'processing' && typeof m.detail === 'string')).toBe(true)
-    expect(materials.filter((m) => m.status === 'ready')).toHaveLength(3)
+    expect(materials.filter((m) => m.status === 'ready' && ready.some((r) => r.id === m.id))).toHaveLength(3)
     // quitar un material
     const left = svc.drafts.remove(a.draftId, missing!.id)
     expect(left).toHaveLength(3)
@@ -138,6 +171,7 @@ describe('crear un curso', () => {
     expect(st?.request.depth).toBe('quick')
     expect(st?.request.allowWeb).toBe(false)
     expect(st?.request.userNotes).toContain('Guided learning needs fresh')
+    expect(s.loadPack().generation.find((record) => record.id === r.runId)?.summary).toBe('Ampliación del curso')
     expect(st?.aula2.practiceRequest).toBe(req.id)
     const consumed = JSON.parse(readFileSync(join(s.runsDirectory, `${req.id}.practice-request.json`), 'utf8')) as Record<string, unknown>
     expect(consumed).toMatchObject({ status: 'consumed', runId: r.runId })
@@ -196,6 +230,15 @@ describe('crear un curso', () => {
     expect(date).toBeDefined()
     const d = new Date(date!)
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 10, 8, 9, 0])
+  })
+
+  it('respeta la búsqueda web desactivada aunque un borrador antiguo la pida', async () => {
+    updateSettings({ data: { webSearch: false } })
+    try {
+      await expect(svc.start(undefined, { ...BASE, title: 'Termodinámica', allowWeb: true })).rejects.toMatchObject({ code: 'generation_no_material' })
+    } finally {
+      updateSettings({ data: { webSearch: true } })
+    }
   })
 
   it('valida la petición antes de crear nada', async () => {

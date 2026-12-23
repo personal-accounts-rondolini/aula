@@ -2,6 +2,7 @@
 // Mientras Aula responde, el proceso principal emite 'chat.message' con el mensaje completo (cada ~60 ms como mucho):
 // la interfaz simplemente lo sustituye. Así el texto que va llegando, los pasos y las tarjetas viajan juntos.
 // Lo que se escribe mientras responde espera en una cola del proceso principal ('chat.queue' la cuenta entera cada vez que cambia).
+import type { ChatHistoryPage } from '../assistant/historySearch'
 import type {
   AssistantCitation, AssistantMessage, AssistantNavigateTarget, AssistantRef, AssistantRunState, AssistantThread, AssistantThreadSummary, TutorContext
 } from '../assistant/types'
@@ -9,8 +10,23 @@ import type {
 /** Una conversación tal como la recibe la interfaz: la guardada y, si está respondiendo, lo que solo vive en memoria. */
 export type AssistantThreadView = AssistantThread & { run?: AssistantRunState }
 
+export interface AsideQuestion {
+  id: string
+  threadId: string
+  messageId: string
+  passage: string
+  text: string
+  turn: number
+}
+export interface AsideReply { question: string; answer: string }
+
 declare module './contract' {
   interface RpcMethods {
+    'chat.askAside': { args: AsideQuestion; result: AsideReply }
+    'chat.closeAside': { args: { id: string }; result: void }
+    'chat.saveAside': { args: { id: string }; result: string }
+    /** Pasajes del chat general guardado. Una consulta vacía cancela la búsqueda de ese dispositivo. */
+    'chat.search': { args: { query: string; offset?: number }; result: ChatHistoryPage }
     'chat.threads': { args: void; result: AssistantThreadSummary[] }
     'chat.thread': { args: { id: string }; result: AssistantThreadView | null }
     'chat.newThread': { args: { context?: TutorContext } | void; result: AssistantThread }
@@ -20,7 +36,7 @@ declare module './contract' {
      * el id del mensaje que ya enseña la interfaz (el optimista); así sus cambios (adjuntos ya leídos) llegan por 'chat.message' y lo
      * sustituyen. Sin él, el mensaje del estudiante no se emite (la interfaz ya lo enseña). `queued`: Aula estaba respondiendo y el
      * mensaje espera en cola (se envía solo al terminar; 'chat.queue' avisa). */
-    'chat.send': { args: { threadId: string; text: string; mentions?: AssistantRef[]; attachments?: string[]; context?: TutorContext; messageId?: string }; result: { messageId: string; queued: boolean } }
+    'chat.send': { args: { threadId: string; text: string; mentions?: AssistantRef[]; attachments?: string[]; markedPng?: Uint8Array; context?: TutorContext; messageId?: string }; result: { messageId: string; queued: boolean } }
     /** Reintenta el último fallo manual con el mensaje y adjuntos ya guardados del mismo hilo. Nunca acepta rutas ni contenido nuevo. */
     'chat.retry': { args: { threadId: string; failedMessageId: string }; result: { messageId: string; replyId: string; queued: false } }
     /** Detiene SOLO la respuesta en curso: lo que esperaba en cola se envía a continuación. */

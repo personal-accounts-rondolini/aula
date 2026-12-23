@@ -63,39 +63,39 @@ export interface EngineAsset {
 }
 
 /**
- * La versión de llama.cpp que usa Aula, fijada (la misma que la app Swift): b11429. En macOS los paquetes y sus SHA-256 están
+ * La versión de llama.cpp que usa Aula, fijada a la compilación oficial de v1.1.1, b12977. En macOS los paquetes y sus SHA-256 están
  * fijados aquí; en Windows y Linux la lista sale de la API de GitHub para esa misma etiqueta, pero sus SHA-256 también están
  * fijados (`PINNED_ENGINE_SHA256`).
  */
-export const ENGINE_BUILD = 'b11429'
+export const ENGINE_BUILD = 'b12977'
 
 export const PINNED_MAC_ASSETS: Record<'arm64' | 'x64', EngineAsset> = {
   arm64: {
-    name: 'llama-b11429-bin-macos-arm64.tar.gz',
-    url: 'https://github.com/ggml-org/llama.cpp/releases/download/b11429/llama-b11429-bin-macos-arm64.tar.gz',
-    bytes: 11_971_406,
-    sha256: '740288ec6887be94280a5dfa25b5e23a78285cab104519e6c7e218904ee82459'
+    name: 'llama-b12977-bin-macos-arm64.tar.gz',
+    url: 'https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-macos-arm64.tar.gz',
+    bytes: 17_066_377,
+    sha256: '3eca6041c3a4e1a42c56136c34b88c55f5dc52028b8947f3e688548de1d7b1c9'
   },
   x64: {
-    name: 'llama-b11429-bin-macos-x64.tar.gz',
-    url: 'https://github.com/ggml-org/llama.cpp/releases/download/b11429/llama-b11429-bin-macos-x64.tar.gz',
-    bytes: 11_487_431,
-    sha256: '29ac3ea02be6bd143e824973f2cc5fa74bc4094393a9eaab0ff6814f19dd8522'
+    name: 'llama-b12977-bin-macos-x64.tar.gz',
+    url: 'https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-macos-x64.tar.gz',
+    bytes: 12_780_508,
+    sha256: '3c8fd1a9910907f13bb47481499222bad2ad47d23772347cb1c16663ace83a0f'
   }
 }
 
 /**
- * SHA-256 de los paquetes de Windows y Linux de b11429, fijados aquí (A2-P2-21): antes se leían de la API de GitHub en el
+ * SHA-256 de los paquetes de Windows y Linux de b12977, fijados aquí (A2-P2-21): antes se leían de la API de GitHub en el
  * momento, del mismo sitio que el paquete (quien pudiera cambiar el archivo cambiaba también su `digest`). Copiados del
  * `digest` que publicó GitHub para esa etiqueta (los de macOS coinciden con los fijados arriba).
  */
 export const PINNED_ENGINE_SHA256: Readonly<Record<string, string>> = {
-  'llama-b11429-bin-ubuntu-arm64.tar.gz': 'ed44c0f79c3d02424f62bdc87e106318b0b89f49050e2e80c5f352723d14e00b',
-  'llama-b11429-bin-ubuntu-vulkan-x64.tar.gz': '632c4e98feba2b94407a2130e3133e0c3aefb0ea1ab41337e926d8bfafdd0b74',
-  'llama-b11429-bin-ubuntu-x64.tar.gz': 'f6d25dde8f51133143d1453da4fd5f73b145127177612a283bf7995957af3392',
-  'llama-b11429-bin-win-cpu-arm64.zip': 'ee0f631a9e58b146ff50714099d9cb498906af3143a773b580093a9214a8d1e5',
-  'llama-b11429-bin-win-cpu-x64.zip': '1283323272b04cd07905816a597a0da810918102de958f4ff6f7bbaa70ed2efe',
-  'llama-b11429-bin-win-vulkan-x64.zip': '1bfe78ad9168b79fa02bf67f6af9f5e17a966d824d77238517f7bef12ac73b36'
+  'llama-b12977-bin-ubuntu-arm64.tar.gz': '529eec8ca95e3efda5bfe0adc5d9b14ea034dfeb43d6916028f75e74aa071b8d',
+  'llama-b12977-bin-ubuntu-vulkan-x64.tar.gz': '0c594d3959fc30b3bec61f7a6a488552bc78d97f3793ebd9e96400a4c168381a',
+  'llama-b12977-bin-ubuntu-x64.tar.gz': '59087e9af2e630a53bc41949c297b69a34d8c2b5aa6b60e1aa1fe11804d0a76b',
+  'llama-b12977-bin-win-cpu-arm64.zip': '623c2062368a14660c16d837c6b9c71e36981f21ed0bb80e226ac631552f0782',
+  'llama-b12977-bin-win-cpu-x64.zip': '1c61e1b217253870cd32b1f8b066c8d9873776b30a3f26720f33468361dd78f8',
+  'llama-b12977-bin-win-vulkan-x64.zip': '7eb25d19b6279242eadcd6bca45a1ffb2660b7de7fe074014ae6e2dc739c511f'
 }
 
 export interface PlatformTarget {
@@ -159,8 +159,8 @@ function hasVulkanLoader(platform: NodeJS.Platform): boolean {
 }
 
 export function platformTarget(hw?: HardwareProfile): PlatformTarget {
-  const platform = process.platform
-  return { platform, arch: process.arch, dedicatedGPU: !!hw?.gpu?.vramBytes && hw.gpu.vendor !== 'apple', vulkan: hasVulkanLoader(platform) }
+  const platform = (hw?.platform ?? process.platform) as NodeJS.Platform
+  return { platform, arch: hw?.arch ?? process.arch, dedicatedGPU: !!hw?.gpu?.vramBytes && hw.gpu.vendor !== 'apple', vulkan: hasVulkanLoader(platform) }
 }
 
 // MARK: Servidor en marcha
@@ -183,6 +183,10 @@ export interface StartOptions {
   modelId?: string
   context: number
   parallel?: number
+  cpuOnly?: boolean
+  /** Contexto seguro si el servidor pide f16. Cero impide un segundo arranque sin memoria suficiente. */
+  f16Context?: number
+  requiresCurrentBuild?: boolean
   loadTimeoutMs?: number
 }
 
@@ -224,7 +228,7 @@ export class AulaEngine {
   private variant?: string
   private readonly verify: boolean
   private readonly pollMs: number
-  private current?: { server: RunningServer; child: ChildProcess; watchdog?: ChildProcess }
+  private current?: { cacheType: string; server: RunningServer; child: ChildProcess; watchdog?: ChildProcess }
   private generation = 0
   private chain: Promise<unknown> = Promise.resolve()
 
@@ -257,9 +261,20 @@ export class AulaEngine {
 
   /** El ejecutable instalado (dentro de su carpeta, esté donde esté), o `undefined`. */
   get binary(): string | undefined {
-    const rel = readMarker(this.installFolder)
+    return this.installedBinary(this.build)
+  }
+
+  /** Un modelo anterior sigue abriendo sin red hasta que la persona descargue el nuevo motor. */
+  get availableBuild(): string | undefined {
+    if (this.binary) return this.build
+    return this.build === ENGINE_BUILD && this.installedBinary('b11429') ? 'b11429' : undefined
+  }
+
+  private installedBinary(build: string): string | undefined {
+    const folder = join(this.folder, build)
+    const rel = readMarker(folder)
     if (!rel) return undefined
-    const path = join(this.installFolder, ...rel.split('/'))
+    const path = join(folder, ...rel.split('/'))
     try {
       return statSync(path).isFile() ? path : undefined
     } catch {
@@ -339,6 +354,13 @@ export class AulaEngine {
    * firma del ejecutable en macOS y solo entonces lo deja en su sitio. Nada se ejecuta antes de esas comprobaciones.
    */
   async install(progress: (p: TransferProgress) => void = () => undefined, signal?: AbortSignal): Promise<void> {
+    const run = this.chain.then(() => this.installNow(progress, signal))
+    this.chain = run.catch(() => undefined)
+    return run
+  }
+
+  private async installNow(progress: (p: TransferProgress) => void, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) throw new CancelledError()
     if (this.isInstalled) return
     mkdirSync(this.folder, { recursive: true })
     const asset = await this.resolveAsset(signal)
@@ -371,20 +393,31 @@ export class AulaEngine {
       if (!isWindows) chmodSync(server, 0o755)
       if (this.verify) await verifyMacSignature(server)
       const rel = relative(unpack, server).split(sep).join('/')
+      writeFileAtomic(join(unpack, '.installed'), rel)
       rmSync(this.installFolder, { recursive: true, force: true })
       renameOver(unpack, this.installFolder)
-      writeFileAtomic(join(this.installFolder, '.installed'), rel)
     } finally {
       rmSync(unpack, { recursive: true, force: true })
     }
     rmSync(staging, { recursive: true, force: true })
     // versiones anteriores del motor: fuera
     for (const old of safeList(this.folder)) {
-      if (/^b\d+$/.test(old) && old !== this.build) rmSync(join(this.folder, old), { recursive: true, force: true })
+      if (old === this.build || !/^b\d+$/.test(old)) continue
+      try { rmSync(join(this.folder, old), { recursive: true, force: true }) } catch { /* Windows conserva las DLL mientras el motor anterior sigue abierto. */ }
     }
   }
 
   // MARK: Arrancar y apagar
+
+  /** Mismo criterio para el catálogo y para la descarga. Una instalación CPU no se convierte en Vulkan por tener VRAM. */
+  backend(hw: HardwareProfile): NonNullable<HardwareProfile['backend']> {
+    const target = platformTarget(hw)
+    const variant = engineVariants(target)[0]
+    const accelerated = this.availableBuild ? this.usesGPU() : !!variant && variantUsesGPU(variant)
+    if (!accelerated) return 'cpu'
+    if (hw.isAppleSilicon && target.arch === 'arm64') return 'metal'
+    return target.dedicatedGPU && target.vulkan && target.arch === 'x64' ? 'vulkan' : 'cpu'
+  }
 
   /** ¿Lleva la instalación aceleración por GPU? */
   private usesGPU(): boolean {
@@ -394,12 +427,12 @@ export class AulaEngine {
   }
 
   /**
-   * Argumentos de `llama-server` (los de la app Swift, comprobados con `llama-server --help` de b11429):
+   * Argumentos de `llama-server` (los de la app Swift, comprobados con `llama-server --help` de b12977):
    * `--host 127.0.0.1 --port <libre> --api-key-file <0600>` (solo este ordenador y solo Aula; la clave nunca en la línea de órdenes),
    * `--alias`, `--jinja` (herramientas nativas con la plantilla del GGUF), `--ctx-size` + `--parallel 2` + `--kv-unified`,
    * `--flash-attn on` + caché KV q8_0, `--no-webui --offline`; sin GPU, `--n-gpu-layers 0`.
    */
-  serverArguments(o: { model: string; projector?: string; alias: string; context: number; parallel: number; port: number; keyFile: string; cacheType?: string }): string[] {
+  serverArguments(o: { model: string; projector?: string; alias: string; context: number; parallel: number; port: number; keyFile: string; cacheType?: string; cpuOnly?: boolean }): string[] {
     const cache = o.cacheType ?? 'q8_0'
     const args = [
       '--model', o.model, '--alias', o.alias, '--host', '127.0.0.1', '--port', String(o.port), '--api-key-file', o.keyFile,
@@ -407,7 +440,7 @@ export class AulaEngine {
       '--jinja', '--flash-attn', 'on', '--cache-type-k', cache, '--cache-type-v', cache,
       '--no-webui', '--offline'
     ]
-    if (!this.usesGPU()) args.push('--n-gpu-layers', '0')
+    if (o.cpuOnly || !this.usesGPU()) args.push('--n-gpu-layers', '0')
     if (o.projector) args.push('--mmproj', o.projector)
     return args
   }
@@ -429,7 +462,8 @@ export class AulaEngine {
       if (signal?.aborted || generation !== this.generation) throw new CancelledError()
     }
     const now = this.current
-    if (now && now.server.alias === o.alias && now.server.contextTokens === o.context && now.child.exitCode === null && now.child.signalCode === null) {
+    const expected = now?.cacheType === 'f16' && o.f16Context !== undefined ? Math.min(o.context, o.f16Context) : o.context
+    if (now && now.server.alias === o.alias && now.server.contextTokens === expected && now.child.exitCode === null && now.child.signalCode === null) {
       if (await this.healthy(now.server)) {
         check()
         return now.server
@@ -443,7 +477,14 @@ export class AulaEngine {
         return await this.launch(o, cacheType, randomPort, check)
       } catch (err) {
         if (!(err instanceof EngineError) || err.kind !== 'startFailed' || attempt >= 2) throw err
-        if (/cache type|cache_type/i.test(err.message) && cacheType !== 'f16') cacheType = 'f16'
+        if (/cache type|cache_type/i.test(err.message) && cacheType !== 'f16') {
+          if (o.f16Context === 0) throw EngineError.startFailed(tr(
+            'La caché de este modelo necesita más memoria. Elige una variante más ligera.',
+            'This model’s cache needs more memory. Choose a lighter variant.'
+          ))
+          cacheType = 'f16'
+          if (o.f16Context) o = { ...o, context: Math.min(o.context, o.f16Context) }
+        }
         else if (/bind|address already in use/i.test(err.message) && !randomPort) randomPort = true
         else throw err
       }
@@ -452,7 +493,8 @@ export class AulaEngine {
   }
 
   private async launch(o: StartOptions, cacheType: string, randomPort: boolean, check: () => void): Promise<RunningServer> {
-    const exe = this.binary
+    const build = o.requiresCurrentBuild ? this.build : this.availableBuild
+    const exe = build ? this.installedBinary(build) : undefined
     if (!exe) throw EngineError.notInstalled()
     if (!existsSync(o.model)) throw EngineError.modelMissing(basename(o.model))
     mkdirSync(this.folder, { recursive: true })
@@ -468,7 +510,7 @@ export class AulaEngine {
     const fd = openSync(this.logFile, 'a')
     let child: ChildProcess
     try {
-      child = spawn(exe, this.serverArguments({ model: o.model, projector: o.projector, alias: o.alias, context: o.context, parallel: o.parallel ?? 2, port, keyFile: this.keyFile, cacheType }), {
+      child = spawn(exe, this.serverArguments({ model: o.model, projector: o.projector, alias: o.alias, context: o.context, parallel: o.parallel ?? 2, port, keyFile: this.keyFile, cacheType, cpuOnly: o.cpuOnly }), {
         cwd: dirname(exe),
         env: engineEnvironment(),
         stdio: ['ignore', fd, fd],
@@ -484,7 +526,7 @@ export class AulaEngine {
     child.once('error', (err) => (spawnError = err))
     const server: RunningServer = { port, apiKey: key, alias: o.alias, modelId: o.modelId ?? o.alias, contextTokens: o.context, pid: child.pid ?? -1, baseURL: `http://127.0.0.1:${port}/v1` }
     const watchdog = startWatchdog(server.pid)
-    this.current = { server, child, watchdog }
+    this.current = { cacheType, server, child, watchdog }
     this.installExitHook()
     if (child.pid) writeFileAtomic(this.pidFile, `${child.pid}\n${exe}`)
     const deadline = Date.now() + (o.loadTimeoutMs ?? 240_000)

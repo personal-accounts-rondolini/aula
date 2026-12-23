@@ -19,7 +19,14 @@
     "png": "Salva PNG…",
     "saving": "Salvataggio disegno…",
     "saved": "Disegno salvato",
-    "failed": "Impossibile salvare il disegno"
+    "failed": "Impossibile salvare il disegno",
+    "frame": "Fotogramma attuale · {{format}}",
+    "sheet": "Tutti i passaggi · {{format}}",
+    "attach": "Allega immagine contrassegnata",
+    "preparing": "Preparazione dell’immagine…",
+    "preview": "Il tutor riceverà questa immagine. Le note sono incluse come testo.",
+    "remove": "Rimuovi immagine",
+    "previewFailed": "Impossibile preparare l’immagine. Puoi comunque inviare una descrizione testuale dei tuoi segni."
   },
   "diagram": {
     "label": "Diagramma",
@@ -35,7 +42,9 @@
       "pyramid": "Piramide",
       "funnel": "Imbuto",
       "venn": "Diagramma di Venn",
-      "mindmap": "Mappa mentale"
+      "mindmap": "Mappa mentale",
+      "matrix2x2": "Matrice 2×2",
+      "timeline": "Linea del tempo"
     },
     "outside": "Fuori dagli insiemi",
     "venn": {
@@ -136,7 +145,8 @@
       "labeled": "la figura",
       "map": "la mappa",
       "structure": "la struttura",
-      "other": "la figura"
+      "other": "la figura",
+      "datastructure": "la struttura dati"
     },
     "titled": "{{what}} «{{title}}»",
     "quoted": "«{{name}}»",
@@ -281,7 +291,10 @@
       "alkene": "Alchene",
       "alkyne": "Alchino",
       "arene": "Anello aromatico"
-    }
+    },
+    "wedges": "Un cuneo pieno punta verso di te. Un cuneo tratteggiato punta lontano da te.",
+    "bondToward": "Dall’atomo {{center}}, il legame verso l’atomo {{ligand}} punta verso di te.",
+    "bondAway": "Dall’atomo {{center}}, il legame verso l’atomo {{ligand}} punta lontano da te."
   },
   "slides": {
     "empty": "Questa presentazione non ha slide.",
@@ -300,5 +313,51 @@
     "end": "Fine",
     "keysHint": "← → per avanzare · N note · P vista relatore · Esc per uscire",
     "exit": "Esci"
+  },
+  "dataStructure": {
+    "text": "Leggi come testo",
+    "invalid": "Questa struttura contiene valori o collegamenti non validi."
+  },
+  "activity": {
+    "tryGarden": "Prova un giardino solare · 3 pagine",
+    "projectSaved": "Progetto salvato",
+    "invalid": "Impossibile aprire alcune attività.",
+    "formats": "Tutte le pagine in un solo HTML o uno ZIP con file separati.",
+    "single": "Salva come HTML singolo",
+    "projectTitle": "Titolo del progetto",
+    "defaultTitle": "Il mio laboratorio",
+    "add": "Aggiungi al progetto",
+    "added": "Aggiunta al progetto",
+    "countPages": "Pagine · {{total}} / {{max}}",
+    "up": "Sposta «{{title}}» in su",
+    "down": "Sposta «{{title}}» in giù",
+    "remove": "Rimuovi «{{title}}»",
+    "preview": "Anteprima progetto",
+    "edit": "Modifica progetto",
+    "next": "Scegli un altro esperimento e aggiungilo per creare un sito web.",
+    "draft": "Questa bozza si cancella quando chiudi il laboratorio.",
+    "saved": "Pagina salvata",
+    "open": "Pagina interattiva",
+    "save": "Salva pagina HTML",
+    "zip": "Salva progetto ZIP",
+    "zipHint": "Include file HTML, CSS e JavaScript separati.",
+    "unpack": "Decomprimi il progetto e apri index.html nel browser."
+  },
+  "recall": {
+    "open": "Ricostruisci a memoria",
+    "close": "Torna al video",
+    "title": "Cosa veniva prima?",
+    "hint": "Tocca le scene nell’ordine in cui sono apparse nel video.",
+    "undo": "Annulla",
+    "check": "Verifica ordine",
+    "retry": "Riprova",
+    "first": "Il tuo ordine differisce per la prima volta alla scena {{n}}.",
+    "review": "Vedi scena {{n}}",
+    "solved": "Hai ricordato tutte le scene nell’ordine giusto."
+  },
+  "film": {
+    "watch": "Guarda video",
+    "replay": "Riguarda",
+    "seek": "Posizione video"
   }
 }

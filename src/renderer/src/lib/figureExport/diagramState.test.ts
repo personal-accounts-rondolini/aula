@@ -4,6 +4,7 @@ import type { DiagramLeaf, DiagramRenderSceneV1 } from '@shared/figuresDiagram'
 import { revealedAt } from '@engine/content/diagram-forms'
 import { validateDiagramRenderScene } from '@engine/figures/diagram'
 import { estimateMeasure, layoutDiagram, stepHighlight } from '@renderer/blocks/visual/lib/diagramLayout'
+import { DIAGRAM_DIM } from '@renderer/blocks/visual/diagram/presentation'
 import { layoutForm } from '@renderer/blocks/visual/lib/diagramForms'
 import { projectDiagramScene, type DiagramCommittedState } from './diagramState'
 
@@ -22,6 +23,26 @@ const nodes = [{ id: 'a', label: 'Alpha $x_1$', detail: 'detalle **A**' }, { id:
 const edges = [{ from: 'a', to: 'b', label: 'transforma', arrow: true }, { from: 'b', to: 'c', dashed: true, arrow: true }]
 
 describe('proyección completa Diagram desde el commit', () => {
+  it('pinta las cajas detrás de las tarjetas, omite etiquetas futuras y atenúa el grupo anterior', () => {
+    const raw = { nodes, edges, build: true, nodeGroups: [{ label: 'Lectura', nodes: ['a', 'b'] }, { label: 'Resultado', nodes: ['c'] }],
+      steps: [{ nodes: ['a'], md: 'Leer' }, { nodes: ['c'], md: 'Resultado final' }] }
+    const first = validateDiagramRenderScene(freeze(committed(raw, 0)))
+    expect(first.primitives[0]).toMatchObject({ kind: 'path', opacity: 1, dash: [5, 4] })
+    expect(labels(first)[0]).toMatchObject({ lines: [{ text: 'Lectura' }] })
+    expect(JSON.stringify(first)).not.toContain('Resultado')
+    const next = validateDiagramRenderScene(freeze(committed(raw, 1)))
+    expect(next.primitives[0]).toMatchObject({ kind: 'path', opacity: DIAGRAM_DIM })
+    expect(labels(next)).toContainEqual(expect.objectContaining({ opacity: 1, lines: [expect.objectContaining({ text: 'Resultado' })] }))
+  })
+  it('mantiene legible la fórmula central mientras se explica una rama del mapa', () => {
+    const state = committed({ kind: 'tree', form: 'mindmap', nodes: [{ id: 'a', label: 'Central $\\alpha$' }, ...nodes.slice(1)],
+      edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'c' }], steps: [{ nodes: ['b'], md: 'Rama' }] }, 0)
+    const ls = labels(freeze(state))
+    const center = ls.find(l => l.lines[0].text.includes('\\alpha'))
+    expect(center?.opacity).toBeGreaterThanOrEqual(0.65)
+    expect(center?.opacity).toBeLessThan(1)
+    expect(ls.find(l => l.lines[0].text === 'Beta')?.opacity).toBe(1)
+  })
   it.each([1.75, 1.8])('congela el contexto de zoom %s sin cambiar el layout ni la fase visible', cssZoom => {
     const state = committed({ nodes, edges, steps: [{ nodes: ['a', 'b'], edges: [['a', 'b']], md: 'Paso' }] }, 0)
     const phases = new Map((state.layout?.edges ?? []).map(edge => [edge.key, -19.5]))
@@ -43,6 +64,25 @@ describe('proyección completa Diagram desde el commit', () => {
     expect(scene.canvas).toEqual({ width: state.layout!.width, height: state.layout!.height })
     expect(labels(scene).flatMap((l) => l.lines.map((v) => v.text))).toEqual(expect.arrayContaining(['Alpha $x_1$', 'Beta', 'Gamma', 'detalle **A**']))
     expect(JSON.stringify(scene)).not.toMatch(/PRIVATE_BLOCK_ID|data-ask|"steps"|"hover"|"playing"|"sourceIndex"/)
+  })
+  it.each(['matrix2x2', 'timeline'])('comparte la geometría de %s en pantalla y en PNG', form => {
+    const milestones = [...nodes, { id: 'd', label: 'Delta' }]
+    const state = committed({ form, nodes: milestones, direction: 'lr' })
+    const scene = freeze(state)
+    expect(validateDiagramRenderScene(scene)).toEqual(scene)
+    expect(scene.family).toBe(form)
+    const boxes = state.layout!.nodes
+    expect(boxes.map(n => n.id)).toEqual(['a', 'b', 'c', 'd'])
+    if (form === 'matrix2x2') {
+      expect(boxes[0].x).toBe(boxes[2].x)
+      expect(boxes[1].x).toBe(boxes[3].x)
+      expect(boxes[0].y).toBe(boxes[1].y)
+      expect(boxes[2].y - boxes[0].y).toBeGreaterThan(boxes[0].h)
+      expect(boxes[1].x - boxes[0].x).toBeGreaterThan(boxes[0].w)
+    } else {
+      expect(state.layout!.edges.map(edge => edge.key)).toEqual(['a>b', 'b>c', 'c>d'])
+      expect(boxes.slice(1).every((node, i) => node.x > boxes[i].x)).toBe(true)
+    }
   })
   it.each(['pyramid', 'funnel', 'mindmap'])('proyecta la forma %s completa', (form) => {
     const state = committed({ form, nodes, edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'c' }] })
@@ -132,7 +172,7 @@ describe('proyección completa Diagram desde el commit', () => {
     expect(ls[2].shadow).toBe('e1')
     expect(ls.every((l) => l.lines[0].clamp === 6 && l.lines[1].clamp === 3)).toBe(true)
     const diamond = scene.primitives.find((p) => p.kind === 'group' && p.children.some((c) => c.kind === 'label' && c.lines[0].text === 'diamond'))!
-    expect(diamond).toMatchObject({ opacity: 0.24, children: [{ opacity: 1 }, { opacity: 1 }, { opacity: 1 }] })
+    expect(diamond).toMatchObject({ opacity: DIAGRAM_DIM, children: [{ opacity: 1 }, { opacity: 1 }, { opacity: 1 }] })
     expect(ls[3].paddingX).toBeCloseTo(ls[3].width! * 0.18)
   })
   it.each([40, 41])('respeta el umbral comprometido de %i aristas y las discontinuas', (count) => {

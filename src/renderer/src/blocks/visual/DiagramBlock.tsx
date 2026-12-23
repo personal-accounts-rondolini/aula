@@ -6,7 +6,8 @@
 // diagramas grandes se amplían y se mueven (Ctrl + rueda o pellizco, arrastrar).
 // El rodeo de cada paso y las flechas a tinta están adaptados de Sketchy (https://github.com/ddkbs/sketchy), MIT © 2026
 // ddkbs: viewer/src/steps.ts drawHighlights() y viewer/src/render.ts drawEdge().
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
+import { stopMotion } from '@renderer/design/paint/frames'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button, Icon, IconButton, cx, useTheme, type IconName } from '@renderer/design'
@@ -16,11 +17,13 @@ import { revealedAt } from '@engine/content/diagram-forms'
 import type { BlockOf, DiagramBlock as DiagramData } from '@shared/schema/blocks'
 import { RichText } from '@renderer/lib/RichText'
 import { contentLang } from '@renderer/lib/contentLanguage'
+import type { FrameReceiver } from '@renderer/lib/figureExport/marked'
+import { useMarking } from '../ask/AskLayer'
 import { FigureExportAction } from '@renderer/lib/figureExport/FigureExportAction'
 import { captureDiagramPng } from '@renderer/lib/figureExport/diagram'
 import { freezeDiagramExportState, type DiagramCommittedState } from '@renderer/lib/figureExport/diagramState'
 import type { BlockProps } from '../types'
-import { cappedDiagram, layoutDiagram, stepHighlight, type EdgeRoute, type NodeBox } from './lib/diagramLayout'
+import { cappedDiagram, layoutDiagram, stepHighlight, visibleNodeGroups, type DiagramLayout, type Measure, type EdgeRoute, type NodeBox } from './lib/diagramLayout'
 import { layoutForm, type FormLayout } from './lib/diagramForms'
 import { DIM, MindmapView, PenRing, PyramidView, VennView } from './diagram/FormViews'
 import { MAX_INK_EDGES, diagramNodePresentation } from './diagram/presentation'
@@ -29,12 +32,15 @@ import { usePanZoom } from './shared/usePanZoom'
 import { BlockHeader, Caption, ZoomControls, canvasWell, useInView, useInk, useSize } from './shared/ui'
 
 const KIND_ICON: Record<DiagramData['kind'], IconName> = { flow: 'flow', concept: 'share', tree: 'flow', cycle: 'repeat', layers: 'layers' }
-const FORM_ICON: Record<NonNullable<DiagramData['form']>, IconName> = { pyramid: 'pyramid', funnel: 'funnel', venn: 'venn', mindmap: 'mindmap' }
+const FORM_ICON: Record<NonNullable<DiagramData['form']>, IconName> = { pyramid: 'pyramid', funnel: 'funnel', venn: 'venn', mindmap: 'mindmap', matrix2x2: 'inspector', timeline: 'clock' }
 const STEP_MS = 2800
 /** Por debajo de este ancho, las explicaciones de una pirámide van dentro de cada fila. */
 const DETAILS_BESIDE_MIN = 560
 
-export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram'>>) {
+export default function DiagramBlock({ block, ctx, kindLabel, arrange = layoutDiagram }: BlockProps<BlockOf<'diagram'>> & {
+  kindLabel?: string
+  arrange?: (block: DiagramData, measure: Measure) => DiagramLayout
+}) {
   const { t, i18n } = useTranslation('visual')
   const ink = useInk(ctx.hue)
   const { reducedMotion, dark } = useTheme()
@@ -46,7 +52,7 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
   // una forma ya hecha (si se puede dibujar como tal); si no, el diagrama de su tipo de base
   const form: FormLayout | undefined = useMemo(() => (fonts ? layoutForm(b, canvasMeasure, { detailsBeside: beside }) : layoutForm(b, canvasMeasure, { detailsBeside: beside })), [b, fonts, beside])
   // se vuelve a medir cuando cargan las letras
-  const layout = useMemo(() => (form ? undefined : fonts ? layoutDiagram(b, canvasMeasure) : layoutDiagram(b, canvasMeasure)), [b, fonts, form])
+  const layout = useMemo(() => (form ? undefined : fonts ? arrange(b, canvasMeasure) : arrange(b, canvasMeasure)), [b, fonts, form, arrange])
   const [step, setStep] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
   const [hover, setHover] = useState<string | null>(null)
@@ -63,6 +69,7 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
   const fitted = useMemo(() => ({ width: cw * fit, height: ch * fit }), [cw, ch, fit])
   const viewport = useMemo(() => ({ width: avail, height: Math.min(ch * fit, printing ? ch * fit : maxH) }), [avail, ch, fit, maxH, printing])
   const view = useRef<HTMLDivElement>(null)
+  const marking = useMarking()
   const exportCanvas = useRef<HTMLDivElement>(null)
   const committed = useRef<DiagramCommittedState | null>(null)
   const pz = usePanZoom(view, fitted, viewport, { enabled: !printing, maxScale: 4 })
@@ -75,18 +82,19 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
     committed.current = { b, blockId: block.id, layout, form, hl, revealed, step, hover, dark, outsideText: t('diagram.outside'), ofStepsText: t('diagram.ofSteps', { count: b.steps.length }) }
     return () => { committed.current = null }
   })
-  const capturePng = useCallback((signal: AbortSignal): Promise<Uint8Array> => {
+  const capturePng = useCallback((signal: AbortSignal, receive?: FrameReceiver): Promise<Uint8Array> => {
     const state = committed.current, element = exportCanvas.current
     if (!state || !element) return Promise.reject(new Error('Diagram is unavailable'))
     const language = contentLang(ctx.language || i18n.language)
     // Entradas/revelación completas; el flujo conserva la fase de sus trazos sin pausar la reproducción.
     const scene = freezeDiagramExportState(state, element, language.lang || 'es', language.dir || 'ltr')
-    return captureDiagramPng(scene, signal)
+    return captureDiagramPng(scene, signal, receive)
   }, [ctx.language, i18n.language])
 
   // reproducir el proceso: un paso cada 2,8 s hasta el último
   useEffect(() => {
     if (!playing) return
+    if (marking) { setPlaying(false); return }
     const id = setInterval(() => {
       setStep((k) => {
         const next = (k ?? -1) + 1
@@ -95,7 +103,7 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
       })
     }, STEP_MS)
     return () => clearInterval(id)
-  }, [playing, b.steps.length])
+  }, [playing, b.steps.length, marking])
 
   const go = useCallback((k: number) => {
     setPlaying(false)
@@ -112,6 +120,7 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
   // ← → cambian de paso y Esc enseña la figura entera (solo dentro del bloque; nunca desde un campo de texto). Esc también
   // desde la barra de pasos (que lleva sus propias flechas): si no, llegaría a la lección y la cerraría
   const onKey = (e: KeyboardEvent<HTMLElement>): void => {
+    if (marking) return
     if (!b.steps.length || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return
     const target = e.target as HTMLElement
     if (target.closest('input, textarea, select, [contenteditable="true"]')) return
@@ -127,8 +136,9 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
   if (!b.nodes.length) return null
   const s = fit * pz.t.scale
   const showZoom = !printing && (fit < 0.98 || pz.t.scale > 1.001)
-  const eyebrow = b.form && form ? t(`diagram.form.${b.form}`) : b.steps.length ? t('diagram.process') : t(`diagram.kind.${b.kind}`)
-  const icon = b.form && form ? FORM_ICON[b.form] : KIND_ICON[b.kind]
+  const displayedForm = form?.form ?? layout?.form
+  const eyebrow = kindLabel ?? (displayedForm ? t(`diagram.form.${displayedForm}`) : b.steps.length ? t('diagram.process') : t(`diagram.kind.${b.kind}`))
+  const icon = displayedForm ? FORM_ICON[displayedForm] : KIND_ICON[b.kind]
   const formProps = { b, blockId: block.id, hl, revealed, step, animate, run, printing }
   return (
     <section className="flex flex-col gap-3" style={ink} aria-label={b.title ?? t('diagram.label')} onKeyDown={onKey} aria-keyshortcuts={b.steps.length ? 'ArrowLeft ArrowRight Escape' : undefined}>
@@ -139,6 +149,7 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
       <div ref={box} className="w-full">
         <div
           ref={view}
+          data-ask-canvas=""
           className={cx(canvasWell, 'viz-dots outline-none', pz.pannable && 'viz-grab')}
           style={{ height: viewport.height + 2, touchAction: pz.pannable ? 'none' : undefined }}
           tabIndex={b.steps.length && !printing ? -1 : undefined}
@@ -149,6 +160,7 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
             <div
               ref={exportCanvas}
               data-diagram-canvas
+              data-ask-surface=""
               className="absolute left-0 top-0 origin-top-left"
               style={{ width: cw, height: ch, transform: `translate(${pz.t.x}px, ${pz.t.y}px) scale(${s})`, transition: pz.smooth && !pz.dragging ? 'transform 260ms cubic-bezier(.2,.7,.2,1)' : undefined }}
             >
@@ -171,7 +183,7 @@ export default function DiagramBlock({ block, ctx }: BlockProps<BlockOf<'diagram
           {pz.pannable && pz.t.scale <= 1.001 && !printing && <div className="pointer-events-none absolute left-2.5 bottom-2 t-caption text-text3 bg-raised/70 rounded-full px-2 py-0.5">{t('diagram.panHint', { mod: /mac/i.test(navigator.platform) ? '⌘' : 'Ctrl' })}</div>}
         </div>
       </div>
-      {b.steps.length > 0 && (printing ? <PrintedSteps b={b} /> : <StepsPanel b={b} step={step} playing={playing} onGo={go} onToggle={togglePlay} onAll={showAll} reduced={reducedMotion} />)}
+      {b.steps.length > 0 && (printing ? <PrintedSteps b={b} /> : <div inert={marking}><StepsPanel b={b} step={step} playing={playing} onGo={go} onToggle={togglePlay} onAll={showAll} reduced={reducedMotion} /></div>)}
       <Caption text={b.caption} />
     </section>
   )
@@ -195,6 +207,9 @@ interface GraphProps {
 
 function GraphCanvas({ layout, b, blockId, hl, revealed, step, hover, onHover, animate, run, printing }: GraphProps) {
   const { t } = useTranslation('visual')
+  const groupId = useId()
+  const groups = visibleNodeGroups(layout, revealed, hl)
+  const descriptions = new Map(groups.flatMap(group => group.members.map(node => [node.id, `${groupId}-${group.index}`] as const)))
   const order = (n: number): number => Math.min(n, 14) * 0.09
   const incident = (e: EdgeRoute): boolean => hover !== null && (e.from === hover || e.to === hover)
   const shown = (id: string): boolean => !revealed || revealed.has(id)
@@ -205,6 +220,9 @@ function GraphCanvas({ layout, b, blockId, hl, revealed, step, hover, onHover, a
   return (
     <>
       <svg width={layout.width} height={layout.height} className="absolute inset-0 overflow-visible" aria-hidden>
+        {groups.map(group => (
+          <path key={group.index} d={group.outline} fill="none" stroke="var(--text3)" strokeWidth={1.25} strokeDasharray="5 4" strokeLinecap="round" opacity={group.dim ? DIM : 1} />
+        ))}
         {layout.cycle && (
           <ellipse cx={layout.cycle.cx} cy={layout.cycle.cy} rx={layout.cycle.rx} ry={layout.cycle.ry} fill="none" stroke="var(--line)" strokeWidth={1.2} strokeDasharray="2 7" strokeLinecap="round" />
         )}
@@ -247,19 +265,25 @@ function GraphCanvas({ layout, b, blockId, hl, revealed, step, hover, onHover, a
           >
             <span
               className={cx('viz-label block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap truncate rounded-full px-2 py-[1px] t-caption font-medium border-[0.5px] transition-[opacity,background-color,color] duration-300', lit(e) ? 'bg-accent-wash text-accent-text border-accent-line' : 'bg-surface text-text2 border-line')}
-              style={{ opacity: hl && !lit(e) ? 0.3 : 1, maxWidth: 200 }}
+              style={{ opacity: hl && !lit(e) ? DIM : 1, maxWidth: 200 }}
             >
               <RichText text={e.label} inline />
             </span>
           </motion.div>
         ) : null
       )}
+      {groups.map(({ index, label, title, dim }) => (
+        <div key={index} id={`${groupId}-${index}`} className="viz-label absolute pointer-events-none truncate bg-sunken text-text2" style={{
+          left: title.x, top: title.y, width: title.w, height: title.h, fontSize: 12, lineHeight: '16px', fontWeight: 600, textAlign: 'left', opacity: dim ? DIM : 1
+        }}><span data-diagram-group-title>{label}</span></div>
+      ))}
       {layout.nodes.map((n) => (
         <Node
           key={n.id}
           n={n}
           on={hl?.nodes.has(n.id) ?? false}
           dim={hl !== undefined && !hl.nodes.has(n.id)}
+          description={descriptions.get(n.id)}
           hidden={!shown(n.id)}
           hovered={hover === n.id}
           layers={b.kind === 'layers'}
@@ -297,7 +321,7 @@ function Edge({ e, on, dim, near, animate, run, delay }: { e: EdgeRoute; on: boo
   return (
     <g style={{ opacity, transition: 'opacity 300ms' }}>
       {animate && !e.dashed ? (
-        <motion.path d={e.d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" style={style} initial={{ pathLength: 0 }} animate={run ? { pathLength: 1 } : undefined} transition={{ duration: 0.6, delay, ease: [0.4, 0, 0.2, 1] }} />
+        <motion.path d={e.d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" style={style} initial={{ pathLength: 0 }} animate={run ? { pathLength: 1 } : undefined} transition={{ duration: 0.6, delay, ease: stopMotion(600) }} />
       ) : (
         <motion.path d={e.d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={e.dashed ? '5 4' : undefined} style={style} initial={animate ? { opacity: 0 } : false} animate={run ? { opacity: 1 } : undefined} transition={{ duration: 0.4, delay }} />
       )}
@@ -313,7 +337,7 @@ function Edge({ e, on, dim, near, animate, run, delay }: { e: EdgeRoute; on: boo
  * Un nodo del diagrama. Con `hidden` (aún no ha salido en un paso que construye la figura) no se ve, no recibe el puntero y
  * no se puede señalar ni nombrar (sin `data-ask-*` y oculto para los lectores de pantalla).
  */
-export function Node({ n, on, dim, hidden, hovered, layers, animate, run, delay, onHover }: { n: NodeBox; on: boolean; dim: boolean; hidden: boolean; hovered: boolean; layers: boolean; animate: boolean; run: boolean; delay: number; onHover: (h: boolean) => void }) {
+export function Node({ n, on, dim, description, hidden, hovered, layers, animate, run, delay, onHover }: { n: NodeBox; on: boolean; dim: boolean; description?: string; hidden: boolean; hovered: boolean; layers: boolean; animate: boolean; run: boolean; delay: number; onHover: (h: boolean) => void }) {
   const { ring, background: bg, diamond, radius, detail } = diagramNodePresentation(n.node, on)
   // al ocultarse, la visibilidad espera al fundido de 300 ms
   return (
@@ -322,10 +346,11 @@ export function Node({ n, on, dim, hidden, hovered, layers, animate, run, delay,
       style={{ left: n.x - n.w / 2, top: n.y - n.h / 2, width: n.w, height: n.h, pointerEvents: hidden ? 'none' : undefined, visibility: hidden ? 'hidden' : undefined, transition: 'visibility 300ms' }}
       initial={animate ? { opacity: 0, y: 8, scale: 0.96 } : false}
       animate={run ? { opacity: 1, y: 0, scale: 1 } : undefined}
-      transition={{ duration: 0.45, delay, ease: [0.2, 0.7, 0.2, 1] }}
+      transition={{ duration: 0.45, delay, ease: stopMotion(450) }}
       onPointerEnter={() => onHover(true)}
       onPointerLeave={() => onHover(false)}
-      {...(hidden ? { 'aria-hidden': true } : { 'data-ask-part': n.id, 'data-ask-label': n.node.label })}
+      {...(description && !hidden ? { role: 'group', 'aria-label': n.node.label, 'aria-describedby': description } : {})}
+      {...(hidden ? { 'aria-hidden': true } : { 'data-ask-part': n.id, 'data-ask-label': n.askLabel ?? n.node.label })}
     >
       <div className="absolute inset-0" style={{ opacity: hidden ? 0 : dim ? DIM : 1, transition: 'opacity 300ms' }}>
       {diamond && (

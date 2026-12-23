@@ -1,6 +1,7 @@
 // Memoria · búsqueda híbrida (port de MemoryRanker.swift, adaptado de Luna): similitud + recencia + confianza + palabras con IDF,
 // suelo relativo al mejor candidato y sin gemelos. Sin modelo de vectores, por palabras con IDF + recencia + confianza.
 import { contentHash, contentTokens, cosine, entities, hardTokens, NEGATION, fold } from '@engine/assistant'
+import { localSimilarities } from './localVectors'
 import { kindTitle, type MemoryHit, type MemoryRecord } from './models'
 
 export const RANK_WEIGHTS = {
@@ -24,23 +25,49 @@ export function recency(iso: string, now: Date): number {
   return Math.pow(0.5, days / HALF_LIFE_DAYS)
 }
 
+// La búsqueda por palabras también funciona sin embeddings. Separamos el chino
+// solo al recuperar recuerdos: sus huellas y las reglas de deduplicación no cambian.
+const han = /\p{Script=Han}/u
+const commonZh = new Set('的 了 吗 呢 我 你 和 与 是 有 在 不 想 请 我们 你们 需要 复习 学习 解释 帮我 怎么 怎样 什么 如何 理解 这个 那个 一下 谢谢 但是 可以 一个 还是 不会 我还 我要 经常'.split(' '))
+let chineseWords: Intl.Segmenter | undefined
+
+function retrievalTerms(text: string): Set<string> {
+  if (!han.test(text)) return contentTokens(text)
+  // Los términos latinos junto a caracteres chinos también se buscan por separado.
+  const terms = contentTokens(text.replace(/\p{Script=Han}+/gu, ' '))
+  chineseWords ??= new Intl.Segmenter('zh-CN', { granularity: 'word' })
+  let previous = ''
+  for (const { segment, isWordLike } of chineseWords.segment(text)) {
+    if (!isWordLike || !han.test(segment) || commonZh.has(segment)) { previous = ''; continue }
+    if (Array.from(segment).length > 1) {
+      terms.add(segment)
+      previous = ''
+    } else {
+      // ICU descompone algunos tecnicismos breves, p. ej. 单摆, en dos caracteres.
+      if (previous) terms.add(previous + segment)
+      previous = segment
+    }
+  }
+  return terms
+}
+
 /** Términos de la consulta: palabras de contenido y datos duros (sin la marca de polaridad). */
 export function queryTerms(q: string): Set<string> {
-  const out = contentTokens(q)
+  const out = retrievalTerms(q)
   for (const h of hardTokens(q)) if (h !== NEGATION) out.add(fold(h))
   return out
 }
 
 function recordTerms(r: MemoryRecord): Set<string> {
   const t = queryTerms(r.text)
-  if (r.courseTitle) for (const x of contentTokens(r.courseTitle)) t.add(x)
+  if (r.courseTitle) for (const x of retrievalTerms(r.courseTitle)) t.add(x)
   for (const x of contentTokens(kindTitle(r.kind))) t.add(x)
   return t
 }
 
 function termMatches(term: string, set: Set<string>): boolean {
   if (set.has(term)) return true
-  if (Array.from(term).length < 5) return false
+  if (han.test(term) || Array.from(term).length < 5) return false
   const p = term.slice(0, 5)
   for (const x of set) if (Array.from(x).length >= 5 && x.startsWith(p)) return true
   return false
@@ -50,8 +77,11 @@ export function rankMemories(query: string, records: readonly MemoryRecord[], ve
   courseID?: string): MemoryHit[] {
   if (!records.length) return []
   const w = RANK_WEIGHTS
-  const q = queryTerms(query)
+  // Limitar las consultas pegadas desde un documento largo.
+  const input = query.slice(0, 2000)
+  const q = new Set([...queryTerms(input)].slice(0, 64))
   const docTerms = records.map(recordTerms)
+  const local = localSimilarities(input, q, records.map(r => r.text + ' ' + (r.courseTitle ?? '')), docTerms)
   // IDF sobre los propios recuerdos: una palabra que está en todos no distingue a ninguno
   const df = new Map<string, number>()
   for (const t of docTerms) for (const x of t) df.set(x, (df.get(x) ?? 0) + 1)
@@ -80,13 +110,16 @@ export function rankMemories(query: string, records: readonly MemoryRecord[], ve
     } else {
       score = w.lexicalOnly * lex + w.recencyOnly * rec + w.confidenceOnly * r.confidence
     }
+    // La señal local no participa en fusiones ni correcciones.
+    if (local[i]) score += 0.42 * local[i]
     if (courseID && r.courseID === courseID) score += w.sameCourse
     const hit: MemoryHit = { record: r, score, lexical: lex }
+    if (local[i]) hit.local = local[i]
     if (sem !== undefined) hit.semantic = sem
     scored.push(hit)
   })
   // relevancia: comparte palabras con la consulta, o se parece de verdad por significado
-  const relevant = scored.filter((h) => h.lexical > 0 || (h.semantic !== undefined && h.semantic >= SEMANTIC_ONLY_MIN && h.semantic >= bestSem - RELATIVE_MARGIN))
+  const relevant = scored.filter((h) => h.lexical > 0 || (h.local ?? 0) >= 0.18 || (h.semantic !== undefined && h.semantic >= SEMANTIC_ONLY_MIN && h.semantic >= bestSem - RELATIVE_MARGIN))
   // sin gemelos: dos recuerdos casi idénticos gastan contexto sin aportar nada
   const out: MemoryHit[] = []
   for (const h of relevant.sort((a, b) => b.score - a.score)) {

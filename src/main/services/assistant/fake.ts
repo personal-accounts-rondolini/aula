@@ -8,6 +8,7 @@
 // - código («a Python function», «enséñame código»): responde con bloques de código, su salida y una orden de terminal;
 // - lo demás: mira tus cursos, busca en tu Aula, comprueba una cuenta y explica con un ejemplo y una gráfica.
 // Los textos salen en el idioma de la interfaz (`tr`). Lo que no es el chat (aprender de la conversación, JSON) recibe lo mínimo.
+import { sceneExample } from '@engine/drawing/sceneExamples'
 import type { ChatEvent, ChatRequest, ChatResponse } from '@shared/ai/types'
 import { emptyUsage, messageText } from '@shared/ai/types'
 import { tr } from '@shared/ai/i18n'
@@ -206,6 +207,67 @@ export function streamingFake(base: ChatModel, delayMs = 35): ChatModel {
         const input = /^- Their last answer: (.+)$/m.exec(turn)?.[1]?.trim()
         const why = /^- Result: \w+: (.+)$/m.exec(turn)?.[1]?.trim()
         return say(fakeMistake(isObj(ex) ? ex : {}, input, why))
+      }
+
+      // Recorrido de extremo a extremo por las mismas herramientas que usa un proveedor real.
+      if (/draw my prediction|dibujar mi hip[oó]tesis/i.test(asked) && has('compose_visual')) {
+        if (can('compose_visual')) return call('fake-prediction', 'compose_visual', {
+          kind: 'prediction', world: 'solar', title: tr('El ángulo del panel', 'The angle of the panel')
+        }, delayMs * 4)
+        return say(tr('Prueba a dibujarlo antes de ver la solución.', 'Try sketching it before revealing the model.'))
+      }
+      if (/multi[- ]page|website|sitio web|varias páginas|多页网站/i.test(asked) && has('compose_visual')) {
+        if (can('compose_visual')) return call('fake-site', 'compose_visual', {
+          kind: 'site', title: tr('Luz y superficie', 'Light and area', '光与面积'),
+          pages: [
+            { title: tr('Luz', 'Light', '光照'), experiment: 'solar', check: {
+              question: tr('¿Qué pasa si tapas el panel por completo?', 'What if you cover the entire panel?', '完全遮住太阳能板会怎样？'),
+              options: [tr('Aumenta el brillo', 'It gets brighter', '变亮'), tr('Se apaga', 'It goes out', '熄灭')],
+              answer: 2, explanation: tr('Sin luz directa el modelo no genera electricidad.', 'Without direct light the model produces no electricity.', '没有直射光时，此模型不发电。')
+            } },
+            { title: tr('Superficie', 'Area', '面积'), experiment: 'area' }
+          ]
+        }, delayMs * 4)
+        return say(tr('Prueba las dos páginas.', 'Explore both pages.', '试试这两页。'))
+      }
+      if (/simulat(?:e|ion|or)|simula(?:ción|dor|r| )|laboratorio/i.test(asked) && has('compose_visual')) {
+        const scene = /orchard|huerto|manzano/i.test(asked) ? 'orchard' : /ritmo|tempo|compás|rhythm/i.test(asked) ? 'rhythm' : /verb|tense/i.test(asked) ? 'tense' : /impren|taller|printing/i.test(asked) ? 'press' : undefined
+        if (scene && can('compose_visual')) return call('fake-scene','compose_visual',sceneExample(scene,tr('es','en','zh-CN')),delayMs*4)
+        const experiment = /lever|palanca/i.test(asked) ? 'balance' : /dilu|disoluc/i.test(asked) ? 'dilution' : /wave|onda/i.test(asked) ? 'wave' : /área|area/i.test(asked) ? 'area' : /crecimiento|growth/i.test(asked) ? 'growth' : 'solar'
+        if (can('compose_visual')) return call('fake-lab', 'compose_visual', { kind: 'lab', experiment }, delayMs * 4)
+        return say(tr('Guarda una medida y cambia una sola variable para comparar.', 'Pin a reading and change one variable to compare.', '保留读数，改变一个变量以进行比较。'))
+      }
+      const studyPage = /interactive (?:web |html )?page|página (?:html )?interactiva/i.test(asked)
+      if ((studyPage || /animated video|v[ií]deo animado/i.test(asked)) && has('compose_visual')) {
+        if (can('compose_visual')) return call('fake-film', 'compose_visual', {
+          kind: studyPage ? 'page' : 'film', title: tr('De la luz a la electricidad', 'From light to electricity'),
+          assets: ['sun', 'panel', 'bulb'], actions: ['rise', 'flow', 'glow'],
+          labels: [tr('Sol', 'Sun'), tr('Panel solar', 'Solar panel'), tr('Bombilla', 'Lamp')],
+          captions: [
+            tr('La luz del Sol transporta energía hasta el panel.', 'Sunlight carries energy to the panel.'),
+            tr('Las células del panel convierten parte de esa energía en electricidad.', 'The cells in the panel convert some of that energy into electricity.'),
+            tr('Cuando se cierra el circuito, la corriente pasa por la bombilla y esta se enciende.', 'When the circuit closes, current flows through the lamp and it lights up.')
+          ]
+        }, delayMs * 4)
+        return say(tr('Puedes volver a cada escena para seguir las transformaciones de energía.', 'Revisit each scene to trace the changes in energy.'))
+      }
+      if (/solar energy|energía solar/i.test(asked) && has('compose_visual')) {
+        if (can('compose_visual')) return call('fake-solar', 'compose_visual', {
+          kind: 'sequence', title: tr('De la luz a la electricidad', 'From sunlight to electricity'),
+          assets: ['sun', 'panel', 'bulb'], labels: [tr('Sol', 'Sun'), tr('Panel solar', 'Solar panel'), tr('Bombilla', 'Lamp')], highlight: 2
+        }, delayMs * 4)
+        return say(tr('El panel convierte la luz solar en electricidad. La corriente alimenta la bombilla.', 'The panel converts sunlight into electricity. The current powers the lamp.'))
+      }
+      if (/square root|raíz cuadrada/i.test(asked) && has('graph_function')) {
+        if (can('graph_function')) return call('fake-root', 'graph_function', { show: true, functions: ['sqrt(x)'], x_min: '-1', x_max: '10' }, delayMs * 4)
+        return say(tr('La curva empieza en cero. Por ejemplo, \\(\\sqrt{9}=3\\).', 'The curve starts at zero. For example, \\(\\sqrt{9}=3\\).'))
+      }
+      if (/slides|diapositivas/i.test(asked)) {
+        const deck = { title: tr('Raíces', 'Roots'), slides: [
+          { layout: 'title', title: tr('La raíz cuadrada', 'The square root') },
+          { layout: 'content', title: tr('Un ejemplo', 'An example'), blocks: [{ type: 'math', tex: '\\sqrt{9}=3' }] }
+        ] }
+        return say('```aula-slides\n' + JSON.stringify(deck) + '\n```')
       }
 
       // código: la respuesta con sus bloques (se ven escribirse en vivo)

@@ -6,7 +6,7 @@ Download the file for your system from the [latest release](https://github.com/l
 
 | System | File | First launch |
 | --- | --- | --- |
-| macOS 13 or later (Apple Silicon and Intel) | `Aula-<version>-mac.dmg` | Open the .dmg, drag Aula to *Applications* and open it. Since 0.2.6 Aula is signed with an Apple Developer ID and notarized, so macOS opens it without extra steps. If you're replacing Aula 0.2.5 or earlier, macOS asks once for your Mac password for “Aula Safe Storage” (see [Updates](#updates)). |
+| macOS 13 or later (Apple Silicon and Intel) | `Aula-<version>-mac.dmg` | Open the .dmg, drag Aula to *Applications* and open it. Since 0.2.6 Aula is signed with an Apple Developer ID and notarized, so macOS can identify the developer. On first launch it may ask you to confirm that you want to open an app downloaded from the internet. If you're replacing Aula 0.2.5 or earlier, macOS asks once for your Mac password for “Aula Safe Storage” (see [Updates](#updates)). |
 | Windows 10 and 11 (x64 and ARM, one installer) | `Aula-Setup-<version>.exe` | Run the installer (it doesn't need admin rights). If SmartScreen shows up, click *More info → Run anyway*. Aula isn't code-signed for Windows yet. |
 | Linux x64 | `Aula-<version>-linux-x86_64.AppImage` or `Aula-<version>-linux-amd64.deb` | AppImage: make it executable (`chmod +x Aula-*.AppImage`) and open it. Debian or Ubuntu: `sudo apt install ./Aula-<version>-linux-amd64.deb`. |
 | Linux ARM64 | `Aula-<version>-linux-arm64.AppImage` | Make it executable (`chmod +x`) and open it. |
@@ -23,9 +23,12 @@ On a Mac, the release page also lists some 0.2.5 Mac files: they're only there s
 On Linux you need a 64-bit distribution with glibc. Install GNOME Keyring or KWallet too, or Aula has to store your
 keys unencrypted.
 
-The first time you open Aula it asks your name, helps you [pick an AI](../README.md#pick-an-ai) and, if you want,
+The first time you open Aula it asks your name, helps you [pick an AI](GUIDE.md#pick-an-ai) and, if you want,
 connects your study platform. Your library starts with two example courses, so you can try everything before making
 your own.
+
+To use **Qwen4-35B-A3B** offline, open *Settings → Your AI → Manage Aula local models*.
+[Compare the four download sizes and learn why the model may be missing](FEATURES.md#qwen4-35b-a3b).
 
 ## Updates
 
@@ -44,9 +47,9 @@ to 0.2.5 first and then to the latest version.
 
 | Problem | What to do |
 |---|---|
-| macOS can't verify the developer, or there's no *Open* button | Download the latest `Aula-<version>-mac.dmg`: since 0.2.6 Aula is notarized and opens normally. Versions up to 0.2.5 weren't: on macOS 15 or later, try to open Aula once, then go to *System Settings → Privacy & Security* and click *Open Anyway*; on macOS 13 and 14, right-click Aula and choose *Open*. |
+| macOS can't verify the developer | Open the [latest official release](https://github.com/luumlabs/aula/releases/latest) and download the DMG whose version matches the page title. The 0.2.5 DMG is kept for automatic updates of older copies. |
 | *Aula can’t open the keychain* in the sidebar (Mac) | Usually you chose *Deny* when macOS asked about “Aula Safe Storage”. Nothing is lost: your saved keys stay locked until you allow it. Click the notice, then *Reopen Aula*; when macOS asks again, type your Mac password and choose *Always Allow*. |
-| macOS says the app is damaged | Move Aula to *Applications* and try again. If it still won't open, run `xattr -dr com.apple.quarantine /Applications/Aula.app` in Terminal. |
+| macOS says the app is damaged | Discard that download and download the current release DMG again from GitHub. If the warning returns, [open an issue](https://github.com/luumlabs/aula/issues/new/choose) with the macOS version, filename and exact message. |
 | macOS doesn't install an update | Check that Aula is in *Applications*, not in *Downloads* or running from the .dmg. *Settings → About* says what went wrong and lets you try again or download the update. |
 | The AppImage doesn't start | Make it executable (`chmod +x`). It needs FUSE 2: `sudo apt install libfuse2` (on Ubuntu 24.04 and later, `libfuse2t64`). |
 | Ubuntu 23.10 or later, with the AppImage | Ubuntu restricts the user namespaces that Chromium's sandbox needs, so the AppImage starts with that sandbox turned off. Aula still works, but the pages it opens (your study platform, for example) are less isolated. On x64, use the `.deb` instead: it keeps the sandbox on by installing the AppArmor profile Ubuntu needs. |

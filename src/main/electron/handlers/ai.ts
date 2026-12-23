@@ -1,6 +1,8 @@
 // IPC de la capa de IA. La lógica vive en src/main/services/ai/service.ts (sin Electron, con pruebas); aquí solo se conecta.
+import { macAppStore } from '@shared/distribution'
 import { setDefaultTranscription } from '@main/services/ingest/options'
 import { pickTranscriptionEngine } from '@main/services/media/engines'
+import { inkModel, readInk } from '@main/services/ai/ink'
 import { app, net } from 'electron'
 import { handle, emit } from '../rpc'
 import { onSettingsChange } from '@main/services/settings'
@@ -11,6 +13,9 @@ import {
   loginOpenCodeConsole, logoutOpenCodeConsole, openCodeConsoleStatus, providerModels, registerOpenCodeConsoleProvider, registerProviderFactory,
   removeProviderKey, setModelOverride, setOpenCodeConsoleFetch, setProviderKey, testProvider
 } from '@main/services/ai'
+import { registerRentalSessions } from './rentalSession'
+import { tunnelModel } from '@main/services/ai/tunnelModel'
+import { rentalCatalog, tunnelModels } from '@main/services/ai/rentedGPU'
 import { costMeter } from '@main/services/costs'
 import { registerCLIProviders } from '@main/services/agents/provider'
 
@@ -22,10 +27,10 @@ export function register(): void {
   // las grabaciones (audio y vídeo) se transcriben con el servicio de un proveedor conectado que sepa hacerlo
   setDefaultTranscription(() => pickTranscriptionEngine())
   // pruebas de extremo a extremo y demostraciones: IA simulada, sin red ni claves
-  if (process.env.AULA_FAKE_AI === '1') setModelOverride(createFakeModel)
+  if (!macAppStore && process.env.AULA_FAKE_AI === '1') setModelOverride(createFakeModel)
   // los agentes CLI (claude, codex, opencode) se usan a través del registro de proveedores
   try {
-    registerCLIProviders(registerProviderFactory)
+    if (!macAppStore) registerCLIProviders(registerProviderFactory)
   } catch (err) {
     log.warn('IA: no se pudieron registrar los agentes CLI', err)
   }
@@ -39,6 +44,12 @@ export function register(): void {
   const streams = new ChatStreams()
   const changed = (reason: 'configure' | 'key' | 'settings') => emit('ai.changed', { reason })
 
+  registerRentalSessions()
+  handle('ai.rentalCatalog', () => rentalCatalog())
+  handle('ai.tunnelModel', (args) => tunnelModel(args))
+  handle('ai.tunnelModels', (args) => tunnelModels(args?.port))
+  handle('ai.inkModel', inkModel)
+  handle('ai.readInk', readInk)
   handle('ai.status', (args) => aiStatus({ refresh: refreshArg(args) }))
   handle('ai.providers', (args) => aiProviderViews({ refresh: refreshArg(args) }))
   handle('ai.setKey', async (args) => {

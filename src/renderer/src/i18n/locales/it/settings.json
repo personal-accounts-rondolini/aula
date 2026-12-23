@@ -6,7 +6,8 @@
     "subtitleLinux": "Queste sono le impostazioni di Aula sul tuo computer Linux: ciò che cambi qui cambia ovunque. Chiavi, piattaforme, dispositivi e dati si gestiscono su quel computer.",
     "subtitleAI": "Queste sono le impostazioni di Aula sul tuo computer host: da questo dispositivo puoi anche gestire i fornitori IA, LM Studio e i modelli locali.",
     "subtitleServer": "Queste sono le impostazioni del tuo server Aula: ciò che cambi qui cambia su tutti i tuoi dispositivi. L’IA e le sue chiavi, le piattaforme e i dispositivi sono gestiti dal proprietario.",
-    "subtitleOwner": "Queste sono le impostazioni del tuo server Aula: ciò che cambi qui cambia su tutti i tuoi dispositivi. Come proprietario, gestisci anche l’IA e le sue chiavi, le piattaforme e i dispositivi."
+    "subtitleOwner": "Queste sono le impostazioni del tuo server Aula: ciò che cambi qui cambia su tutti i tuoi dispositivi. Come proprietario, gestisci anche l’IA e le sue chiavi, le piattaforme e i dispositivi.",
+    "browserSession": "La tua sessione del browser"
   },
   "ai": {
     "logo": {
@@ -133,12 +134,65 @@
     },
     "localCatalog": {
       "manage": "Gestisci i modelli locali di Aula",
-      "download": "Scarica",
       "use": "Usa",
       "delete": "Elimina",
       "downloaded": "Scaricato",
       "downloading": "Download…",
-      "deleted": "Modello eliminato"
+      "deleted": "Modello eliminato",
+      "quality": {
+        "Q2_K": "Download più leggero",
+        "Q4_K_M": "Bilanciato",
+        "Q6_K": "Maggiore precisione",
+        "Q8_0": "Massima precisione",
+        "Q3_K_M": "Leggero",
+        "Q5_K_M": "Meno compresso"
+      },
+      "diskFull": "Spazio libero su disco insufficiente",
+      "useOllama": "Scarica e usa con Ollama",
+      "refresh": "Aggiorna catalogo e spazio libero",
+      "unified": "unificata",
+      "free": "{{size}} liberi su disco",
+      "cpu": "Aula userà la CPU. Un modello leggero ridurrà l’attesa durante la creazione dei corsi.",
+      "noVulkan": "Il motore di Aula è in modalità CPU. Controlla il driver Vulkan o collega Ollama o LM Studio per usare la scheda grafica.",
+      "priority": {
+        "balanced": "Bilanciata",
+        "light": "Leggera",
+        "precision": "Precisione"
+      },
+      "hint": {
+        "balanced": "Favorisce l’uso degli strumenti e il margine di memoria. Un modello adatto già presente ha la precedenza.",
+        "light": "Inizia dai modelli che lasciano più memoria libera per le altre app.",
+        "precision": "Per ogni modello trova la versione meno compressa che gira bene su questo computer."
+      },
+      "search": "Cerca un modello o una variante, come Qwen4 o Q6_K",
+      "empty": "Nessuna corrispondenza nel catalogo di Aula.",
+      "collapse": "Nascondi varianti",
+      "compare_one": "Confronta {{count}} variante",
+      "compare_other": "Confronta {{count}} varianti",
+      "hideUnavailable": "Mostra solo i modelli disponibili",
+      "showUnavailable_one": "Perché {{count}} altro modello è stato escluso",
+      "showUnavailable_other": "Perché altri {{count}} modelli sono stati esclusi",
+      "external": "Per usare modelli locali, apri Ollama o LM Studio sul computer.",
+      "vision": "Input immagini",
+      "remaining": "{{size}} rimanenti",
+      "tooBig": "Supera il budget di memoria di Aula di {{missing}} anche con il contesto più breve.",
+      "alternative": "Vedi un modello adatto · {{model}}",
+      "memoryLimit": "Supera il budget di memoria del modello",
+      "unverified": "Variante non verificata in questo repository",
+      "cpuOption": "Opzione CPU",
+      "pick": "Consigliato per il tuo computer",
+      "resume": "Riprendi e usa",
+      "usage": "≈{{memory}} su {{budget}} ({{device}})",
+      "installedOllama": "Usa in Ollama",
+      "reason": {
+        "comfortable": "Lascia spazio per lezioni più lunghe.",
+        "fits": "Rientra in memoria con questa lunghezza di contesto.",
+        "shortContextOnly": "Aula accorcerà il contesto. I documenti lunghi potrebbero perdere dettagli.",
+        "closeOtherApps": "Poco margine. Chiudi le app che consumano molta memoria prima di usare questa versione.",
+        "slow": "Rientra in memoria, ma la generazione potrebbe essere lenta.",
+        "intelCPU": "Gira sulla CPU del tuo Mac Intel. La creazione di un corso può richiedere diversi minuti.",
+        "cpuOnly": "Solo CPU. Leggere testi lunghi può richiedere diversi minuti."
+      }
     },
     "lmstudioPanel": {
       "manage": "Gestisci modelli e porta",
@@ -198,7 +252,11 @@
       "downloadDone": "Download completato",
       "downloadAlready": "Già installato in LM Studio",
       "downloadFailed": "Errore durante il download: {{message}}",
-      "noSearchResults": "Nessun modello corrispondente trovato."
+      "noSearchResults": "Nessun modello corrispondente trovato.",
+      "compact": "Richieste più piccole",
+      "compactHint": "Usa una finestra di lavoro fino a 8.192 token per cronologia e risultati degli strumenti, con risposte più brevi. Il modello caricato mantiene le sue impostazioni.",
+      "sequential": "Una richiesta alla volta",
+      "sequentialHint": "Chat e creazione dei corsi condividono una sola coda. Attivalo se il modello fatica con richieste simultanee."
     },
     "custom": {
       "title": "Altro servizio compatibile con OpenAI",
@@ -214,7 +272,8 @@
       "url": {
         "empty": "Inserisci l’URL di base del servizio.",
         "invalid": "Questo URL non è valido. Deve assomigliare a https://api.esempio.com/v1.",
-        "insecure": "Usa https://. http:// è valido solo per un server su questo computer (localhost)."
+        "insecure": "Usa https://. http:// è valido solo per un server su questo computer (localhost).",
+        "secretLink": "Questo link VRAMfarm contiene una credenziale. Collegati tramite un tunnel SSH sotto GPU a noleggio."
       }
     },
     "spend": {
@@ -226,6 +285,96 @@
       "reached": "Hai raggiunto il limite di oggi: domani ci sarà di nuovo margine.",
       "customUnknown": "Con un limite attivo, Aula non usa il tuo servizio personalizzato perché non ne conosce il prezzo.",
       "notCounted": "Gli abbonamenti e i modelli su questo computer non vengono conteggiati."
+    },
+    "rental": {
+      "title": "GPU a noleggio · VRAMfarm",
+      "providerGuide": "Guida alla connessione e fatturazione di VRAMfarm",
+      "duration": "Tempo di studio previsto",
+      "minutes": "{{min}} min",
+      "minimum": "La fatturazione inizia quando il server è attivo, con un minimo di 15 minuti. Queste stime escludono archiviazione e traffico extra.",
+      "estimate": "Sessione stimata da {{price}}",
+      "preparation": "Inizia nella dashboard di VRAMfarm",
+      "prepare": "Crea un account, verifica la tua e-mail e aggiungi la tua chiave SSH pubblica. Controlla il prezzo finale e scegli Chat per Ollama o vLLM. Il saldo deve coprire un’ora per tutti i server. Attendi l’avvio dell’istanza e il download del modello.",
+      "dashboard": "Apri la dashboard di VRAMfarm",
+      "billing": "Chiudere Aula, scollegare l’account o chiudere il tunnel lascia attivo il noleggio. Arresta l’istanza quando hai finito. Il limite giornaliero dell’IA non può limitare i costi del noleggio.",
+      "manage": "Gestisci le mie istanze",
+      "close": "Chiudi e dimentica token",
+      "tokenHint": "Opzionale. Nella dashboard di VRAMfarm, apri API tokens sotto Settings e crea un token. Può noleggiare o arrestare server. Aula controlla solo il tuo account e le tue istanze e arresta un server previa conferma. Il token resta in memoria finché non lasci questa sezione. Puoi revocarlo nella dashboard.",
+      "token": "Token API VRAMfarm",
+      "read": "Vedi le mie istanze",
+      "snapshot": "Account al {{date}} · saldo {{balance}} · {{active}} di {{limit}} server attivi",
+      "verify": "Verifica la tua e-mail prima di avviare un server.",
+      "key": "Aggiungi una chiave SSH pubblica nella dashboard prima di avviare un server.",
+      "instances": "Le mie istanze VRAMfarm",
+      "state": {
+        "provisioning": "Avvio",
+        "running": "Attiva e fatturata",
+        "stopped": "Arrestata",
+        "unknown": "Stato sconosciuto · controlla la dashboard"
+      },
+      "rate": "{{amount}}/h",
+      "charged": "Addebitati {{amount}}",
+      "traffic": "Traffico {{amount}}",
+      "stop": "Arresta #{{id}}…",
+      "noInstances": "Nessuna istanza restituita. Controlla la dashboard se ne aspettavi una.",
+      "refreshInstances": "Aggiorna stato e costi",
+      "disconnect": "Dimentica token",
+      "notice": {
+        "gateway": "Impossibile verificare il gateway SSH standard. Controlla l’istanza nella dashboard e compila qui sotto i dettagli del tunnel.",
+        "unavailable": "Aggiornamento dell’account non riuscito. Controlla la dashboard per stato e addebiti attuali.",
+        "auth": "Controlla il token API o creane uno nuovo nella dashboard.",
+        "limit": "Troppe richieste. Attendi un minuto prima di aggiornare.",
+        "unconfirmed": "Arresto non confermato per #{{id}}. La fatturazione potrebbe continuare. Aggiorna lo stato o controlla subito la dashboard di VRAMfarm.",
+        "confirmed": "VRAMfarm segnala che #{{id}} è arrestata. La fatturazione del tempo di attività è terminata. Aggiorna per vedere saldo e addebiti aggiornati."
+      },
+      "ollama": {
+        "inspect": "Controlla memoria Ollama",
+        "loaded": "Caricato",
+        "idle": "Installato · scaricato",
+        "vram": "{{value}} GB VRAM",
+        "actual": "{{value}} token caricati",
+        "hint": "Ollama può precaricare il modello per cinque minuti. Richieste successive possono cambiare il contesto o ricaricarlo. Liberare la memoria conserva i file e non arresta la fatturazione.",
+        "context": "Contesto di precaricamento (token)",
+        "default": "Predefinito del server",
+        "check": "Verifica che la porta locale {{port}} punti al server Ollama previsto per {{model}}. Questo può influire su altre richieste.",
+        "confirmLoad": "Conferma precaricamento",
+        "confirmUnload": "Conferma scaricamento",
+        "load": "Precarica modello…",
+        "unload": "Libera memoria del modello…",
+        "error": "Impossibile verificare lo stato del modello. Controlla che questo tunnel raggiunga Ollama, che il modello sia installato lì e che il contesto entri in memoria. Poi ricontrolla."
+      },
+      "prepareTunnel": "Prepara tunnel #{{id}}",
+      "readyTunnel": "Per #{{id}}, verifica i dettagli SSH rispetto alla dashboard. Esegui questo comando completo in un terminale sul computer su cui gira Aula, tienilo aperto e cerca i modelli qui sotto.",
+      "fitModel": "Filtra offerte per modello GGUF",
+      "allOffers": "Tutte le offerte GPU",
+      "fitContext": "Contesto per richiesta (token)",
+      "fitLimit": "Prezzo massimo del server (€/h)",
+      "noLimit": "Qualsiasi prezzo",
+      "fitInvalidPrice": "Inserisci zero o un prezzo orario positivo.",
+      "fitEstimate": "Minimo stimato per GPU: {{minimum}} GB. I file del modello usano {{weights}} GB e la cache di contesto FP16 usa circa {{cache}} GB. Il minimo include runtime e margine GPU.",
+      "fitScope": "Presuppone una richiesta su una scheda. Schede multiple sono valutate singolarmente. Verifica che il server supporti il modello e la quantizzazione.",
+      "fitCheapest": "Prezzo iniziale più basso tra i risultati disponibili",
+      "fitNoMatches": "Nessun server disponibile soddisfa questi filtri. Prova un modello più piccolo, un contesto più breve o un limite orario più alto.",
+      "catalogHint": "Confronta le GPU disponibili prima di noleggiare. VRAMfarm indica prezzi orari per l’intero server e aggiorna il catalogo ogni circa 10 minuti. Disco e traffico extra possono costare di più.",
+      "browse": "Mostra offerte GPU",
+      "refresh": "Aggiorna offerte",
+      "offers": "Offerte GPU disponibili",
+      "updated": "Aggiornamento fornitore: {{date}}",
+      "offer": "{{vram}} GB per GPU · da {{rate}}/h · disponibili: {{available}}",
+      "empty": "Al momento non ci sono offerte. Ricontrolla più tardi.",
+      "offline": "VRAMfarm ha messo in pausa il catalogo. Ricontrolla più tardi.",
+      "catalogError": "Impossibile raggiungere il catalogo GPU o leggerne la risposta. Prova ad aggiornare le offerte.",
+      "tunnel": "Collega un’istanza attiva",
+      "instructions": "Per VRAMfarm Chat, apri un terminale sul computer su cui gira Aula. Sostituisci PORT, USER e HOST con i dettagli SSH dalla dashboard dell’istanza. Tieni aperto il terminale.",
+      "vllm": "Per vLLM, inoltra la porta su cui l’istanza serve la sua API compatibile con OpenAI invece di 11434. Il link di accesso privato di VRAMfarm contiene una credenziale. Usa qui la porta locale del tunnel.",
+      "port": "Porta locale del tunnel",
+      "listModels": "Cerca modelli tramite il tunnel",
+      "noModels": "Il server ha risposto ma non ha modelli pronti. Attendi il caricamento del modello, poi riprova.",
+      "tunnelError": "Impossibile elencare i modelli. Controlla il tunnel SSH, la porta locale e il server di inferenza, poi riprova.",
+      "consent": "Prompt e materiali del corso usati nelle richieste vengono inviati al server noleggiato. Il fornitore fattura mentre l’istanza è attiva, anche se inattiva. Arrestala nella dashboard del fornitore quando hai finito.",
+      "connect": "Usa questo modello remoto",
+      "saveError": "Impossibile salvare questo modello. Riprova.",
+      "active": "Modello remoto attivo: {{model}}"
     }
   },
   "platforms": {
@@ -356,7 +505,10 @@
       "linkOwner": "Altro proprietario",
       "ownerCodeTitle": "Codice proprietario: chi lo usa gestirà anche l’IA, le piattaforme e i dispositivi",
       "removeOwnerBody": "Non potrà più aprire Aula. Se è l’ultimo proprietario, solo la console del server («aula-server link») potrà generare un altro codice proprietario.",
-      "netLoginHint": "Questo server deve accedere a Tailscale con il tuo account: la pagina per farlo compare nella sua console («aula-server status»)."
+      "netLoginHint": "Questo server deve accedere a Tailscale con il tuo account: la pagina per farlo compare nella sua console («aula-server status»).",
+      "oidcHint": "Ogni browser accede con il tuo account e usa il proprio codice dispositivo. Come proprietario, puoi gestire IA, piattaforme e dispositivi.",
+      "oidcStep1": "Sull’altro dispositivo, apri {{address}} in un browser.",
+      "oidcStep2": "Accedi con l’account assegnato a questa libreria."
     }
   },
   "general": {
@@ -382,7 +534,9 @@
     "deleteAll": "Elimina tutti i dati",
     "deleteConfirm": "Eliminare tutti i tuoi corsi, progressi e impostazioni?",
     "deleteConfirmBody": "Non si può annullare: Aula si riavvia e riparte da zero. Esporta prima ciò che vuoi conservare.",
-    "exported": "Copia salvata"
+    "exported": "Copia salvata",
+    "expandedSearch": "Usa Exa e YouTube con l’IA",
+    "expandedHint": "Le ricerche di chat e corsi possono inviare parole chiave a Exa e YouTube. Disattiva per cercare con DuckDuckGo. Le ricerche manuali hanno il proprio selettore."
   },
   "about": {
     "title": "Informazioni su Aula",
@@ -401,7 +555,10 @@
     "supportTitle": "Sostieni Aula",
     "supportBody": "Aula è gratuita e open source, ed è pensata per chi studia. Non ha pubblicità né tracciamento, e nulla di ciò che studi arriva a noi. Se ti è utile e vuoi darci una mano, qualsiasi contributo ci aiuta a mantenerla aggiornata e piena di nuove idee. E se non puoi, nessun problema: resterà gratuita per tutti.",
     "supportDonate": "Dona su GitHub Sponsors",
-    "supportFree": "Puoi aiutare anche senza spendere nulla: <star>metti una stella su GitHub</star> o consigliala a chi studia con te."
+    "supportFree": "Puoi aiutare anche senza spendere nulla: <star>metti una stella su GitHub</star> o consigliala a chi studia con te.",
+    "website": "Sito ufficiale di Aula",
+    "meetFaro": "Scopri Faro",
+    "faroBody": "Lascia un’attività in esecuzione sul tuo Mac o server Linux e riprendi la conversazione dal telefono. Faro è un altro progetto open source di Luum Labs."
   },
   "memory": {
     "title": "Cosa ricorda Aula",
@@ -448,6 +605,58 @@
       "course": "Creando un corso"
     },
     "bodyServer": "Le tue preferenze, gli esami e ciò che trovi più difficile, per aiutarti meglio. Salvato solo sul tuo server Aula.",
-    "offServer": "Disattivata: si attiva da un dispositivo proprietario, in Privacy e dati"
+    "offServer": "Disattivata: si attiva da un dispositivo proprietario, in Privacy e dati",
+    "layers": {
+      "all": "Tutto",
+      "focus": "Priorità",
+      "course": "Corsi",
+      "profile": "Profilo"
+    },
+    "aboutLayer": {
+      "focus": "Una priorità a breve termine ha la precedenza sulle tue preferenze abituali fino alla scadenza.",
+      "course": "Ogni tutor può usare il tuo profilo e le note del proprio corso.",
+      "profile": "Preferenze e obiettivi validi per tutti i corsi."
+    },
+    "preview": "Prova una domanda",
+    "previewHint": "Vedi cosa userebbe Aula. Il computer che ospita la tua libreria controlla la domanda senza inviarla a un modello.",
+    "previewCourse": "Anteprima in",
+    "global": "Tutti i corsi",
+    "generalChat": "Chat generale",
+    "previewError": "Impossibile visualizzare l’anteprima di queste note. Riprova.",
+    "question": "Cosa dovrei ripassare oggi?",
+    "tryQuestion": "Scrivi una domanda per vedere quali note selezionerebbe Aula e perché.",
+    "until": "Fino al {{date}}",
+    "used": "Ultimo utilizzo {{date}}",
+    "reasons": {
+      "focus": "Priorità attuale",
+      "match": "Collegata alla tua domanda",
+      "course": "Parte di questo corso",
+      "profile": "Come impari",
+      "exam": "Esame imminente",
+      "plan": "Piano di studio"
+    },
+    "scope": "Usa in",
+    "duration": "Durata",
+    "type": "Categoria",
+    "windows": {
+      "saved": "Standard",
+      "day": "Priorità per 24 ore",
+      "week": "Priorità per 7 giorni"
+    },
+    "kinds": {
+      "other": "Nota",
+      "learning": "Stile di apprendimento",
+      "preference": "Preferenza",
+      "goal": "Obiettivo",
+      "difficulty": "Difficoltà",
+      "strength": "Punto di forza",
+      "exam": "Esame",
+      "schedule": "Orari"
+    },
+    "personalize": "Personalizza la creazione dei corsi",
+    "personalizeHint": "Condividi preferenze di apprendimento, obiettivi e progressi rilevanti con il modello che scrive i tuoi corsi. Priorità temporanee e note sensibili sono escluse.",
+    "privacy": "Quando chatti, il modello scelto può ricevere le note pertinenti.",
+    "focusHint": "Una priorità temporanea per chat e tutoraggio. Smette di essere usata quando scade. Le tue note abituali restano tali.",
+    "forgetTitle": "Dimenticare questo ricordo?"
   }
 }

@@ -38,6 +38,17 @@ describe('localizzazione italiana trasversale', () => {
 
     expect(tr('Hola', 'Hello', 'Ciao')).toBe('Ciao')
     expect(tr('(Sin título)', '(Untitled)')).toBe('(Senza titolo)')
+    expect(tr('Hola', 'Hello', '你好')).toBe('Hello')
+    expect(tr('Hola', 'Hello', '你好', 'Ciao')).toBe('Ciao')
+    setAILocale('zh-CN')
+    expect(tr('Hola', 'Hello', '你好')).toBe('你好')
+    expect(tr('Hola', 'Hello', 'Ciao')).toBe('Hello')
+    expect(tr('Hola', 'Hello', '你好', 'Ciao')).toBe('你好')
+    setAILocale('es')
+    expect(tr('Hola', 'Hello', '你好', 'Ciao')).toBe('Hola')
+    setAILocale('en')
+    expect(tr('Hola', 'Hello', '你好', 'Ciao')).toBe('Hello')
+    setAILocale('it')
     expect(Object.keys(IT_TR).length).toBeGreaterThan(800)
     for (const [k, v] of Object.entries(IT_TR)) {
       expect(v, k).not.toMatch(/[“”"]/)

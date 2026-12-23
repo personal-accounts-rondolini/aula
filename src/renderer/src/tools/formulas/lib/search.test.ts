@@ -6,7 +6,7 @@ import { fold, groupByTopic, localizeDecimal, searchConstants, searchFormulas } 
 
 describe('hoja de fórmulas', () => {
   it('todas las fórmulas y constantes son LaTeX válido', () => {
-    for (const f of FORMULAS) for (const lang of ['es', 'en', 'it'] as const) expect(() => katex.renderToString(texOf(f, lang), { throwOnError: true, displayMode: true }), `${f.id} (${lang})`).not.toThrow()
+    for (const f of FORMULAS) for (const lang of ['es', 'en', 'it', 'zh-CN'] as const) expect(() => katex.renderToString(texOf(f, lang), { throwOnError: true, displayMode: true }), `${f.id} (${lang})`).not.toThrow()
     for (const c of CONSTANTS) expect(() => katex.renderToString(`${c.symbol} = ${c.value}`, { throwOnError: true }), c.id).not.toThrow()
   })
   it('A4-P1-2: en inglés, ninguna fórmula lleva palabras ni notación en español', () => {
@@ -26,6 +26,12 @@ describe('hoja de fórmulas', () => {
     expect(searchFormulas('soluto', 'es').map((f) => f.id)).toContain('molarity')
     expect(searchFormulas('soluzione', 'it').map((f) => f.id)).toContain('molarity')
   })
+  it('busca por nombre chino o inglés y presenta las letras y los textos en chino', () => {
+    expect(searchFormulas('勾股', 'zh-CN')[0].id).toBe('pythagoras')
+    expect(searchFormulas('pendulum', 'zh-CN')[0].name['zh-CN']).toBe('单摆周期')
+    expect(searchConstants('普朗克', 'zh-CN')[0].name['zh-CN']).toBe('普朗克常数')
+  })
+
   it('los identificadores no se repiten', () => {
     expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(FORMULAS.length)
     expect(new Set(CONSTANTS.map((c) => c.id)).size).toBe(CONSTANTS.length)
@@ -41,6 +47,11 @@ describe('búsqueda', () => {
     expect(searchFormulas('pythagorean', 'en')[0].id).toBe('pythagoras')
     expect(searchFormulas('ideal', 'en')[0].id).toBe('idealgas')
     expect(searchFormulas('pitagora', 'it')[0].id).toBe('pythagoras')
+  })
+  it('encuentra las fórmulas de fluidos en ambos idiomas', () => {
+    expect(searchFormulas('empuje', 'es', 'physics')[0].id).toBe('archimedes')
+    expect(searchFormulas('buoyancy', 'en', 'physics')[0].id).toBe('archimedes')
+    expect(searchFormulas('Bernoulli', 'en', 'physics')[0].id).toBe('bernoulli')
   })
   it('exige todas las palabras y filtra por materia', () => {
     expect(searchFormulas('ley ohm', 'es').map((f) => f.id)).toContain('ohm')

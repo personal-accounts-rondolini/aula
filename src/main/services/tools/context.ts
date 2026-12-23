@@ -1,6 +1,7 @@
 // Lo que las herramientas de la IA pueden tocar (port de StudyEngine/Tools/ToolContext.swift): el curso, el validador, los
 // servicios inyectados (búsqueda, web, calculadora, plataforma de estudio…) y los ayudantes para leer argumentos y construir
 // respuestas. Todo se inyecta: así las herramientas se prueban sin red ni IA. Nada de `electron` aquí.
+import type { SearchPage, SearchSource } from '@shared/ipc/search'
 import type { JSONObject, JSONValue } from '@engine/base/json'
 import { asBool, asDouble, asInt, asText, compactJSON, isJSONObject, parseJSONValue } from '@engine/base/json'
 import { JSONRepair } from '@engine/base/jsonRepair'
@@ -35,6 +36,7 @@ export interface ImageResult {
 
 export interface WebAccess {
   search(query: string, limit: number, signal?: AbortSignal): Promise<WebResult[]>
+  discover?(query: string, source: SearchSource, limit: number, signal?: AbortSignal): Promise<SearchPage>
   /** Texto legible de una página pública (HTML o PDF). */
   fetch(url: string, maxChars: number, signal?: AbortSignal): Promise<string>
   /** Descarga binaria (imágenes): datos y tipo MIME. */
@@ -127,6 +129,8 @@ export type ToolEvent =
 /** Todo lo que una herramienta puede tocar. Los permisos de escritura se limitan con `assignedSkill`. */
 export interface ToolContext {
   store: PackStore
+  /** Output language selected by the learner for this generation run. */
+  courseLanguage?: string
   /** Validador ligado al curso (comprueba de verdad las imágenes y las páginas de los materiales). */
   validator(): ContentValidator
   /** Si existe, solo se pueden modificar los contenidos de esta habilidad. */
@@ -285,7 +289,7 @@ export function defineTool(
   name: string,
   description: string,
   inputSchema: JSONObject,
-  handler: (a: ToolArgs, signal: AbortSignal, raw: JSONObject) => Promise<ToolOutput> | ToolOutput
+  handler: (a: ToolArgs, signal: AbortSignal, raw: JSONObject, supportsVision?: boolean) => Promise<ToolOutput> | ToolOutput
 ): AgentTool {
   return {
     name,
@@ -295,7 +299,7 @@ export function defineTool(
       const exec = async (): Promise<ToolOutput> => {
         try {
           const a = new ToolArgs(args)
-          return await handler(a, tctx.signal, a.v)
+          return await handler(a, tctx.signal, a.v, tctx.supportsVision)
         } catch (err) {
           if (tctx.signal.aborted) return ToolOut.error('Cancelled.')
           return ToolOut.error(err instanceof Error ? err.message : String(err))

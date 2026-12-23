@@ -1,9 +1,11 @@
 # Publishing a release
 
 Aula ships as a GitHub release with one installer per system and the Android app (`Aula-<version>-android.apk`).
-Installed copies look for new versions there, download them in the background and install them when the student
+Copies installed from GitHub look for new versions there, download them in the background and install them when the student
 restarts (or quits) Aula. Publishing a release also builds the server image (`ghcr.io/luumlabs/aula-server`,
 docs/SERVER.md).
+
+Apple handles store updates. See [Mac App Store packaging](app-store/mac.md) and the [iPhone and iPad listing](app-store/listing.md) for the two App Store Connect submissions.
 
 - [How updates work](#how-updates-work)
 - [Checklist](#checklist)
@@ -102,7 +104,7 @@ A failed *automatic* check (e.g. offline) stays silent.
    ```
    (An `## Install` / `## Instalar` section is dropped inside the app.) End each language with a **Source code** line —
    the AGPL asks for clear directions to the source next to the installers (see `docs/release-notes/0.1.0.md`): the
-   *Source code* archives of the release (tag `v<version>`) are the exact source of its installers. Then point
+   *Source code* archives of the release (tag `v<version>`) are the exact source of its installers. Link the current version’s Mac DMG directly in the Install section so first-time users can pick it from the two Mac versions in the release assets. Then point
    `electron-builder.yml → releaseInfo` at it (`releaseName`, `releaseNotesFile`): electron-builder copies the notes
    into every `latest*.yml`.
 4. **Checks**:
@@ -326,6 +328,8 @@ maintainer's Mac**, by `scripts/release-local.sh` (in the default run, or `--onl
 Aula's Android release key, which lives outside the repository and never goes to CI (CI builds a `--debug` APK and a
 release-mode APK signed with a throwaway key, only to catch release-mode bugs; neither is published). Android installs an update over the app only if it's signed with the **same key** and has a higher
 `versionCode` (`MAJOR·10000 + MINOR·100 + PATCH`, from `package.json`).
+
+When building Android and desktop together, the release script compares the bundled example course with the freshly built renderer. If a demo exists and its interface files have changed, Aula records and checks a replacement before packaging the APK. The previous recording stays in place if recording fails. For Android-only builds, run `npm run build && node scripts/mobile-demo.mjs` first to include the current offline demo. The same file is used by iOS.
 
 Once per Mac:
 
@@ -552,6 +556,15 @@ The retired local certificate (`~/.aula-signing/aula-signing.p12` and `p12.pass`
 `keychain.pass`; `cert.pem` is public) signed 0.2.0 to 0.2.5 and signs nothing any more: the 0.2.5 bridge is published
 and every later release carries its original bytes, checked by hash. Keep its backup as the record of that pin
 (`LEGACY_PIN` in `scripts/release-common.mjs`).
+
+### Refreshing the Mac icon
+
+The icon catalog and the legacy ICNS use the name `AulaWatercolor` in the bundle. Keep
+`electron-builder.yml` and `scripts/dev/icon/build-icons.mjs` in sync when changing the artwork.
+On the first successful window load of a new installation, Aula updates the timestamp of its outer
+bundle and requests a Launch Services refresh for that bundle only. The marker lives in
+`Updates/mac-icon.json` and records the version, location and filesystem identity. A failed registration
+is retried at the next launch. The installer preserves the bundle ID, Dock preferences and pinned positions.
 
 ## The macOS signing bridge
 

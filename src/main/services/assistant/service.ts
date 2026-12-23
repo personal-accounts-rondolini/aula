@@ -11,7 +11,8 @@ import { IDs } from '@engine/base/ids'
 import { AssistantTurns, bestCitationMatch, buildCatalog, extractCitations, figureContentOf, oneLine, readable, redactSecrets, refID, studentTextOf, titleFrom, type AssistantCatalog } from '@engine/assistant'
 import type { AssistantCalendar } from '@engine/calendar'
 import { ContentValidator } from '@engine/content/validator'
-import { aiLocale, tr } from '@shared/ai/i18n'
+import { AppLanguage } from '@engine/base/language'
+import { tr } from '@shared/ai/i18n'
 import type {
   AssistantCard, AssistantCitation, AssistantMessage, AssistantRef, AssistantRunState, AssistantStudySet, AssistantThread, AssistantThreadSummary, TutorContext
 } from '@shared/assistant/types'
@@ -27,11 +28,13 @@ import type { MemoryService } from '../memory/service'
 import { conversationDeleted, conversationEnded, observeTurn, type MemoryCourse } from '../memory/hook'
 import type { VectorSearcher } from '../search/hybrid'
 import { getSettings } from '../settings'
+import { defaultCourseLanguage } from '../settings/courseLanguage'
 import { LiveWebAccess, type WebAccess } from '../tools'
 import { ChangeContext } from '../store/history/context'
 import type { Library } from '../store/library'
 import type { PackStore } from '../store/packStore'
 import { checkRetryAttachments, MAX_ATTACHMENTS, pendingAttachment, processAttachment, type AttachmentMedia } from './attachments'
+import { AsideSessions } from './asides'
 import { Answer, AssistantBroker, type AssistantAnswer } from './broker'
 import { cutOffNotice, explainError } from './errors'
 import { isFakeModel, streamingFake } from './fake'
@@ -236,6 +239,12 @@ export class AssistantService {
   private catalog?: { at: number; catalog: AssistantCatalog }
   private liveWeb?: WebAccess
   readonly global: AssistantStore
+  readonly asides = new AsideSessions(id => {
+    if (id === UPDATES_THREAD) return undefined
+    const source = this.find(id)
+    if (!source || source.draft || (source.thread.courseID && !this.courseStore(source.thread.courseID))) return undefined
+    return source
+  }, () => this.model(), () => this.sink?.threads())
   private readonly validator: ContentValidator
 
   constructor(private readonly opts: AssistantServiceOptions) {
@@ -254,7 +263,7 @@ export class AssistantService {
     if (this.opts.settings) return this.opts.settings()
     let allowWeb = true
     try { allowWeb = getSettings().data.webSearch } catch { allowWeb = true }
-    return { appLanguage: aiLocale(), dailyMinutes: 30, allowWeb }
+    return { appLanguage: AppLanguage.code, dailyMinutes: 30, allowWeb }
   }
 
   private async model(): Promise<ChatModel> {
@@ -358,6 +367,7 @@ export class AssistantService {
 
   /** Detiene lo que esté en marcha y deja que la memoria aprenda de las conversaciones de esta sesión. */
   shutdown(): void {
+    this.asides.clear()
     for (const run of [...this.runs.values()]) if (run.busy) this.halt(run, 'keep')
     const memory = this.memory
     for (const id of this.touched) {
@@ -374,7 +384,8 @@ export class AssistantService {
     const add = (t: AssistantThread, courseTitle?: string): void => {
       const run = this.runs.get(t.id)
       const shown = run?.thread ?? t
-      const s: AssistantThreadSummary = { id: t.id, title: displayTitle(shown), preview: threadPreview(shown), updated: shown.updated, pinned: shown.pinned, busy: run?.busy ?? false }
+      const s: AssistantThreadSummary = { id: t.id, title: redactSecrets(displayTitle(shown)).text, preview: redactSecrets(threadPreview(shown)).text, updated: shown.updated, pinned: shown.pinned, busy: run?.busy ?? false }
+      if (shown.branchOf) s.branchOf = shown.branchOf
       if (shown.courseID) { s.courseID = shown.courseID; if (courseTitle) s.courseTitle = courseTitle }
       out.push(s)
     }
@@ -409,12 +420,13 @@ export class AssistantService {
   /** La última conversación del tutor de un curso (o una nueva). */
   latestTutorThread(courseID: string): AssistantThread {
     const s = this.courseStore(courseID)
-    const latest = s?.summaries()[0]
+    // Guardar un inciso no cambia el hilo que se abre al volver a estudiar.
+    const latest = s?.summaries().find(t => !t.branchOf)
     return (latest ? this.thread(latest.id) : null) ?? this.newThread({ courseID })
   }
 
   rename(id: string, title: string): void {
-    this.mutate(id, (t) => { t.title = oneLine(title, 120) })
+    this.mutate(id, (t) => { t.title = oneLine(redactSecrets(title).text, 120) })
   }
 
   pin(id: string, pinned: boolean): void {
@@ -438,6 +450,7 @@ export class AssistantService {
 
   /** Borra la conversación, sus adjuntos y su objetivo; la memoria no aprende de ella. */
   delete(id: string): void {
+    this.asides.clear(id)
     const run = this.runs.get(id)
     if (run?.busy) this.halt(run, 'drop')
     const f = this.find(id)
@@ -491,13 +504,16 @@ export class AssistantService {
 
   /** Un mensaje del estudiante. Si Aula está respondiendo: contesta a la tarjeta que espera (si la hay) o espera en cola
    * (`queued`; se envía solo cuando termina la respuesta y se puede quitar con `cancelQueued`). */
-  send(args: { threadId: string; text: string; mentions?: unknown[]; attachments?: string[]; context?: unknown; messageId?: string }): { messageId: string; queued: boolean } {
+  send(args: { threadId: string; text: string; mentions?: unknown[]; attachments?: string[]; markedImage?: Buffer; context?: unknown; messageId?: string }): { messageId: string; queued: boolean } {
     const id = safeID(args.threadId)
     if (!id) throw invalidArgs(tr('Conversación no válida', 'Invalid conversation'))
     const { text, redacted } = redactSecrets((args.text ?? '').trim())
     const run = this.runFor(id)
     const clientID = safeID(args.messageId)
     const context = decodeContext(args.context)
+    if (args.markedImage && (!context?.blockID || !context.markedFigure?.context || args.attachments?.length)) {
+      throw invalidArgs(tr('La imagen necesita una figura marcada.', 'A marked figure is required for this image.', '图片必须与标记的图形一起发送。'))
+    }
     // contestar escribiendo a una pregunta o un permiso que espera
     const pendingCard = run.busy ? [...(run.live?.cards ?? [])].reverse().find((c) => isPendingCard(c) && (c.kind === 'question' || c.kind === 'approval') && run.broker.pendingIDs.includes(c.id)) : undefined
     if (pendingCard && text && !figureContentOf({ text, context })) {
@@ -520,20 +536,30 @@ export class AssistantService {
       run.store = this.storeFor(context.courseID)
       this.threadCourse.set(id, context.courseID)
     }
+    if (args.markedImage) {
+      const asset = run.store.files(id).addAsset(args.markedImage, 'png')
+      attachments.push({
+        id: IDs.short(8), kind: 'image', name: 'Aula-marked.png', marked: true, bytes: args.markedImage.length,
+        status: 'ready', pages: 0, characters: 0, imageAssets: [asset], thumbnail: asset
+      })
+    }
     const msg = newMessage('user', text, { ...(clientID ? { id: clientID } : {}), mentions, attachments, ...(context && !contextIsEmpty(context) ? { context } : {}) })
     if (clientID) run.clientIDs.add(clientID)
     const queued = run.busy
-    this.submit(run, msg)
+    // El PNG se crea aquí, ya listo. No pasa por la lectura de archivos que confirma los demás adjuntos
+    // a la burbuja optimista. Si va a la cola, emitQueue ya devuelve el mensaje completo.
+    this.submit(run, msg, !!clientID && !!args.markedImage)
     return { messageId: msg.id, queued }
   }
 
-  private submit(run: Run, msg: AssistantMessage): void {
+  private submit(run: Run, msg: AssistantMessage, confirmAttachment = false): void {
     this.touched.add(run.thread.id)
     // si Aula está respondiendo, espera su turno; nunca se pierde
     if (run.busy) { this.enqueue(run, msg); return }
     run.thread.messages.push(msg)
     if (!run.thread.title.trim()) run.thread.title = titleFrom(msg.text || (msg.attachments[0]?.name ?? ''))
     this.persist(run)
+    if (confirmAttachment) this.sink?.message(run.thread.id, copyMessage(msg))
     this.begin(run, msg)
   }
 
@@ -687,7 +713,10 @@ export class AssistantService {
       ...(this.opts.platform?.() ? { platform: this.opts.platform()! } : {}),
       ...(this.opts.student?.() ? { student: this.opts.student()! } : {}),
       ...(this.opts.vectors ? { vectors: this.opts.vectors } : {}),
-      ...(s.allowWeb ? { web: this.opts.web ? this.opts.web() : (this.liveWeb ??= new LiveWebAccess()) } : {}),
+      ...(s.allowWeb ? { web: this.opts.web ? this.opts.web() : (this.liveWeb ??= new LiveWebAccess({ index: () => {
+        const data = getSettings().data
+        return !data.webSearch ? 'disabled' : data.expandedSearch ? 'expanded' : 'duck'
+      } })) } : {}),
       navigate: (target) => this.sink?.navigate?.(thread.id, target),
       courseChanged: () => this.invalidateCatalog(),
       studySetOverride: (id) => run.live?.cards.find((c) => c.studySet?.id === id)?.studySet
@@ -699,11 +728,15 @@ export class AssistantService {
       appInfo: async (): Promise<AssistantAppInfo> => {
         const s = this.settings()
         let accounts: Array<{ label: string; baseURL: string; calendarSecretRef?: string; tokenSecretRef?: string }> = []
-        try { accounts = getSettings().platforms.accounts } catch { accounts = [] }
+        let courseLanguage = s.appLanguage
+        try {
+          accounts = getSettings().platforms.accounts
+          courseLanguage = defaultCourseLanguage()
+        } catch { /* standalone sessions may have no settings store */ }
         const host = (u: string): string => { try { return new URL(u).hostname } catch { return u } }
         return {
           platforms: accounts.map((a) => `${a.label} · ${host(a.baseURL)}`), computerUseEnabled: !!this.opts.platform?.()?.ready(),
-          platformDatesConnected: accounts.some((a) => !!a.calendarSecretRef || !!a.tokenSecretRef), dailyMinutes: s.dailyMinutes, courseLanguage: s.appLanguage,
+          platformDatesConnected: accounts.some((a) => !!a.calendarSecretRef || !!a.tokenSecretRef), dailyMinutes: s.dailyMinutes, courseLanguage,
           provider: model.providerName, webSearch: s.allowWeb
         }
       }
@@ -992,11 +1025,12 @@ export class AssistantService {
       throw invalidArgs(tr('Respuesta del cuestionario no válida', 'Invalid quiz answer'))
     }
     const next: AssistantStudySet = { ...set, results: { ...set.results }, inputs: { ...set.inputs } }
+    const known = new Set(set.exercises.map((exercise) => exercise.id))
     if (raw.results && typeof raw.results === 'object') {
-      for (const [k, v] of Object.entries(raw.results as Record<string, unknown>)) if (typeof v === 'boolean' && k.length <= 200) next.results[k] = v
+      for (const [k, v] of Object.entries(raw.results as Record<string, unknown>)) if (typeof v === 'boolean' && known.has(k)) next.results[k] = v
     }
     if (raw.inputs && typeof raw.inputs === 'object') {
-      for (const [k, v] of Object.entries(raw.inputs as Record<string, unknown>)) if (typeof v === 'string' && k.length <= 200) next.inputs[k] = v.slice(0, 4000)
+      for (const [k, v] of Object.entries(raw.inputs as Record<string, unknown>)) if (typeof v === 'string' && known.has(k)) next.inputs[k] = v.slice(0, 4000)
     }
     const save = (raw.save ?? raw.saveTo) as Record<string, unknown> | undefined
     if (save && typeof save.courseID === 'string' && typeof save.skillID === 'string') {

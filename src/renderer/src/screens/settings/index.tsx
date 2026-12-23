@@ -19,6 +19,8 @@ import { useRpc } from '@renderer/lib/useRpc'
 import { useUpdateState } from '@renderer/lib/updates'
 import { api } from '@renderer/lib/api'
 import { isDemo } from '@renderer/lib/demo'
+import { projectLinks } from '@shared/projectLinks'
+import faroMark from './faro.webp'
 import { SPONSORS_URL, SUPPORT_AGAIN_EVENT, useSupportLink } from '@renderer/lib/supportLink'
 import { AIPicker } from './AIPicker'
 import { AIChoices } from './AIChoices'
@@ -26,6 +28,7 @@ import { PlatformsSection } from './Platforms'
 import { AutomationsSection } from './Automations'
 import { MemorySection } from './Memory'
 import { DevicesSection } from './Devices'
+import { macAppStore } from '@shared/distribution'
 import { UpdateButtons, UpdateStatus } from './Updates'
 import type { AppSettings } from '@shared/settings'
 import type { SettingsSection } from '@shared/settings/sections'
@@ -115,6 +118,9 @@ export default function SettingsScreen() {
       <div data-settings-page className="mx-auto flex max-w-[var(--content-settings)] gap-14">
         <SettingsIndex sections={shown} active={active} onPick={go} />
         <Stagger className="min-w-0 max-w-[var(--content-column)] flex-1">
+          {document.querySelector('meta[name="aula-oidc"]') && (
+            <a className="t-callout text-accent-text underline" href="/auth/session">{t('remote.browserSession')}</a>
+          )}
           {note && <p className="t-callout text-text2 pt-4">{note}</p>}
           {shown.map((id, i) => (
             <div key={id} data-settings-section={id} className="scroll-mt-2">
@@ -274,9 +280,9 @@ function ToggleRow({ title, hint, checked, onChange }: { title: string; hint?: s
 function AppearanceSection({ s, update }: { s: AppSettings; update: Upd }) {
   const { t } = useTranslation('settings')
   const themes: { id: AppSettings['general']['theme']; label: string; paper: string; ink: string; side: string }[] = [
-    { id: 'system', label: t('appearance.system'), paper: 'linear-gradient(90deg,#fcfaf5 50%,#181613 50%)', ink: '#b4502f', side: 'linear-gradient(90deg,#ece8e1 50%,#221f1c 50%)' },
-    { id: 'light', label: t('appearance.light'), paper: '#fcfaf5', ink: '#b4502f', side: '#ece8e1' },
-    { id: 'dark', label: t('appearance.dark'), paper: '#181613', ink: '#ea9a6c', side: '#221f1c' }
+    { id: 'system', label: t('appearance.system'), paper: 'linear-gradient(90deg,#f5f5f5 50%,#0b0b0b 50%)', ink: '#444444', side: 'linear-gradient(90deg,#e9e9e9 50%,#222222 50%)' },
+    { id: 'light', label: t('appearance.light'), paper: '#f5f5f5', ink: '#444444', side: '#e9e9e9' },
+    { id: 'dark', label: t('appearance.dark'), paper: '#0b0b0b', ink: '#c8c8c8', side: '#222222' }
   ]
   return (
     <Section title={t('appearance.title')} rule={false}>
@@ -371,7 +377,8 @@ function GeneralSection({ s, update }: { s: AppSettings; update: Upd }) {
             { value: 'system', label: t('general.languageSystem') },
             { value: 'es', label: 'Español' },
             { value: 'en', label: 'English' },
-            { value: 'it', label: 'Italiano' }
+            { value: 'it', label: 'Italiano' },
+            { value: 'zh-CN', label: '简体中文' }
           ]}
         />
         <Select
@@ -418,6 +425,7 @@ function DataSection({ s, update }: { s: AppSettings; update: Upd }) {
       <div>
         <ToggleRow title={t('data.memory')} hint={t('data.memoryHint')} checked={s.data.memory} onChange={(v) => void update({ data: { memory: v } })} />
         <ToggleRow title={t('data.web')} hint={t('data.webHint')} checked={s.data.webSearch} onChange={(v) => void update({ data: { webSearch: v } })} />
+        {s.data.webSearch && <ToggleRow title={t('data.expandedSearch')} hint={t('data.expandedHint')} checked={!!s.data.expandedSearch} onChange={v => void update({ data: { expandedSearch: v } })} />}
       </div>
       {/* abrir, exportar o borrar los datos de un servidor se hace allí (su carpeta de datos), no desde un propietario */}
       {!api.remote && (
@@ -537,6 +545,7 @@ function AboutSection({ s, update }: { s: AppSettings; update: Upd }) {
   // desde un dispositivo: la versión y los avisos legales; las actualizaciones (y lo que abre ventanas) son del Mac (o del
   // servidor, que se actualiza con su imagen)
   const remote = api.remote
+  const links = projectLinks(i18n.language)
   const privacyURL = publicDocURL('privacy', i18n.language)
   const supportURL = publicDocURL('support', i18n.language)
   return (
@@ -546,9 +555,9 @@ function AboutSection({ s, update }: { s: AppSettings; update: Upd }) {
           <AulaMark size={28} state={!remote && (upd.status === 'checking' || upd.status === 'downloading') ? 'working' : 'idle'} />
           <div className="t-callout text-text2">{t('about.version', { version: info?.version ?? '—' })}</div>
         </div>
-        {!remote && <UpdateButtons state={upd} asked={asked} current={current} onAsk={() => setAsked(true)} />}
+        {!remote && !macAppStore && <UpdateButtons state={upd} asked={asked} current={current} onAsk={() => setAsked(true)} />}
       </div>
-      {!remote && (
+      {!remote && !macAppStore && (
         <>
           <UpdateStatus state={upd} asked={asked} current={current} />
           <div className="mt-3">
@@ -582,6 +591,19 @@ function AboutSection({ s, update }: { s: AppSettings; update: Upd }) {
             <AboutWebLink url={supportURL}>{t('about.help')}</AboutWebLink>
           </span>
         )}
+      </div>
+      <div data-testid="about-projects" className="mt-4">
+        <WebButton url={links.website}>{t('about.website')}</WebButton>
+        <div className="mt-6 flex items-start gap-3 border-t border-rule pt-5">
+          <img src={faroMark} alt="" width={52} height={52} className="shrink-0 rounded-xl bg-[#fbfaf6]" />
+          <div className="min-w-0">
+            <h3 className="font-serif text-[calc(17rem/15)] font-medium text-text">Faro</h3>
+            <p className="t-callout text-text2 mt-1 max-w-[58ch]">{t('about.faroBody')}</p>
+            <div className="mt-3">
+              <WebButton url={links.faro}>{t('about.meetFaro')}</WebButton>
+            </div>
+          </div>
+        </div>
       </div>
       <SupportAula />
     </Section>

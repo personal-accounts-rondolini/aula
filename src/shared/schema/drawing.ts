@@ -5,6 +5,8 @@
 // (0,0). Solo los ángulos de tres puntos, los objetos y el papel llevan además una forma que entiende (`withOldVersionFallbacks`).
 // Si esa versión vuelve a guardar la habilidad, pierde casi todo lo nuevo y deja esos tipos en «line» (ver store/jsonFile.ts);
 // los ángulos de tres puntos se salvan, porque conserva su `points`.
+import { decodeStudyPages, type StudyChapter } from './study'
+import { decodeLab, type LabSpec } from './lab'
 import type { JSONObject } from '@engine/base/json'
 import { bool, enumOf, flexNum, flexStr, isObj, list, nested, num, pickKeys, prune, str, strictNumbers, vFlexNum, type Obj } from './coding'
 import type { DrawItem } from './common'
@@ -36,7 +38,12 @@ export interface DrawMotion {
 }
 
 /** Un paso de un dibujo que se construye poco a poco. */
+export const SHOT_ACTIONS = ['rise', 'fall', 'grow', 'spin', 'glow', 'flow', 'still'] as const
+export type ShotAction = (typeof SHOT_ACTIONS)[number]
+
 export interface DrawingStep {
+  /** Gesto de la ilustración principal en un cortometraje. */
+  action?: ShotAction
   title?: string
   md: string
   /** Se ven los elementos con `stage` ≤ show (se arrastra de los pasos anteriores). */
@@ -49,6 +56,10 @@ export interface DrawingStep {
 
 /** Campos nuevos de `DrawItem` (todos opcionales). */
 export interface DrawItemMore {
+  /** Ordered dot IDs for a measure (two) or an angle (arm, vertex, arm). */
+  pointRefs?: string[]
+  /** Display the current distance in canvas units or angle in degrees. */
+  showValue?: boolean
   /** Nombre estable del elemento (lo usan `along`, los pasos y «marcar y preguntar»). */
   id?: string
   /** Cómo lo ve y lo nombra el estudiante («fuerza normal»). */
@@ -76,6 +87,10 @@ export interface DrawItemMore {
 
 /** Campos nuevos de `DrawingBlock` (todos opcionales). */
 export interface DrawingMore {
+  /** Cada paso enfoca un objeto del dibujo completo, que queda disponible en papel y en clientes anteriores. */
+  playback?: 'film' | 'page'
+  lab?: LabSpec
+  pages?: StudyChapter[]
   /** Deslizadores (como los de una simulación; como mucho 6). */
   params?: SimParam[]
   /** Reloj de la animación. */
@@ -220,6 +235,7 @@ export function decodeDrawingStep(raw: unknown): DrawingStep | undefined {
     .slice(0, 8)
   return prune({
     title: str(c, 'title'),
+    action: enumOf(c, 'action', SHOT_ACTIONS),
     md: flexStr(c, 'md') ?? flexStr(c, 'text') ?? '',
     show: show !== undefined && Number.isFinite(show) ? Math.max(0, Math.min(99, Math.round(show))) : undefined,
     params: Object.keys(params).length ? params : undefined,
@@ -228,7 +244,7 @@ export function decodeDrawingStep(raw: unknown): DrawingStep | undefined {
 }
 
 export function encodeDrawingStep(v: DrawingStep): JSONObject {
-  const out = pickKeys(v, ['title', 'md', 'show', 'highlight'])
+  const out = pickKeys(v, ['title', 'md', 'show', 'highlight', 'action'])
   if (v.params && Object.keys(v.params).length) out.params = { ...v.params }
   return out
 }
@@ -266,13 +282,21 @@ export function decodeDrawItemMore(c: Obj, out: DrawItemMore): void {
   const object = str(c, 'object'); if (object !== undefined && object.trim()) out.object = object.trim().toLowerCase().slice(0, 40)
   for (const k of ['full', 'flip', 'smooth'] as const) { const v = bool(c, k); if (v !== undefined) out[k] = v }
   const fillStyle = enumOf(c, 'fillStyle', DRAW_FILL_STYLES); if (fillStyle) out.fillStyle = fillStyle
+  if (c.pointRefs !== undefined) {
+    const refs = c.pointRefs
+    out.pointRefs = Array.isArray(refs) && refs.length <= 3 && refs.every((v): v is string => typeof v === 'string' && v.trim().length <= 80)
+      ? refs.map(id => id.trim()) : []
+  }
+  const showValue = bool(c, 'showValue'); if (showValue !== undefined) out.showValue = showValue
   const motion = nested(c, 'motion', (x) => decodeDrawMotion(x), 0); if (motion) out.motion = motion
-  const stage = flexNum(c, 'stage'); if (stage !== undefined && Number.isFinite(stage)) out.stage = Math.max(0, Math.min(99, Math.round(stage)))
+  const hasAuthoredStage = out.pointRefs && (c.pointMarkStage === null || typeof c.pointMarkStage === 'number')
+  const stage = flexNum(c, hasAuthoredStage ? 'pointMarkStage' : 'stage')
+  if (stage !== undefined && Number.isFinite(stage)) out.stage = Math.max(0, Math.min(99, Math.round(stage)))
 }
 
 /** Escribe los campos nuevos de un elemento (solo los presentes). */
 export function encodeDrawItemMore(v: DrawItemMore): JSONObject {
-  const out = pickKeys(v, ['id', 'name', ...MORE_NUMBERS, 'xLabel', 'yLabel', 'full', 'object', 'flip', 'smooth', 'fillStyle', 'stage'])
+  const out = pickKeys(v, ['id', 'name', 'pointRefs', 'showValue', ...MORE_NUMBERS, 'xLabel', 'yLabel', 'full', 'object', 'flip', 'smooth', 'fillStyle', 'stage'])
   if (v.motion) out.motion = encodeDrawMotion(v.motion)
   return out
 }
@@ -285,6 +309,9 @@ export function decodeDrawingMore(raw: Obj, d: number): DrawingMore {
     params: params.length ? params : undefined,
     time: nested(raw, 'time', decodeDrawTime, d),
     steps: steps.length ? steps : undefined,
+    lab: decodeLab(raw.lab),
+    pages: raw.playback === 'page' ? decodeStudyPages(raw.pages) : undefined,
+    playback: raw.playback === 'film' || raw.playback === 'page' ? raw.playback : undefined,
     style: enumOf(raw, 'style', DRAW_STYLES)
   })
 }
@@ -294,6 +321,9 @@ export function encodeDrawingMore(v: DrawingMore): JSONObject {
   if (v.params?.length) out.params = v.params.map(encodeDrawParam)
   if (v.time) out.time = encodeDrawTime(v.time)
   if (v.steps?.length) out.steps = v.steps.map(encodeDrawingStep)
+  if (v.lab) out.lab = { ...v.lab }
+  if (v.pages) out.pages = v.pages
+  if (v.playback) out.playback = v.playback
   if (v.style) out.style = v.style
   return out
 }

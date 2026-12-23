@@ -1,10 +1,16 @@
 // Un documento de Aula en Markdown con `$LaTeX$` (port de DocumentMarkdown.swift): se abre en Obsidian, Typora, Notion, iA
 // Writer… Las imágenes del curso van en una carpeta al lado («<nombre> — imágenes/») con su pie; las gráficas interactivas
 // quedan descritas con palabras (y las de barras o líneas, con sus datos en una tabla).
+import { createHash } from 'node:crypto'
+import { unavailableMoleculeFigure } from '@engine/drawing/molecule'
+import { cardFigurePromptAlt } from '@engine/content/cardFigurePrompt'
 import type { Answer, Block, CalloutKind, FormulaGroup, TableBlock } from '@shared/schema'
 import type { DocumentItem, DocumentPlan, DocumentQuestion } from '@shared/documents'
 import { blanks, choiceLetter, printablePrompt, stableShuffle } from './planner'
 import { longDate, pointsText, words, type DocLang } from './words'
+import { readDataStructure } from '@engine/content/data-structure'
+import { diagramNodeGroups } from '@engine/content/diagram-groups'
+import { orderedDiagramForm } from '@engine/content/diagram-forms'
 import { compareCells, diagramFormMarkdown } from './shapes-markdown'
 import { structureMarkdown } from './structureText'
 import { mapCountriesText } from './mapText'
@@ -117,16 +123,21 @@ function itemMarkdown(item: DocumentItem, ctx: Ctx): Out {
       const c = item.card
       let front = `**${c.number}.** ${c.front}`
       const imgs: Out[1] = []
-      // tarjeta de figura: la figura (con la parte que se pregunta nombrada); si es un dibujo sin imagen, su descripción
+      // Keep the question-side description and target coordinates; its name belongs to the answer.
       if (c.figure) {
         const f = c.figure
         const got = f.asset ? ctx.asset(f.asset) : undefined
         const target = f.parts.find((p) => p.id === f.target)
+        const desc = cardFigurePromptAlt(f) || w.figure
         if (got) {
-          imgs.push(got)
-          front += `\n\n![${f.alt}](<${ctx.folder}/${got.name}>)`
-          if (target) front += ` *(${w.figure}: ${target.name})*`
-        } else front += ` *[${w.figure}${f.alt ? `: ${f.alt}` : ''}]*`
+          // Asset filenames may themselves be answers.
+          const ext = got.name.match(/\.[a-z0-9]{1,8}$/i)?.[0] ?? ''
+          const digest = createHash('sha256').update(got.data).digest('hex').slice(0, 24)
+          const name = `card-figure-${digest}${ext}`
+          imgs.push({ name, data: got.data })
+          front += `\n\n![${desc}](<${ctx.folder}/${name}>)`
+        } else front += ` *[${desc}]*`
+        if (target) front += ` (${Math.round(target.x * 100)}%, ${Math.round(target.y * 100)}%)`
       }
       return [front + '\n\n' + quoteLines(c.back), imgs]
     }
@@ -169,7 +180,7 @@ export function answerArea(a: Answer, order: number[], key: string, lang: DocLan
       return a.pairs.map((p, i) => `${i + 1}. ${p.left} → ____`).join('\n') + '\n\n' + rights.map((r, i) => `${choiceLetter(i)}. ${r}`).join(' · ')
     }
     case 'cloze': return blanks(a.text)
-    case 'multi': return a.parts.map((p) => `**${p.label})** ` + p.prompt.map(blockPlain).join(' ') + '\n\n' + answerArea(p.answer, [], key + p.label, lang)).join('\n\n')
+    case 'multi': return a.parts.map((p) => `**${p.label})** ` + p.prompt.map(b => blockPlain(b, lang)).join(' ') + '\n\n' + answerArea(p.answer, [], key + p.label, lang)).join('\n\n')
     case 'open': {
       const lines = Math.max(4, Math.min(14, Math.floor((a.maxWords ?? 120) / 15)))
       return Array.from({ length: lines }, () => '______________________________________________').join('\n')
@@ -179,11 +190,12 @@ export function answerArea(a: Answer, order: number[], key: string, lang: DocLan
 }
 
 /** El texto de un bloque sin formato (para los enunciados de las partes). */
-function blockPlain(b: Block): string {
+function blockPlain(b: Block, lang: DocLang): string {
   switch (b.type) {
     case 'text': return b.md
     case 'math': return `$${b.tex}$`
     case 'callout': return b.md
+    case 'datastructure': return readDataStructure(b, lang).lines.join(' · ')
     default: return ''
   }
 }
@@ -265,23 +277,47 @@ export function block(b: Block, ctx: Ctx): Out {
       const t = { headers: [b.xLabel ?? '', ...b.series.map((s) => s.name)], rows: labels.map((l, i) => [l, ...b.series.map((s) => (s.points[i] ? (s.points[i].highlight ? `**${numberText(s.points[i].y)}**` : numberText(s.points[i].y)) : ''))]) }
       return [visual(w.plot, b.title) + '\n\n' + table(t) + (b.caption ? `\n\n*${b.caption}*` : ''), []]
     }
+    case 'datastructure': {
+      const data = readDataStructure(b, ctx.lang)
+      const title = ctx.inPrompt ? data.name : b.title ?? data.name
+      return [[visual(data.name, title === data.name ? undefined : title), ...data.lines.map(line => '- ' + line), b.caption].filter(Boolean).join('\n\n'), []]
+    }
     case 'diagram': {
       let s = visual(w.diagram, b.title)
+      const ordered = orderedDiagramForm(b)
+      if (ordered) {
+        const cells = b.nodes.map(n => n.label + (n.detail ? ` — ${n.detail}` : ''))
+        if (ordered === 'matrix2x2') return [s + '\n\n' + table({ headers: [], rows: [cells.slice(0, 2), cells.slice(2)], caption: b.caption }), []]
+        const labels = new Map(b.edges.map(edge => [edge.from, edge.label]))
+        const events = cells.map((cell, i) => {
+          const next = labels.get(b.nodes[i].id)
+          return `${i + 1}. ${cell}` + (next ? ` → ${next}` : '')
+        })
+        return [s + '\n\n' + events.join('\n') + (b.caption ? `\n\n*${b.caption}*` : ''), []]
+      }
       const form = diagramFormMarkdown(b, ctx.lang)
       if (form !== undefined) return [s + '\n\n' + form, []]
       const names = new Map(b.nodes.map((n) => [n.id, n.label]))
+      for (const group of diagramNodeGroups(b)) {
+        s += `\n\n**${group.label}** — ${group.nodes.map(id => names.get(id)).join(', ')}`
+      }
       s += '\n\n' + (b.edges.length
         ? b.edges.map((e) => `- ${names.get(e.from) ?? e.from} → ${names.get(e.to) ?? e.to}` + (e.label ? ` (${e.label})` : '')).join('\n')
         : b.nodes.map((n) => `- ${n.label}`).join('\n'))
       return [s, []]
     }
-    case 'drawing': return [visual(w.drawing, b.title ?? b.caption) + (b.steps?.length ? '\n\n' + b.steps.map((s, i) => `${i + 1}. ` + (s.title ? `**${s.title}**: ` : '') + s.md).join('\n') : ''), []]
+    case 'drawing':
+      if (ctx.inPrompt && unavailableMoleculeFigure(b)) return [visual(w.drawing, undefined), []]
+      return [visual(w.drawing, b.title ?? b.caption) + (b.steps?.length ? '\n\n' + b.steps.map((s, i) => `${i + 1}. ` + (s.title ? `**${s.title}**: ` : '') + s.md).join('\n') : ''), []]
     case 'numberline': return [visual(w.numberLine, b.caption), []]
     case 'structure': return [visual(w.structure, ctx.inPrompt ? undefined : b.title) + '\n\n' + structureMarkdown(b, { inPrompt: ctx.inPrompt }), []]
     case 'tryit':
     case 'unknown': return ['', []]
     // el mapa: sus marcadores y regiones, y los países con su grupo o su valor, antes del pie
     case 'map': return [interactive({ ...b, caption: undefined }, ctx.lang) + mapCountriesText(b, ctx.lang) + (b.caption ? `\n\n*${b.caption}*` : ''), []]
+    case 'labeled':
+      if (ctx.inPrompt && unavailableMoleculeFigure(b)) return [visual(w.labeled, undefined), []]
+      return [interactive(b, ctx.lang), []]
     default: return [interactive(b, ctx.lang), []]
   }
 }
@@ -294,6 +330,11 @@ export function interactive(b: Block, lang: DocLang): string {
   const str = (k: string): string | undefined => (typeof v[k] === 'string' && (v[k] as string).trim() ? (v[k] as string) : undefined)
   let s = visual(name, str('title') ?? str('formula'))
   if (str('intro')) s += '\n\n' + str('intro')
+  if (b.type === 'simulation' && b.scene) {
+    for (const line of new Set([b.scene.title, b.scene.caption])) {
+      if (line && line !== b.title && line !== b.caption) s += '\n\n' + line
+    }
+  }
   const labels: string[] = []
   for (const k of ['parts', 'markers', 'labels', 'regions']) {
     const arr = v[k]

@@ -18,8 +18,10 @@ import { checkedAttachmentFiles, readStoredAttachmentFile } from './attachments'
 
 // Un dibujo sin texto reconocido: prueba la vía visual sin descargar OCR ni llamar a proveedores.
 vi.mock('../ingest', async importOriginal => {
-  const original = await importOriginal<Record<string, unknown>>()
-  return { ...original, importSourceIntoPack: vi.fn(async () => ({ meta: { id: 'no-text', pages: 1, characters: 0 } })) }
+  const original = await importOriginal<typeof import('../ingest')>()
+  const importSourceIntoPack: typeof original.importSourceIntoPack = (dir, input, options) =>
+    original.importSourceIntoPack(dir, input, { ...options, ocr: false })
+  return { ...original, importSourceIntoPack }
 })
 
 const dirs: string[] = [], services: AssistantService[] = []
@@ -403,4 +405,57 @@ describe('elegibilidad y límites de lectura del reintento', () => {
     rmSync(chunks); symlinkSync(outside, chunks, 'file')
     expect(() => checked.loadChunks('s')).toThrow(/adjuntos guardados/)
   })
+})
+
+it('Marcar confirma el adjunto antes de la respuesta y no duplica la confirmación al salir de la cola', async () => {
+  const events: string[] = []
+  const h = setup([success(), success()], {
+    sink: {
+      threads: () => {}, status: () => {},
+      message: (_, m) => {
+        if (m.role === 'user') events.push(`mensaje:${m.id}:${m.attachments[0]?.name}`)
+        else if (!events.includes('respuesta')) events.push('respuesta')
+      },
+      queue: (_id, _queued, sent) => { if (sent) events.push(`cola:${sent.id}:${sent.attachments[0]?.name}`) }
+    }
+  })
+  const threadId = h.chat.newThread().id
+  const context = { blockID: 'solar', markedFigure: { studentText: '¿Cómo?', context: 'Panel' } }
+  const args = { threadId, text: '¿Cómo?\n\nPanel', markedImage: readFileSync(h.file), context }
+  expect(h.chat.send({ ...args, messageId: 'primero' }).queued).toBe(false)
+  expect(h.chat.send({ ...args, messageId: 'segundo' }).queued).toBe(true)
+  await h.chat.idle(threadId)
+  expect(events).toEqual(['mensaje:primero:Aula-marked.png', 'respuesta', 'cola:segundo:Aula-marked.png'])
+})
+
+it('Marcar mantiene un único PNG y la procedencia del texto también al reintentar', async () => {
+  const h = setup()
+  const threadId = h.chat.newThread().id
+  const markedImage = readFileSync(h.file)
+  const text = '¿Cómo?\n\nPanel'
+  const context = { blockID: 'solar', markedFigure: { studentText: '¿Cómo?', context: 'Panel' } }
+  expect(() => h.chat.send({ threadId, text, markedImage })).toThrow()
+  h.chat.send({ threadId, text, markedImage, context })
+  await h.chat.idle(threadId)
+  const saved = h.chat.thread(threadId)!
+  expect(saved.messages[0].context?.markedFigure).toEqual(context.markedFigure)
+  expect(saved.messages[0].attachments).toMatchObject([{ marked: true, status: 'ready', kind: 'image' }])
+  expect(JSON.stringify(saved)).not.toContain(markedImage.toString('base64'))
+  h.chat.retry({ threadId, failedMessageId: saved.messages.at(-1)!.id })
+  await h.chat.idle(threadId)
+  expect(images(h).map(x => x.length)).toEqual([1, 1])
+  expect(images(h)[1][0].base64).toBe(markedImage.toString('base64'))
+})
+
+it('una marca con un modelo de texto no activa un proveedor de visión aparte', async () => {
+  const helper = vi.fn(async () => [new MockChatModel([success()], { vision: true })])
+  const model = new MockChatModel([success()], { vision: false })
+  const h = setup([], { visionHelpers: helper, model: async () => model })
+  const threadId = h.chat.newThread().id
+  const context = { blockID: 'solar', markedFigure: { studentText: '¿Cómo?', context: 'Panel marcado' } }
+  h.chat.send({ threadId, text: '¿Cómo?\n\nPanel marcado', markedImage: readFileSync(h.file), context })
+  await h.chat.idle(threadId)
+  expect(helper).not.toHaveBeenCalled()
+  expect(model.requests[0].messages.flatMap(messageImages)).toHaveLength(0)
+  expect(model.requests[0].messages.map(messageText).join(' ')).toContain('Panel marcado')
 })

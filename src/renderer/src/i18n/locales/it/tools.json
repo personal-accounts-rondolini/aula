@@ -198,7 +198,8 @@
       "gasDensity": "In condizioni normali",
       "sublimes": "A 1 atm non fonde: sublima a {{t}}",
       "ox": "I più comuni"
-    }
+    },
+    "bohrLabel": "Modello di Bohr: {{name}}, elettroni per guscio {{shells}}"
   },
   "chemistry": {
     "name": "Chimica",
@@ -415,7 +416,9 @@
       "power": "Potenza",
       "force": "Forza",
       "angle": "Angolo",
-      "data": "Dati"
+      "data": "Dati",
+      "frequency": "Frequenza",
+      "density": "Densità"
     },
     "u": {
       "km": "chilometro",
@@ -527,7 +530,19 @@
       "TB": "terabyte",
       "KiB": "kibibyte (1024 B)",
       "MiB": "mebibyte",
-      "GiB": "gibibyte"
+      "GiB": "gibibyte",
+      "Hz": "hertz",
+      "kHz": "kilohertz",
+      "MHz": "megahertz",
+      "GHz": "gigahertz",
+      "rpm": "giri al minuto",
+      "kgm3": "chilogrammo al metro cubo",
+      "gcm3": "grammo al centimetro cubo",
+      "gmL": "grammo al millilitro",
+      "gL": "grammo al litro",
+      "kgL": "chilogrammo al litro",
+      "lbft3": "libbra al piede cubo",
+      "lbgalUS": "libbra al gallone USA"
     }
   },
   "timer": {
@@ -855,5 +870,81 @@
     "play": "Riproduci",
     "pause": "Pausa",
     "replay": "Ripeti"
+  },
+  "ink": {
+    "name": "Lavagna da disegno",
+    "desc": "Scrivi un’equazione per tracciarla, o disegna una curva per stimarne l’equazione."
+  },
+  "intuition": {
+    "name": "Intuizione",
+    "desc": "Disegna una previsione e confronta due scene in movimento.",
+    "solar": {
+      "name": "Pannello solare",
+      "question": "Quanta luce solare diretta raggiunge un pannello inclinato?",
+      "context": "Con il Sole allo zenit, un pannello orizzontale riceve il 100%. Inclina il pannello fino a portarlo in verticale.",
+      "x": "Inclinazione",
+      "y": "Luce ricevuta",
+      "why": "Conta solo l’area rivolta verso i raggi. All’inizio cambia pochissimo. A 60° ne resta la metà e a 90° non ne resta nulla. Questo modello conta solo la luce diretta."
+    },
+    "cone": {
+      "name": "Bicchiere",
+      "question": "Come sale l’acqua in un bicchiere conico?",
+      "context": "La punta è rivolta verso il basso. L’acqua entra a portata costante. Disegna l’altezza rispetto alla frazione di bicchiere riempita.",
+      "x": "Volume",
+      "y": "Altezza",
+      "why": "Vicino alla punta, poca acqua fa salire molto il livello. A metà altezza, anche i due diametri perpendicolari si dimezzano: ciò richiede appena un ottavo del volume."
+    },
+    "garden": {
+      "name": "Giardino",
+      "question": "Quanta erba entra in un giardino quadrato?",
+      "context": "Aumenta la lunghezza del lato da 0 a 10 metri. Il contorno delimita il terreno. La zona verde mostra l’area.",
+      "x": "Lato",
+      "y": "Area",
+      "why": "Entrambi i lati si allungano. Con 5 metri di lato, il giardino contiene cinque file da cinque quadrati di un metro."
+    },
+    "lamp": {
+      "name": "Lampada",
+      "question": "Quanta luce raggiunge lo schermo mentre si allontana?",
+      "context": "Un piccolo schermo è rivolto verso una sorgente puntiforme. Considera 100% la luce ricevuta a un metro.",
+      "x": "Distanza",
+      "y": "Illuminamento",
+      "why": "A distanza doppia, la stessa luce si distribuisce su un’area quattro volte maggiore. A due metri lo schermo riceve il 25% di luce per unità di area."
+    },
+    "curve": "Disegna la forma di questa funzione",
+    "degrees": "Angoli in gradi",
+    "guide": "Disegna tra i punti o tocca dove pensi debba passare la curva.",
+    "keys": "Con la tastiera, spostati con ← → e regola l’altezza con ↑ ↓. Premi Invio per posizionare un punto.",
+    "mine": "Il tuo schizzo",
+    "truth": "Modello",
+    "draw": "Disegna a memoria",
+    "plot": "Vedi grafico",
+    "undo": "Annulla",
+    "reset": "Riprova",
+    "check": "Confronta",
+    "replay": "Riproduci",
+    "pause": "Pausa",
+    "peak": "Scarto massimo",
+    "next": "Ora al contrario",
+    "reveal": "Verifica",
+    "again": "Torna al confronto",
+    "choose": "Scegli il valore di {{x}} che dà {{y}} ≈ {{target}}.",
+    "right": "Molto vicino",
+    "off": "Prova {{x}} ≈ {{value}}.",
+    "gives": "In {{x}} = {{at}} ottieni {{y}} ≈ {{result}}.",
+    "near": "Il tuo schizzo resta vicino al modello su tutto il tratto.",
+    "gap": "In {{x}} = {{at}} hai segnato {{guess}}. Il modello dà {{actual}}.",
+    "linear": "Il tuo schizzo è quasi rettilineo. Cerca dove cambia la pendenza.",
+    "axis": "Scorri lungo la curva",
+    "worlds": "Esperimenti",
+    "custom": "La tua funzione",
+    "kept": "Il tuo grafico precedente è ancora qui.",
+    "invalid": "Prova una funzione regolare e variabile su un intervallo più breve. Ad esempio, sqrt(x) da 0 a 9.",
+    "start": "Prova",
+    "left": "Da",
+    "rightEnd": "A",
+    "formula": "Funzione di x in radianti",
+    "ask": "Prepara domanda",
+    "prompt": "Sto usando Intuizione. {{topic}} Il modello usa y = {{expr}}. In {{x}} = {{at}} ho stimato {{guess}} e il modello dà {{actual}}. Aiutami a ragionare su quel punto con un esempio, poi fammi una domanda simile senza svelare la risposta.",
+    "sketch": "La tua previsione"
   }
 }

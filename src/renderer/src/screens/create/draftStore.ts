@@ -2,6 +2,7 @@
 // Inicio o al calendario mientras se leían los PDF (el OCR tarda), el título, los materiales y las notas desaparecían. Ahora
 // vive en un store que sobrevive a la navegación y se guarda en este ordenador (localStorage) para que sobreviva también a
 // cerrar Aula; los materiales ya leídos siguen en el borrador del proceso principal (`Drafts/<id>`) y se piden al volver.
+import { moveNotebook } from '@renderer/tools/ink/session'
 import { create } from 'zustand'
 import type { CreateRequest, GenerationDepth, MaterialView } from '@shared/generation/types'
 
@@ -22,6 +23,7 @@ export interface CreateForm {
   web: boolean | null
   verify: boolean
   lessonMode: LessonMode
+  handwriting: boolean
   /** El idioma elegido en este formulario; null: el que recuerdan los ajustes («Idioma de los cursos nuevos»). */
   pickedLanguage: string | null
   draftId?: string
@@ -36,7 +38,7 @@ export interface CreateForm {
 
 export const EMPTY_FORM: CreateForm = {
   title: '', date: '', level: null, topics: '', examNotes: '', more: false, depth: 'standard', web: null, verify: true,
-  lessonMode: 'stepByStep', pickedLanguage: null, official: [], gather: null, pending: { mode: 'none', value: '' }
+  handwriting: false, lessonMode: 'stepByStep', pickedLanguage: null, official: [], gather: null, pending: { mode: 'none', value: '' }
 }
 
 const STORAGE_KEY = 'aula.create.draft.v1'
@@ -47,6 +49,13 @@ const text = (v: unknown, max = 20_000): string => (typeof v === 'string' ? v.sl
 const optText = (v: unknown, max = 200): string | undefined => (typeof v === 'string' && v ? v.slice(0, max) : undefined)
 const nullableText = (v: unknown, max = 200): string | null => (typeof v === 'string' && v ? v.slice(0, max) : null)
 
+/** Una fecha bien formada también tiene que existir en el calendario. */
+export function validExamDay(raw: unknown): string {
+  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return ''
+  const date = new Date(raw + 'T00:00:00Z')
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === raw ? raw : ''
+}
+
 /** Lo guardado en este ordenador, validado campo a campo (puede venir de otra versión o estar roto). Puro. */
 export function restoreForm(raw: unknown): CreateForm {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { ...EMPTY_FORM }
@@ -55,7 +64,7 @@ export function restoreForm(raw: unknown): CreateForm {
   const mode = pending.mode === 'text' || pending.mode === 'url' ? pending.mode : 'none'
   const form: CreateForm = {
     title: text(o.title, 500),
-    date: typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : '',
+    date: validExamDay(o.date),
     level: nullableText(o.level, 40),
     topics: text(o.topics),
     examNotes: text(o.examNotes),
@@ -63,6 +72,7 @@ export function restoreForm(raw: unknown): CreateForm {
     depth: DEPTHS.includes(o.depth as GenerationDepth) ? (o.depth as GenerationDepth) : 'standard',
     web: typeof o.web === 'boolean' ? o.web : null,
     verify: o.verify !== false,
+    handwriting: o.handwriting === true,
     lessonMode: MODES.includes(o.lessonMode as LessonMode) ? (o.lessonMode as LessonMode) : 'stepByStep',
     pickedLanguage: nullableText(o.pickedLanguage, 20),
     official: Array.isArray(o.official) ? o.official.filter((x): x is string => typeof x === 'string').slice(0, 200) : [],
@@ -79,13 +89,13 @@ export function restoreForm(raw: unknown): CreateForm {
 }
 
 /** ¿Hay algo que perder? (título, materiales, texto pegado, temas o notas). Puro. */
-export function hasDraftContent(form: Pick<CreateForm, 'title' | 'topics' | 'examNotes' | 'pending'>, materials: readonly unknown[]): boolean {
-  return !!(form.title.trim() || materials.length || form.pending.value.trim() || form.topics.trim() || form.examNotes.trim())
+export function hasDraftContent(form: Pick<CreateForm, 'title' | 'topics' | 'examNotes' | 'pending' | 'draftId'>, materials: readonly unknown[]): boolean {
+  return !!(form.title.trim() || form.draftId || materials.length || form.pending.value.trim() || form.topics.trim() || form.examNotes.trim())
 }
 
 /** El formulario que deja una propuesta de la ruta (desde el calendario, el chat o una plataforma). Puro. */
 export function formFromPrefill(prefill: { title?: string; examDate?: string; topics?: string; eventId?: string; fromPlatform?: boolean }, key: string): CreateForm {
-  const f: CreateForm = { ...EMPTY_FORM, title: prefill.title ?? '', date: prefill.examDate ? prefill.examDate.slice(0, 10) : '', topics: prefill.topics ?? '', more: !!prefill.topics, gather: prefill.fromPlatform ? 'auto' : null, prefillKey: key }
+  const f: CreateForm = { ...EMPTY_FORM, title: prefill.title ?? '', date: validExamDay(prefill.examDate?.slice(0, 10)), topics: prefill.topics ?? '', more: !!prefill.topics, gather: prefill.fromPlatform ? 'auto' : null, prefillKey: key }
   if (prefill.eventId) f.eventId = prefill.eventId
   return f
 }
@@ -115,7 +125,7 @@ function load(): CreateForm {
 
 function persist(form: CreateForm): void {
   try {
-    if (hasDraftContent(form, form.draftId ? [form.draftId] : [])) globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(form))
+    if (form.handwriting || hasDraftContent(form, [])) globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(form))
     else globalThis.localStorage?.removeItem(STORAGE_KEY)
   } catch {
     /* sin almacenamiento: el borrador sigue en memoria */
@@ -124,24 +134,27 @@ function persist(form: CreateForm): void {
 
 interface CreateDraftState extends CreateForm {
   materials: MaterialView[]
+  working: 'start' | 'material' | null
   set: (patch: Partial<CreateForm> & { materials?: MaterialView[] }) => void
   /** Empieza de cero (o con `form`). */
   reset: (form?: CreateForm) => void
 }
 
 const formOf = (s: CreateDraftState): CreateForm => {
-  const { materials: _m, set: _s, reset: _r, ...form } = s
+  const { materials: _m, working: _working, set: _s, reset: _r, ...form } = s
   return form
 }
 
 export const useCreateDraft = create<CreateDraftState>((set, get) => ({
   ...load(),
+  working: null,
   materials: [],
   set: (patch) => {
     set(patch)
     persist(formOf(get()))
   },
   reset: (form) => {
+    moveNotebook('create')
     set({ ...EMPTY_FORM, draftId: undefined, eventId: undefined, prefillKey: undefined, ...(form ?? {}), materials: [] })
     persist(formOf(get()))
   }

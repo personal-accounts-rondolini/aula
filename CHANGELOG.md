@@ -1,9 +1,108 @@
 # Changelog
 
 All notable changes to Aula. Versions follow `MAJOR.MINOR.PATCH`; each one is a
-[GitHub release](https://github.com/luumlabs/aula/releases) with installers for macOS, Windows and Linux, and installed copies update themselves (except the Linux `.deb`). Release notes in English and Spanish: [`docs/release-notes/`](docs/release-notes).
+[GitHub release](https://github.com/luumlabs/aula/releases) with installers for macOS, Windows and Linux, and installed copies update themselves (except the Linux `.deb`). Release notes: [`docs/release-notes/`](docs/release-notes).
 
 ## [Unreleased]
+
+## [0.3.11] - 2026-12-16
+
+- **Explore Aula on the web.** Open the official website from Help or Settings → About Aula. Try a solar panel experiment or jump to a chapter in the video tour.
+- **Meet Faro.** Find our open-source assistant next to the website link. Start a task on Mac or Linux and continue the conversation from your phone.
+
+## [0.3.10] - 2026-12-14
+
+- **Ask on the side.** Need to check a step while Aula is still answering? Open a side question in chat or the course tutor. Close it to discard the exchange or save a separate chat linked to the original message.
+- **Find an explanation again.** Search past messages in general chat. Read the lines around a match, jump to the message and return to your draft. Tutor conversations appear by title.
+- **Find time to study.** Ask “When could I fit in 45 minutes tomorrow?” Aula checks calendar gaps and quiet hours. You can see a shorter option when time is tight. Looking for a slot leaves the calendar unchanged.
+- **Catch up in Inbox.** See the most urgent item and the latest results of your routines. Dismiss the recap without marking messages as read. When a reminder replaces an earlier one for the same deadline, it respects your snooze.
+
+## [0.3.9] - 2026-12-14
+
+- **Give your tutor a priority for today.** In Settings → What Aula remembers, save a note for 24 hours or a week. Choose one course or all of them. Try a question to see which notes would be used and why. Course creation has a separate switch, off by default.
+- **Turn a question into a small website.** Ask for a three-page interactive site on the water cycle, or combine 2–6 experiments in the lab. Try each simulation, check your answers and move between pages. Save one offline HTML file or a ZIP with separate pages, CSS and JavaScript on desktop.
+- **Manage a rented GPU from desktop.** Estimate the cost for your study session, check VRAMfarm instances, prepare SSH settings and confirm a stop. Load or release an installed Ollama model over the tunnel. Renting still happens on the provider’s site.
+- **Host separate libraries.** Server administrators can prepare a Compose deployment with a private library per learner and an OIDC sign-in portal. Open the portal in the system browser from iOS or Android.
+
+## [0.3.8] - 2026-12-14
+
+- **Study a diagram from class.** Add a PDF or photo and mark it as official if it came from your teacher. Ask the course tutor to explain a figure by page. Vision models can inspect the original. Text models can use captions and OCR. Lessons can keep a local copy of the figure or a crop with its source.
+- **Show the tutor exactly where you got stuck.** Mark a map, labeled picture or data structure on desktop. Check the preview before attaching it. The image now keeps your mark in frame when you zoom.
+- **Take an interactive page with you.** Choose a single offline HTML file or save a ZIP with separate HTML, CSS and JavaScript files. Unzip it and open `index.html` to practise in your browser.
+- **Connect a rented GPU.** The example SSH command now follows the local port you choose in Settings.
+
+## [0.3.7] - 2026-12-12
+
+- **Ask for a simulation in chat.** Try “Simulate a train journey. Let me vary time from 0 to 4 hours and speed from 60 to 100 km/h to see the distance.” The two controls work independently.
+- **Explore more than numbers.** Move through the stages of pottery or switch between yesterday, today and tomorrow to practise a verb. Ask for a qualitative comparison to see relative levels.
+- **Better support for small local models.** For a direct request, Aula gives the model a short task, checks the scene before showing it and can retry once. If it still needs details, answer in the same conversation.
+
+## [0.3.6] - 2026-12-12
+
+- **Build scenes across subjects.** Give the tutor a cause and an effect. Aula connects draggable objects to changing illustrations, quantities or phrases. Open the flask to try an orchard, a musical bar, English tenses or a print workshop.
+- **Move the sun.** Open the flask in chat. Drag the sun along its arc and the red dot to aim the panel. Watch the bulb brighten or dim. Block some light, pin a reading, then change one thing.
+- **Six illustrated experiments.** Explore sunlight, lever balance, dilution, sound waves, area and compound growth. Use the drawing or the sliders. Each experiment explains its assumptions and offers a challenge.
+- **Bring your own question.** Plot a function of x, add k as a second control and compare curves. For a discussion, try telling the same story from different perspectives. The lab works without a model.
+- **Take it with you.** Ask the tutor for a simulation in chat or in a lesson. Solar pages with a sun, panel and bulb gain the experiment when reopened. On desktop, save a single offline HTML file with the controls, explanations and quiz.
+
+## [0.3.5] - 2026-12-12
+
+- **Interactive study pages.** Ask the tutor for an interactive page or choose *Interactive page* on a film. Explore each concept, use hints and check what you remember. On desktop, save a single HTML file with its illustrations and practice controls. It works offline.
+- **Pictures and sources for new courses.** In Materials, choose *Find images and sources*. Preview a Wikimedia Commons picture, see its attribution and add it to the course. When web research is enabled, lesson authors can also find a licensed picture by topic and save it locally.
+- **Find sources in chat.** Select the globe and search the web, YouTube, Reddit, public social posts or academic papers. Open a result or add up to five links to your draft. You can search without an AI model.
+- **Choose who receives a search.** In the globe panel, use Exa or YouTube, or switch to DuckDuckGo. AI searches in chat and courses keep using DuckDuckGo unless you enable *Use Exa and YouTube with AI* under Privacy and data.
+- **Aula always on.** See what’s running, stop a check or remove one from the queue. Choose how often Aula can interrupt you. When a lesson fits between classes, Today offers a study time you can edit before adding it to your calendar.
+- **Quieter nights.** An urgent deadline can no longer bring forward unrelated reminders. Pausing Aula now stops checks started by the assistant.
+- **Tutor memory.** When space is limited, Aula now makes room for your question, past mistakes in the course and your study preferences. Local search finds short Chinese terms such as 单摆 and 积分 even without spaces or an embedding model.
+- **Language.** Desktop date and time fields switch to Simplified Chinese the next time you open Aula after selecting it.
+
+## [0.3.4] - 2026-12-12
+
+- **简体中文.** Choose Simplified Chinese in Settings → Language and reminders → Aula’s language. Search for formulas and elements by their Chinese names. You can still choose a different language for each new course.
+- **Take a film with you.** On desktop, save the frame you paused on or all the steps with their captions on one sheet. Choose PNG for your notes or SVG for a scalable copy.
+- **Ask about the exact detail.** In a desktop lesson or chat, mark a drawing, diagram, molecule or film frame. Choose *Attach marked image* to preview it before sending. Text-only models get the description of your marks. Aula won’t send the image to a second provider.
+
+## [0.3.3] - 2026-12-12
+
+- **Choose a local model.** In Settings → Your AI, compare variants by download size, memory, context and estimated speed. Select Balanced, Lightweight or Precision. Look up a model that exceeds your budget to see the shortfall and a smaller alternative when available.
+- **More choices.** Qwen3.5 4B, Qwen3.5 9B and Gemma 4 12B now have five variants each. Aula estimates the package size separately for supported Ollama tags and suggests a quantization in LM Studio for verified families.
+- **Hardware and downloads.** Aula reads the Metal memory limit when available, keeps dedicated VRAM separate from system RAM and labels CPU fallback. The installer checks memory and remaining disk space before downloading the engine. You can resume a partial download or reuse an installed model.
+
+## [0.3.2] - 2026-12-12
+
+- **Reviews and exams.** Undoing a grade and quickly answering again counts once. Exams wait for pending saves. If saving fails, Aula keeps your changes in the open window, retries automatically and offers a retry button if needed.
+- **Course materials.** Aula checks the entire set of files before clearing them from a draft. If a copy fails, you can retry from that draft. Rebuilding search indexes now respects the memory limit for recent courses.
+- **Illustrations and practice.** Replay starts the film after you solve the scene puzzle. Aula asks for distinct scene titles when composing a film. Intuition keeps your drawing when a new formula is invalid.
+- **Math and diagrams.** Improved square, cube and fourth roots, display equations between sentences and the legibility of labels in stepped diagrams and PNG exports.
+
+## [0.3.1] - 2026-12-12
+
+- **Intuition.** In Tools, draw how light, water or area changes. Watch your prediction and the mathematical model side by side, find their biggest gap and work backwards from a target. Start with four watercolor experiments or try your own function.
+- **Draw first.** Ask the chat or tutor for a prediction challenge. Course authors can use the same activity in a lesson. On compatible graphs, choose *Draw from memory*. Sketches stay in the activity. *Draft question* in the standalone tool prepares an editable message with one comparison.
+- **Rebuild a short film from memory.** Pick the scenes in order, then jump to the first one you placed differently. Existing films with distinct scene titles work too.
+
+## [0.3.0] - 2026-12-12
+
+- **A new watercolor icon.** Aula’s arch now frames a blue sky and a golden sunrise. The same drawing appears inside the app. Lighter navigation keeps Today, Aula, Courses and Calendar in their usual places. On Mac the app refreshes its registration after an update to help the Dock pick up the new artwork.
+- **Animated explanations.** Ask Aula to show a process as a short watercolor film in chat or in a lesson. Play, pause, scrub or jump to a scene. Open the complete diagram for review. Drawings and charts appear in a few strokes. Reduced motion keeps each scene still.
+- **Quick chat.** Ask for a diagram, function plot, deck or set of flashcards and work with it directly in the conversation. Models can use a shared illustration tool that checks the drawing or chart before showing it.
+- **Math and charts.** Square roots render in formulas and graph labels. Charts understand more ways of writing labels and values and catch missing measurements before plotting them.
+- **Course creation.** Aula waits for materials to finish processing, checks that they are present and protects your draft during submission.
+- **Review.** Continue with the next batch of due cards and see what is due later today or tomorrow. Flashcards in chat can show drawings. Saving the same set twice to the same lesson no longer creates a second copy.
+
+## [0.2.13] - 2026-12-07
+
+- Course figures can group diagram nodes, measure moving points, animate a drawing from a simulation and step through six data structures. Chemistry lessons and flashcards can embed molecules and show verified tetrahedral bond orientations. [Figure roadmap](https://github.com/luumlabs/aula/issues/28)
+- Compare GPU rental offers by model, quantization, context and hourly budget. Connect a running inference server through an SSH tunnel. LM Studio course requests now fit smaller loaded contexts. [GPU setup](https://github.com/luumlabs/aula/pull/120), [model sizing](https://github.com/luumlabs/aula/pull/121) and [LM Studio](https://github.com/luumlabs/aula/pull/119).
+- Aula Server supports browser sign-in with Pocket ID and other configured OIDC providers, with a separate library, volume and HTTPS hostname for each learner. [Server setup](https://github.com/luumlabs/aula/pull/124)
+- Create courses in Vietnamese from Vietnamese or English materials. The English and Spanish guides link directly to downloads and the demo. Desktop builds use Electron 44.12.1. [Vietnamese courses](https://github.com/luumlabs/aula/pull/116), [guides](https://github.com/luumlabs/aula/pull/117) and [runtime updates](https://github.com/luumlabs/aula/pull/118).
+
+## [0.2.12] - 2026-12-07
+
+- Aula can set up Qwen4-35B-A3B locally and suggest a download size for the computer's available memory and storage. LM Studio now respects the loaded context and can handle one request at a time. [Qwen4 setup](https://github.com/luumlabs/aula/pull/112) and [LM Studio changes](https://github.com/luumlabs/aula/pull/108).
+- Course details show which models created or expanded the course. Students can filter the library by model and export courses while keeping refinement prompts private. [Course provenance](https://github.com/luumlabs/aula/pull/104) and [export privacy](https://github.com/luumlabs/aula/pull/110).
+- Study tools now include guided timelines, 2×2 matrices, frequency and density conversions, and six fluid mechanics formulas. Contributors can start an isolated example library with `npm run dev:demo`. [Study tools](https://github.com/luumlabs/aula/pull/105) and [diagrams](https://github.com/luumlabs/aula/pull/109).
+- Updated dependencies and native networking, verified installer downloads on both Windows architectures, and documented isolated server instances for separate users. [Dependencies](https://github.com/luumlabs/aula/pull/101), [distribution](https://github.com/luumlabs/aula/pull/106) and [server setup](https://github.com/luumlabs/aula/pull/107).
 
 ## [0.2.11] - 2026-12-01
 

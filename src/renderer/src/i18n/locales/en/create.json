@@ -82,10 +82,15 @@
       "body": "More topics, exercises and slides. Takes longer."
     }
   },
+  "webDisabled": "Enable web search under Privacy and data to use this option.",
   "web": "Search the web if something’s missing",
   "verify": "Verify answers with another AI",
   "create": "Create course",
   "creating": "Getting ready…",
+  "emptyDraft": "No draft files were recovered. Add them again before creating the course.",
+  "restoreFailed": "Could not open the draft. Return to this screen to try again.",
+  "failedMaterial": "Remove or replace unreadable materials before creating the course.",
+  "removeMaterial": "Remove {{title}}",
   "needTitle": "Type what you want to study",
   "noAI": "Creating courses needs an AI",
   "noAIBody": "Pick one in Settings: Aula detects what you already have.",

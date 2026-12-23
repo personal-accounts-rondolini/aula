@@ -15,6 +15,8 @@ export interface ModelCapabilities {
   /** Ventana de trabajo (tokens) que el bucle respeta al recortar el historial. */
   contextWindow: number
   maxOutputTokens?: number
+  /** Solicitudes simultáneas que admite el proveedor cuando la persona fija un límite. */
+  maxConcurrentRequests?: number
   /** Niveles de razonamiento del modelo (null = no se puede elegir). */
   reasoning: ReasoningCapabilities | null
 }
@@ -56,6 +58,8 @@ export interface ToolOutput {
 }
 
 export interface ToolContext {
+  /** Permite evitar trabajo visual cuando el modelo solo recibirá texto. */
+  supportsVision?: boolean
   /** Se aborta si se cancela o se agota el tiempo de la tarea: una herramienta larga debe mirarlo. */
   signal: AbortSignal
   /** Id de la llamada (para relacionar avisos). */

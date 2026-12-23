@@ -1,7 +1,10 @@
 // Adaptado de Sketchy (https://github.com/ddkbs/sketchy), MIT © 2026 ddkbs: src/figures/draw.ts (drawIssues).
 // Lo que estorbaría a quien lee el dibujo, para que la IA lo arregle antes de que lo vea el estudiante: textos que se pisan y
 // formas que se salen del lienzo, en reposo y en cada paso. Se calcula con la misma geometría que pinta la interfaz.
+import type { SimulationEngine } from '@engine/content/simulation'
 import type { DrawingBlock } from '@shared/schema/common'
+import { drawingPointMarkers, pointMarkerStages } from '@shared/schema/drawingPoints'
+import { updatePointMarkers } from './pointMarkers'
 import { boundsOf, overlapArea, type Box, type Pt } from './geometry'
 import { drawingLayout } from './labels'
 import { applyFrame, drawingEngine, drawingEnv, saneDrawParams, resolveFrame, type ItemFrame } from './motion'
@@ -43,15 +46,16 @@ function labelBoxes(s: DrawShape, fr: ItemFrame | undefined, ctx: ShapeContext):
 }
 
 /** Avisos del dibujo (en español, para la IA). */
-export function drawingIssues(d: DrawingBlock, ctx: ShapeContext = DEFAULT_SHAPE_CONTEXT): DrawingIssue[] {
+export function drawingIssues(d: DrawingBlock, ctx: ShapeContext = DEFAULT_SHAPE_CONTEXT, model?: SimulationEngine): DrawingIssue[] {
   const out: DrawingIssue[] = []
   const seen = new Set<string>()
   const add = (msg: string, item?: number): void => { if (!seen.has(msg)) { seen.add(msg); out.push(item === undefined ? { message: msg } : { item, message: msg }) } }
   const { W, H } = canvasSize(d.width, d.height)
-  const items = d.items.slice(0, 500)
-  const shapes = drawingLayout(items, W, H, ctx)
+  const markers = drawingPointMarkers(d.items)
+  const items = pointMarkerStages(d.items.slice(0, 500), markers)
+  const rest = drawingLayout(items, W, H, ctx)
   const params = saneDrawParams(d.params ?? [])
-  const engine = drawingEngine({ params, time: d.time })
+  const engine = model ?? drawingEngine({ params, time: d.time })
   const tm = d.time
   const states: Array<{ index: number | null; when: string }> = [{ index: null, when: ' en reposo' }]
   ;(d.steps ?? []).forEach((_, k) => states.push({ index: k, when: ` en el paso ${k + 1}` }))
@@ -59,7 +63,8 @@ export function drawingIssues(d: DrawingBlock, ctx: ShapeContext = DEFAULT_SHAPE
   for (const { index, when } of states) {
     const st = stepState(d.steps ?? [], params, index)
     const t0 = tm ? engine.timeBounds(st.values)?.[0] : undefined
-    const frames = items.some((it) => it.motion) ? resolveFrame(items, shapes, engine, drawingEnv(engine, st.values, t0)) : []
+    const frames = items.some((it) => it.motion) ? resolveFrame(items, rest, engine, drawingEnv(engine, st.values, t0)) : []
+    const shapes = updatePointMarkers(items, markers, rest, frames, W, H, ctx)
     const visible = items.map((it) => visibleAt(it, st.show))
     // textos que se pisan (más del 30 % de la caja menor)
     const texts = shapes.flatMap((s, i) => (visible[i] ? labelBoxes(s, frames[i], ctx) : []))

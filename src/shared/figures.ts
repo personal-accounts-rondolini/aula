@@ -1,4 +1,9 @@
 // Figuras autónomas para exportar: sin HTML, referencias externas ni rutas del equipo.
+import type { StudyChapter } from './schema/study'
+export const MARKED_IMAGE = { maxBytes: 2 * 1024 * 1024, maxSide: 1280 } as const
+export interface FigureFrame { x: number; y: number; width: number; height: number }
+export interface FigureBitmap { data: Uint8Array; width: number; height: number; frame?: FigureFrame }
+
 export const FIGURE_LIMITS = {
   maxDimension: 4096,
   maxPixels: 16 * 1024 * 1024,
@@ -31,9 +36,14 @@ export interface FigureSvg {
   children: FigureSvgNode[]
 }
 
+export type StudyPageSpec = StudyChapter & { language: string }
+export type StudySiteSpec = { title: string; language: string; pages: StudyChapter[] }
+export type StudyDocument = StudyPageSpec | StudySiteSpec
+
 export type FigureSaveArgs = { suggestedName: string } & (
   | { format: 'svg'; svg: FigureSvg }
   | { format: 'png'; data: Uint8Array }
+  | { format: 'html' | 'zip'; page: StudyDocument }
 )
 export interface FigureSaveResult { path: string }
 

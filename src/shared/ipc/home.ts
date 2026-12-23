@@ -57,6 +57,11 @@ export interface HomeCourse {
   /** Temas con algo escrito, auditados o no: si la creación se paró, lo que se puede estudiar (y no «el curso está vacío»). */
   writtenCount: number
   generating?: boolean
+  /** Resolved AI generation provenance badge fields for home and catalog cards. */
+  generatedBy?: string
+  generatedByDetail?: string
+  generatedModels?: string[]
+  generatedHybrid?: boolean
 }
 
 export interface HomeEvent {
@@ -70,7 +75,17 @@ export interface HomeEvent {
   done?: boolean
 }
 
+/** Sugerencia local para hoy, todavía sin guardar en el calendario. */
+export interface StudyWindow {
+  itemId: string
+  start: string
+  end: string
+  reason: 'exam' | 'review' | 'plan'
+  before?: string
+}
+
 export interface HomeSummary {
+  studyWindows?: StudyWindow[]
   name: string
   today: { minutesDone: number; minutesGoal: number; itemsDone: number; itemsTotal: number }
   streak: { days: number; best: number; week: boolean[] }

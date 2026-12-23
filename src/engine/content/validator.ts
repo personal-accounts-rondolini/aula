@@ -6,6 +6,7 @@ import {
   type Answer, type Block, type ContentIssue, type Deck, type Exercise, type ExerciseTemplate, type Flashcard, type IssueSeverity, type Pack, type PlotSpec,
   type Skill, type SourceRef
 } from '@shared/schema'
+import { trialFor } from '@engine/learn/intuition'
 import { compactJSON } from '@engine/base/json'
 import { findEmoji } from '@engine/base/emoji'
 import { MAX_TEMPLATE_BYTES, MathKitChecker, NoMathChecker, chemNumber, gradeChem, type MathChecking } from '@engine/grading'
@@ -14,6 +15,7 @@ import { renderCloze } from '@engine/study/cloze'
 import type { AssetMeta } from './asset-meta'
 import { latexIssues, texProblems } from './tex'
 import { approximateDataIssues, blocksPlainText, hintRevealsBlankIssues } from './answer-hygiene'
+import { checkDataStructure } from './data-structure'
 import { checkCompare, checkDiagramForm } from './diagram-checks'
 import {
   checkCardFigure, checkCredit, checkDiagramSteps, checkLabelAnswer, checkLabeled, checkMap, checkModel3D, checkSimulation, checkSlide, checkTimeline
@@ -168,7 +170,7 @@ export class ContentValidator {
         b.rows.forEach((r, i) => r.forEach((c, j) => add(...latexIssues(c, `${path}.rows[${i}][${j}]`))))
         break
       case 'chart':
-        if (!b.series.length || b.series.every((s) => !s.points.length)) add(issue('error', path + '.series', 'El gráfico no tiene datos.'))
+        if (!b.series.length || b.series.some((s) => !s.points.length)) add(issue('error', path + '.series', 'Cada serie del gráfico necesita datos numéricos completos.'))
         b.series.forEach((s, i) => s.points.forEach((p, j) => { if (!Number.isFinite(p.y)) add(issue('error', `${path}.series[${i}].points[${j}]`, 'Valor no numérico.')) }))
         if (b.kind === 'pie' && (b.series[0]?.points.length ?? 0) < 2) add(issue('warning', path, 'Un gráfico de sectores necesita al menos 2 partes.'))
         if (b.series.reduce((k, s) => k + s.points.filter((p) => p.highlight).length, 0) > 3) add(issue('warning', path, 'Destaca (`highlight`) 1 o 2 datos, los de la lección: si se destacan muchos, no se destaca ninguno.'))
@@ -178,6 +180,7 @@ export class ContentValidator {
         if (!b.points.length && !b.intervals.length) add(issue('warning', path, 'La recta numérica está vacía (sin puntos ni intervalos).'))
         b.points.forEach((p, i) => { const e = this.math.checkExpression(p.value, new Set()); if (e) add(issue('error', `${path}.points[${i}].value`, `Valor no válido: ${e}`)) })
         break
+      case 'datastructure': add(...checkDataStructure(b, path)); break
       case 'diagram': {
         if (b.nodes.length < 2) add(issue('warning', path + '.nodes', 'Un diagrama necesita al menos 2 nodos.'))
         const ids = b.nodes.map((n) => n.id)
@@ -262,6 +265,7 @@ export class ContentValidator {
 
   checkPlot(p: PlotSpec, path: string, params: ReadonlySet<string>): ContentIssue[] {
     const out: ContentIssue[] = []
+    if (p.prediction && (params.size || !trialFor(p))) out.push(issue('error', path + '.prediction', 'Para predecir, usa una función continua de x en un intervalo cerrado con xMin y xMax. Si no es posible, quita prediction para ver la gráfica normal.'))
     if (!p.curves.length && !p.parametric.length && !p.polar.length && !p.points.length && !p.lines.length && !p.regions.length) out.push(issue('error', path, 'La gráfica está vacía: añade curves, points, lines…'))
     if (p.xMin !== undefined && p.xMax !== undefined && p.xMin >= p.xMax) out.push(issue('error', path, 'xMin debe ser menor que xMax.'))
     if (p.yMin !== undefined && p.yMax !== undefined && p.yMin >= p.yMax) out.push(issue('error', path, 'yMin debe ser menor que yMax.'))

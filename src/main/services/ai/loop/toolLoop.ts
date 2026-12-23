@@ -16,13 +16,13 @@ import type { JSONObject } from '@shared/ai/json'
 import type { AgentEvent, AgentResult, ChatMessage, ChatRequest, FinishReason, ImagePart, ToolCall, ToolSpec, Usage } from '@shared/ai/types'
 import { addUsage, emptyUsage, fingerprint, messageImages, messageText, msg, sameUsage, usageTotal } from '@shared/ai/types'
 import { tr } from '@shared/ai/i18n'
-import { AIError, isCancellation, isContextLengthError, looksLikeToolRejection } from '../errors'
+import { AIError, isCancellation, isContextLengthError, lmStudioContextError, looksLikeToolRejection } from '../errors'
 import { canonicalJSON } from '../core/json'
 import { abortableSleep, type SleepFn } from '../http/options'
 import { waitText, wholeSeconds } from '../http/providerErrors'
 import type { AgentTool, ChatModel } from '../model'
 import { droppedNote, estimateMessage, estimateMessages, estimateTools, fitTurns, reportChanged, reportSummary, turnMessages, type ResultItem, type Turn } from './contextManager'
-import { parseTextTools, textToolInstructions, TextToolStreamFilter } from './textToolProtocol'
+import { parseTextTools, textToolInstructions, TextToolStreamFilter, useBriefCatalog } from './textToolProtocol'
 import { ToolExecutor } from './toolExecutor'
 
 export interface ToolLoopOptions {
@@ -36,11 +36,15 @@ export interface ToolLoopOptions {
   sharedContext?: string
   images?: ImagePart[]
   tools?: AgentTool[]
+  /** Catálogo bajo demanda. Solo afecta a la presentación de fichas en cada petición. */
+  visibleTool?: (name: string) => boolean
   /** Cancela la tarea (y las herramientas en curso). El resultado llega con `stopReason: 'cancelled'`. */
   signal?: AbortSignal
   onEvent?: (e: AgentEvent) => void
   /** Pasos máximos (por defecto 40). */
   maxSteps?: number
+  /** Opcional. Si solo llama a estas herramientas varias rondas seguidas, pide el resumen sin herramientas. */
+  consecutiveLimit?: { tools: readonly string[]; rounds: number }
   /** Tiempo máximo de la tarea en segundos (por defecto 1800; 0 = sin límite). */
   timeoutSec?: number
   temperature?: number
@@ -60,6 +64,8 @@ export interface ToolLoopOptions {
   maxToolResultChars?: number
   /** Fracción de la ventana a partir de la cual se recorta el historial (0,75). */
   contextThreshold?: number
+  /** Agentes con ventana pequeña: comprueba también la cabecera fija y los resultados del último turno. */
+  enforceInputBudget?: boolean
   /** Pausa cancelable para las esperas por límite de uso (las pruebas la sustituyen). */
   sleep?: SleepFn
 }
@@ -161,9 +167,12 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<AgentResult> {
       `This model doesn't support images; the ${images.length} attached image(s) are left out.`) })
     images = []
   }
-  const executor = new ToolExecutor(toolMap, { maxParallel: opts.maxParallelTools ?? 4, maxResultCharacters: opts.maxToolResultChars ?? 100_000, supportsVision: caps.vision })
+  // Un modelo local con una ventana pequeña conserva margen para varios resultados y para responder.
+  const resultLimit = model.kind === 'lmstudio' && caps.contextWindow <= 8192 ? caps.contextWindow : Infinity
+  const executor = new ToolExecutor(toolMap, { maxParallel: opts.maxParallelTools ?? 4, maxResultCharacters: Math.min(opts.maxToolResultChars ?? 100_000, resultLimit), supportsVision: caps.vision })
   const maxSteps = Math.max(1, opts.maxSteps ?? 40)
   let stopReason = 'stop'
+  let consecutive = 0
 
   const checkCancelled = () => {
     if (deadline !== undefined && Date.now() >= deadline) {
@@ -176,10 +185,11 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<AgentResult> {
   // MARK: petición
 
   const buildRequest = (allowTools: boolean, tail: ChatMessage[]): ChatRequest => {
-    const useNativeTools = allowTools && !state.textMode && specs.length > 0
-    const withTextProtocol = state.textMode && specs.length > 0
+    const visible = opts.visibleTool ? specs.filter((t) => opts.visibleTool!(t.name)) : specs
+    const useNativeTools = allowTools && !state.textMode && visible.length > 0
+    const withTextProtocol = state.textMode && visible.length > 0
     let systemText = opts.system ?? ''
-    if (withTextProtocol) systemText += (systemText ? '\n\n' : '') + textToolInstructions(specs)
+    if (withTextProtocol) systemText += (systemText ? '\n\n' : '') + textToolInstructions(visible, opts.enforceInputBudget && useBriefCatalog(caps.contextWindow))
     const head: ChatMessage[] = []
     if (systemText) head.push(msg.system(systemText))
     head.push(...(opts.messages ?? []))
@@ -194,9 +204,9 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<AgentResult> {
     // recorte de contexto
     const window = caps.contextWindow || 100_000
     const budget = Math.max(1, Math.floor(window * (opts.contextThreshold ?? 0.75)))
-    const notePart = state.droppedTotal > 0 ? estimateMessage(droppedNote(state.droppedTotal)) : 0
-    const fixed = estimateMessages(head) + estimateMessages(tail) + notePart + (useNativeTools ? estimateTools(specs) : 0)
-    const report = fitTurns(state.turns, fixed, budget, state.textMode, state.aggressiveNext)
+    const notePart = state.droppedTotal > 0 ? estimateMessage(droppedNote(state.droppedTotal), opts.enforceInputBudget) : 0
+    const fixed = estimateMessages(head, opts.enforceInputBudget) + estimateMessages(tail, opts.enforceInputBudget) + notePart + (useNativeTools ? estimateTools(visible, opts.enforceInputBudget) : 0)
+    const report = fitTurns(state.turns, fixed, budget, state.textMode, state.aggressiveNext, opts.enforceInputBudget)
     state.aggressiveNext = false
     state.droppedTotal += report.droppedTurns
     if (reportChanged(report)) {
@@ -210,7 +220,10 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<AgentResult> {
     messages.push(...tail)
     const remaining = deadline !== undefined ? Math.max(5, (deadline - Date.now()) / 1000) : 900
     // caché: con herramientas habrá otro paso que repite esta petición y añade al final → se cachea hasta el final
-    const tools = useNativeTools ? specs : []
+    const tools = useNativeTools ? visible : []
+    if (opts.enforceInputBudget && estimateMessages(messages, true) + estimateTools(tools, true) > budget) {
+      throw lmStudioContextError(window)
+    }
     return {
       model: modelName,
       messages,
@@ -244,11 +257,15 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<AgentResult> {
   const callModel = async (allowTools: boolean): Promise<ModelTurn> => {
     let rateLimitRetries = 0
     let contextRetried = false
+    let rejectedTokens: number | undefined
     const tail = state.pendingTail
     state.pendingTail = []
     for (;;) {
       checkCancelled()
       const request = buildRequest(allowTools, tail)
+      if (rejectedTokens !== undefined && estimateMessages(request.messages, true) + estimateTools(request.tools ?? [], true) >= rejectedTokens) {
+        throw lmStudioContextError(caps.contextWindow)
+      }
       const textMode = state.textMode
       const filter = new TextToolStreamFilter()
       let streamedRaw = ''
@@ -316,6 +333,10 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<AgentResult> {
           continue
         }
         if (isContextLengthError(err) && !contextRetried) {
+          if (opts.enforceInputBudget) {
+            if (!state.turns.length) throw lmStudioContextError(caps.contextWindow)
+            rejectedTokens = estimateMessages(request.messages, true) + estimateTools(request.tools ?? [], true)
+          }
           contextRetried = true
           state.aggressiveNext = true
           emit({ type: 'notice', text: tr(`${model.providerName} dice que el contexto no cabe; recorto más el historial y reintento.`,
@@ -337,7 +358,7 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<AgentResult> {
     try {
       for (;;) {
         checkCancelled()
-        if (state.steps >= maxSteps) {
+        if (state.steps >= maxSteps || (opts.consecutiveLimit && consecutive >= opts.consecutiveLimit.rounds)) {
           stopReason = 'max_steps'
           break
         }
@@ -377,12 +398,15 @@ export async function runToolLoop(opts: ToolLoopOptions): Promise<AgentResult> {
           const t = executor.resolve(c.name)
           return t ? { ...c, name: t.name } : c
         })
+        const limit = opts.consecutiveLimit
+        consecutive = limit && calls.length && calls.every(c => limit.tools.includes(c.name)) ? consecutive + 1 : 0
         const items: ResultItem[] = await executor.run(calls, loop.signal, emit, truncated)
         turn.problems.forEach((p, k) => items.push({ callID: `problema_${k + 1}`, name: 'tool', text: `Error: ${p}`, images: [], ok: false }))
         state.turns.push({ text: turn.visibleText, rawText: state.textMode ? turn.raw : undefined, reasoning: turn.reasoning || undefined, calls, items })
       }
       if (stopReason === 'max_steps') {
-        emit({ type: 'notice', text: tr(`Se alcanzó el límite de ${maxSteps} pasos; pido un resumen final.`, `Reached the limit of ${maxSteps} steps; asking for a final summary.`) })
+        const used = state.steps
+        emit({ type: 'notice', text: tr(`Se alcanzó el límite de ${used} pasos; pido un resumen final.`, `Reached the limit of ${used} steps; asking for a final summary.`) })
         state.pendingTail = [msg.user('Has llegado al límite de pasos permitido. No uses más herramientas ni bloques de herramienta: escribe ahora un resumen breve de lo que hiciste, de lo que quedó pendiente y del resultado final.')]
         const summary = await callModel(false)
         state.usage = addUsage(state.usage, summary.usage)

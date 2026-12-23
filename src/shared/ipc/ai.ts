@@ -2,7 +2,9 @@
 // Las claves solo viajan de la interfaz al proceso principal (`ai.setKey`); de vuelta, solo `hasKey` y una pista enmascarada.
 import type { RpcErrorInfo } from './contract'
 import type { AIChatDone, AICostsView, AIProviderView, AIStatus, AITestResult, ModelCatalogView, OpenCodeConsoleStatus, OpenCodeLoginEvent } from '../ai/views'
+import type { RentalCatalog, RentalOverview, RentalStopResult, TunnelModelAction, TunnelModelState } from '../ai/rentedGPU'
 import type { ChatMessage } from '../ai/types'
+import type { InkModel, InkRequest, InkReply } from '../ai/ink'
 import type { AIRecipient } from '../ai/recipient'
 
 /** Para qué se usa (atribución del coste). */
@@ -71,7 +73,21 @@ export interface AIConsentState {
 
 declare module './contract' {
   interface RpcMethods {
+    /** Ofertas públicas por tipo de GPU, solo cuando las pide el usuario. */
+    'ai.rentalCatalog': { args: void; result: RentalCatalog }
+    /** Sesión efímera para consultar y detener alquileres. Solo en la ventana local. */
+    'ai.rentalConnect': { args: { session: string; token: string }; result: RentalOverview }
+    'ai.rentalRefresh': { args: { session: string }; result: RentalOverview }
+    'ai.rentalTunnel': { args: { session: string; id: number }; result: { sshPort: number } }
+    'ai.rentalStop': { args: { session: string; id: number }; result: RentalStopResult }
+    'ai.rentalDisconnect': { args: { session: string }; result: void }
+    /** Estado y memoria de un modelo ya instalado de Ollama. */
+    'ai.tunnelModel': { args: TunnelModelAction; result: TunnelModelState }
+    /** Solo consulta /v1/models en un túnel ya abierto en el host. */
+    'ai.tunnelModels': { args: { port: number }; result: string[] }
     /** Proveedor y modelo que se usan ahora, y si hay alguna IA lista. */
+    'ai.inkModel': { args: { textOnly: boolean }; result: InkModel | null }
+    'ai.readInk': { args: InkRequest; result: InkReply }
     'ai.status': { args: { refresh?: boolean } | void; result: AIStatus }
     /** Presets y proveedores configurados, con disponibilidad y `hasKey` (nunca la clave). */
     'ai.providers': { args: { refresh?: boolean } | void; result: AIProviderView[] }
@@ -94,11 +110,11 @@ declare module './contract' {
     'ai.chatStream': { args: AIChatStreamArgs; result: { requestId: string } }
     /** Cancela una respuesta en curso (llega 'ai.done' con `cancelled: true`). */
     'ai.cancel': { args: { requestId: string }; result: { cancelled: boolean } }
-    // solo desde un dispositivo: lo contesta el servidor remoto (remote/ai-consent.ts); la ventana no lo usa
+    // en dispositivos lo contesta el servidor remoto y en el Mac App Store, el IPC local
     /** A quién mandaría Aula los datos ahora y si este dispositivo ya lo aceptó. */
-    'ai.consent': { args: void; result: AIConsentState }
+    'ai.consent': { args: void | { ink: true }; result: AIConsentState }
     /** El estudiante acepta el aviso con esos destinatarios (los de ahora, o rechaza con 'ai_consent'). */
-    'ai.acceptConsent': { args: { ids: string[] }; result: AIConsentState }
+    'ai.acceptConsent': { args: { ids: string[]; ink?: true }; result: AIConsentState }
     /** Estado, inicio/cancelación de sesión y cierre de OpenCode Console (flujo de código OAuth). */
     'ai.opencodeStatus': { args: void; result: OpenCodeConsoleStatus }
     'ai.opencodeLogin': { args: void; result: OpenCodeConsoleStatus }
@@ -114,4 +130,3 @@ declare module './contract' {
     'ai.opencodeLogin': OpenCodeLoginEvent
   }
 }
-export {}

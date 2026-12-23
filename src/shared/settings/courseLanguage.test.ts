@@ -7,11 +7,12 @@ describe('idioma de los cursos nuevos', () => {
     expect(defaultSettings().general.courseLanguage).toBe('auto')
     expect(COURSE_LANGUAGE_CHOICES).toContain('auto')
     expect(COURSE_LANGUAGE_CHOICES).toContain('de')
-    expect(COURSE_LANGUAGE_CHOICES).toHaveLength(13)
+    expect(COURSE_LANGUAGE_CHOICES).toContain('vi-VN')
+    expect(COURSE_LANGUAGE_CHOICES).toHaveLength(14)
   })
 
   it('«auto»: el primer idioma del sistema en el que Aula escribe cursos', () => {
-    // un alemán con la interfaz en inglés (la interfaz solo tiene es/en): cursos en alemán
+    // un alemán con la interfaz en inglés: cursos en alemán
     expect(autoCourseLanguage(['de-DE', 'en-US'], 'system', 'en')).toBe('de')
     expect(autoCourseLanguage(['tr-TR', 'pt-PT', 'en'], 'system', 'en')).toBe('pt-BR')
     expect(autoCourseLanguage(['es-419'], 'system', 'es')).toBe('es')
@@ -38,7 +39,15 @@ describe('idioma de los cursos nuevos', () => {
     expect(autoCourseLanguage(['tr-TR'], 'system', 'it')).toBe('it')
   })
 
+  it('distingue el código de interfaz zh-CN del código de curso zh-Hans', () => {
+    expect(autoCourseLanguage(['es-ES'], 'unknown', 'en')).toBe('es')
+    expect(autoCourseLanguage(['en-US'], 'zh-CN', 'en')).toBe('zh-Hans')
+    expect(autoCourseLanguage(['zh-CN'], 'en', 'en')).toBe('en')
+    expect(resolveCourseLanguage('vi-VN', ['zh-CN'], 'zh-CN', 'zh-CN')).toBe('vi-VN')
+  })
+
   it('un idioma elegido manda; «auto» o un valor desconocido se resuelven solos', () => {
+    expect(resolveCourseLanguage('vi', ['en-US'], 'en', 'en')).toBe('vi-VN')
     expect(resolveCourseLanguage('fr', ['de-DE'], 'system', 'en')).toBe('fr')
     expect(resolveCourseLanguage('it', ['de-DE'], 'system', 'en')).toBe('it')
     expect(resolveCourseLanguage('pt-BR', [], 'es', 'es')).toBe('pt-BR')

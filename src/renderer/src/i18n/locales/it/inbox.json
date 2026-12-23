@@ -83,7 +83,9 @@
   "badges": {
     "dueSoon": "Scade presto",
     "resurfaced": "Posticipata",
-    "back": "Torna {{when}}"
+    "back": "Torna {{when}}",
+    "superseded": "Promemoria sostituito",
+    "past": "Evento passato"
   },
   "why": {
     "platform": "Il controllo della tua piattaforma ha trovato qualcosa di nuovo.",
@@ -337,5 +339,65 @@
     ],
     "more": "Altre opzioni",
     "less": "Meno opzioni"
+  },
+  "review": {
+    "title": "Il tuo riepilogo",
+    "since": "Da {{when}}",
+    "priority": "Alta priorità",
+    "date": "Calendario · {{when}}",
+    "received": "Ricevuto {{when}}",
+    "pending_one": "{{count}} novità non letta",
+    "pending_other": "{{count}} novità non lette",
+    "quiet_one": "{{count}} controllo senza cambiamenti",
+    "quiet_other": "{{count}} controlli senza cambiamenti",
+    "blocked_one": "{{count}} controllo incompleto",
+    "blocked_other": "{{count}} controlli incompleti",
+    "checks_one": "Ultimo risultato di {{count}} automazione",
+    "checks_other": "Ultimi risultati di {{count}} automazioni",
+    "close": "Chiudi riepilogo",
+    "closeHint": "Nasconde questo riepilogo senza segnare i messaggi come letti",
+    "open": "Apri «{{title}}»"
+  },
+  "window": {
+    "label": "Una finestra di studio",
+    "duration": "{{minutes}} min per studiare",
+    "before": "Hai tempo prima di «{{title}}».",
+    "exam": "L’esame di questo corso è entro tre giorni.",
+    "review": "Dai tuoi progressi questo ripasso è previsto per oggi.",
+    "plan": "Questo passaggio rientra nel tuo calendario di oggi.",
+    "start": "Inizia ora",
+    "reserve": "Aggiungi al calendario",
+    "other": "Trova un altro orario",
+    "hide": "Nascondi per ora",
+    "more": "Opzioni della finestra di studio"
+  },
+  "attention": {
+    "title": "Frequenza delle notifiche",
+    "custom": "Personalizzata",
+    "limits": "{{notices}} avvisi/h · {{followups}} approfondimenti e {{tokens}} token al giorno",
+    "left_one": "Spazio per ancora un approfondimento oggi.",
+    "left_other": "Approfondimenti disponibili oggi · {{count}}",
+    "followupOff": "Gli approfondimenti di Aula sono in pausa. Le tue automazioni continuano a funzionare.",
+    "choose": "Scegli cosa può controllare Aula."
+  },
+  "active": {
+    "queued": "In coda · posizione {{position}}",
+    "starting": "Avvio del controllo",
+    "calendar": "Controllo del calendario",
+    "study": "Controllo dei progressi",
+    "platform": "Lettura del sito del corso",
+    "thinking": "Revisione delle informazioni",
+    "prepare": "Preparazione dei materiali di studio",
+    "followup": "Pianificazione di un approfondimento",
+    "report": "Scrittura del riepilogo",
+    "stopping": "Arresto del controllo",
+    "delivering": "Salvataggio del risultato",
+    "steps_one": "Un passaggio completato",
+    "steps_other": "{{count}} passaggi completati",
+    "ended": "Questo controllo è già terminato.",
+    "remove": "Rimuovi dalla coda",
+    "stop": "Ferma",
+    "all": "Vedi tutte le {{total}} attività",
+    "source": "Riprendi conversazione"
   }
 }

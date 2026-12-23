@@ -279,5 +279,35 @@
   "materials": {
     "add": "Aggiungi materiali",
     "dropHere": "Rilascia i file per aggiungerli a questo corso"
+  },
+  "colophon": {
+    "title": "Colophon di creazione",
+    "hybrid": "Ibrido",
+    "hybridHint": "Più modelli hanno collaborato per ruolo",
+    "viewRun": "Vedi registro dell’esecuzione",
+    "refine": "Perfeziona il corso",
+    "tokens": "{{total}} token",
+    "tokensCached": "{{total}} token ({{cached}} in cache)",
+    "verified_one": "{{count}} verificato",
+    "verified_other": "{{count}} verificati",
+    "fixed_one": "{{count}} corretto",
+    "fixed_other": "{{count}} corretti",
+    "flagged_one": "{{count}} segnalato",
+    "flagged_other": "{{count}} segnalati",
+    "depth": {
+      "quick": "Creazione rapida",
+      "standard": "Creazione standard",
+      "deep": "Creazione approfondita"
+    },
+    "roles": {
+      "gatherer": "Materiali",
+      "reader": "Lettura",
+      "planner": "Pianificazione",
+      "author": "Lezioni e pratica",
+      "crossCutting": "Glossario e simulazione",
+      "verifier": "Verifica",
+      "adjudicator": "Revisione qualità",
+      "extender": "Perfezionamenti"
+    }
   }
 }

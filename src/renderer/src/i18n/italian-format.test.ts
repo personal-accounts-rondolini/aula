@@ -10,7 +10,7 @@ afterEach(async () => {
 
 describe('rilevamento lingua e formattazione it-IT', () => {
   it('SUPPORTA it e risolve le lingue di sistema italiane mantenendo es ed en', () => {
-    expect(SUPPORTED).toEqual(['es', 'en', 'it'])
+    expect(SUPPORTED).toEqual(['es', 'en', 'it', 'zh-CN'])
     expect(pickLanguage('it', 'en-US')).toBe('it')
     expect(pickLanguage('system', 'it-IT')).toBe('it')
     expect(pickLanguage(undefined, 'it-CH')).toBe('it')

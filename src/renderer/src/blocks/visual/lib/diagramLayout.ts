@@ -5,14 +5,15 @@
 // Sketchy (https://github.com/ddkbs/sketchy), MIT © 2026 ddkbs: src/figures/templates.ts cycle() y reach(), y
 // viewer/src/draw.ts arrowHead().
 import dagre from '@dagrejs/dagre'
-import { DIAGRAM_MAX_EDGES, DIAGRAM_MAX_NODES } from '@engine/content/diagram-forms'
-import type { DiagramBlock, DiagramEdge, DiagramNode } from '@shared/schema/blocks'
+import { DIAGRAM_MAX_EDGES, DIAGRAM_MAX_NODES, orderedDiagramForm } from '@engine/content/diagram-forms'
+import { diagramNodeGroups } from '@engine/content/diagram-groups'
+import type { DiagramBlock, DiagramEdge, DiagramNode, DiagramNodeGroup } from '@shared/schema/blocks'
 
 export type Pt = [number, number]
 /** Ancho en px de un texto con la letra dada (`size` en px, `bold`). */
 export type Measure = (text: string, size: number, bold: boolean) => number
 
-export interface NodeBox { id: string; node: DiagramNode; x: number; y: number; w: number; h: number; /** orden de aparición */ order: number }
+export interface NodeBox { id: string; askLabel?: string; node: DiagramNode; x: number; y: number; w: number; h: number; /** orden de aparición */ order: number }
 export interface EdgeRoute {
   key: string
   from: string
@@ -30,7 +31,8 @@ export interface EdgeRoute {
   dashed: boolean
   order: number
 }
-export interface DiagramLayout { nodes: NodeBox[]; edges: EdgeRoute[]; width: number; height: number; direction?: 'tb' | 'lr'; cycle?: { cx: number; cy: number; rx: number; ry: number } }
+export interface NodeGroupLayout { label: string; members: NodeBox[]; labelWidth: number }
+export interface DiagramLayout { groups?: NodeGroupLayout[]; form?: 'matrix2x2' | 'timeline'; nodes: NodeBox[]; edges: EdgeRoute[]; width: number; height: number; direction?: 'tb' | 'lr'; cycle?: { cx: number; cy: number; rx: number; ry: number } }
 
 export const NODE_FONT = 14
 const DETAIL_FONT = 12
@@ -104,7 +106,7 @@ export function nodeSize(n: DiagramNode, measure: Measure): { w: number; h: numb
 export function cappedDiagram(b: DiagramBlock): DiagramBlock {
   const seen = new Set<string>()
   const nodes = b.nodes.filter((n) => (seen.has(n.id) ? false : (seen.add(n.id), true))).slice(0, DIAGRAM_MAX_NODES)
-  return { ...b, nodes, edges: b.edges.slice(0, DIAGRAM_MAX_EDGES) }
+  return { ...b, nodes, nodeGroups: diagramNodeGroups({ ...b, nodes }), edges: b.edges.slice(0, DIAGRAM_MAX_EDGES) }
 }
 
 /** Flechas efectivas: un ciclo sin flechas escritas une cada nodo con el siguiente. */
@@ -263,6 +265,18 @@ export function layoutDiagram(raw: DiagramBlock, measure: Measure = estimateMeas
   const b = cappedDiagram(raw)
   if (!b.nodes.length) return { nodes: [], edges: [], width: 0, height: 0 }
   const sizes = new Map(b.nodes.map((n) => [n.id, nodeSize(n, measure)]))
+  const form = orderedDiagramForm(b)
+  if (form === 'matrix2x2') {
+    const w = Math.max(...[...sizes.values()].map(size => size.w))
+    const h = Math.max(...[...sizes.values()].map(size => size.h))
+    const gap = 14
+    const nodes = b.nodes.map((node, i) => ({
+      node, id: node.id, order: i, w, h,
+      x: PAD + w / 2 + (i % 2) * (w + gap), y: PAD + h / 2 + Math.floor(i / 2) * (h + gap)
+    }))
+    return { form, nodes, edges: [], width: 2 * (PAD + w) + gap, height: 2 * (PAD + h) + gap }
+  }
+  if (form === 'timeline') return { ...layoutGraph(b, sizes, measure), form }
   switch (b.kind) {
     case 'cycle': return layoutCycle(b, sizes)
     case 'layers': return layoutLayers(b, sizes)
@@ -291,12 +305,25 @@ function collectValidEdges(b: DiagramBlock): DiagramEdge[] {
 
 function runDagre(b: DiagramBlock, sizes: Map<string, { w: number; h: number }>, edges: DiagramEdge[], measure: Measure, dir: 'tb' | 'lr'): dagre.graphlib.Graph {
   const lr = dir === 'lr'
-  const g = new dagre.graphlib.Graph({ multigraph: false })
-  g.setGraph({ rankdir: lr ? 'LR' : 'TB', nodesep: lr ? 22 : 30, ranksep: lr ? 62 : 50, edgesep: 14, marginx: PAD, marginy: PAD, ranker: b.kind === 'tree' ? 'longest-path' : 'network-simplex' })
+  const groups = b.nodeGroups ?? []
+  const g = new dagre.graphlib.Graph({ multigraph: false, compound: groups.length > 0 })
+  g.setGraph({ rankdir: lr ? 'LR' : 'TB', nodesep: lr ? 22 : 30, ranksep: groups.length ? 20 : lr ? 62 : 50, edgesep: 14, marginx: PAD, marginy: PAD, ranker: b.kind === 'tree' ? 'longest-path' : 'network-simplex' })
   g.setDefaultEdgeLabel(() => ({}))
   for (const n of b.nodes) {
     const s = sizes.get(n.id)!
     g.setNode(n.id, { width: s.w, height: s.h })
+  }
+  // Dagre coloca los miembros juntos y deja fuera los demás, incluso con flechas entre dos cajas.
+  for (const [index, group] of groups.entries()) {
+    let key = `aula-group-${index}`
+    while (g.hasNode(key)) key += '_'
+    g.setNode(key, {})
+    const width = groupLabelWidth(group, measure)
+    for (const id of group.nodes) {
+      const size = sizes.get(id)!
+      g.setNode(id, { width: Math.max(size.w, width), height: size.h + 28 })
+      g.setParent(id, key)
+    }
   }
   for (const e of edges) {
     const label = e.label?.trim() ? e.label.slice(0, 200) : undefined
@@ -396,7 +423,37 @@ function layoutGraph(b: DiagramBlock, sizes: Map<string, { w: number; h: number 
     return { key: edgeKey(e.from, e.to), from: e.from, to: e.to, d: basisPath(pts), head: e.arrow ? headPath(prev, tip) : undefined, pts: ink, barbs, label, labelAt: at, dashed: e.dashed, order: Math.max(order.get(e.from) ?? 0, 0) + i * 0.001 }
   })
   const gl = g.graph()
-  return { nodes, edges: routes, width: Math.ceil(gl.width ?? 0), height: Math.ceil(gl.height ?? 0), direction: dir }
+  const groups = b.nodeGroups?.map(group => ({
+    label: group.label, labelWidth: groupLabelWidth(group, measure), members: group.nodes.map(id => byId.get(id)!)
+  }))
+  return { nodes, ...(groups?.length ? { groups } : {}), edges: routes, width: Math.ceil(gl.width ?? 0), height: Math.ceil(gl.height ?? 0), direction: dir }
+}
+
+function groupLabelWidth(group: DiagramNodeGroup, measure: Measure): number {
+  return Math.ceil(measure(group.label, 12, true)) + 8
+}
+
+/** Las cajas siguen sólo a los miembros revelados; el resto del grafo mantiene su posición entre pasos. */
+export function visibleNodeGroups(layout: DiagramLayout, revealed?: ReadonlySet<string>, light?: StepLight) {
+  return (layout.groups ?? []).flatMap((group, index) => {
+    const members = group.members.filter(node => !revealed || revealed.has(node.id))
+    if (!members.length) return []
+    const halfWidth = (node: NodeBox): number => Math.max(node.w, group.labelWidth) / 2
+    const x = Math.min(...members.map(node => node.x - halfWidth(node))) - 10
+    const right = Math.max(...members.map(node => node.x + halfWidth(node))) + 10
+    const y = Math.min(...members.map(node => node.y - node.h / 2)) - 27
+    const bottom = Math.max(...members.map(node => node.y + node.h / 2)) + 10
+    const r = 8
+    const outline = [
+      `M${x + r} ${y}H${right - r}Q${right} ${y} ${right} ${y + r}`,
+      `V${bottom - r}Q${right} ${bottom} ${right - r} ${bottom}`,
+      `H${x + r}Q${x} ${bottom} ${x} ${bottom - r}`,
+      `V${y + r}Q${x} ${y} ${x + r} ${y}Z`
+    ].join('')
+    const title = { x: x + 10, y: y + 5, w: group.labelWidth, h: 16 }
+    const bounds = { x, y, w: right - x, h: bottom - y }
+    return [{ index, members, label: group.label, bounds, outline, title, dim: !!light && !members.some(node => light.nodes.has(node.id)) }]
+  })
 }
 
 function midOf(pts: Pt[]): Pt {

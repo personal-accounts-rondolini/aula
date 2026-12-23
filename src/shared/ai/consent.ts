@@ -14,12 +14,12 @@ export const AI_CONSENT_DECLINED = 'ai_consent_declined'
  *  `documents.import` transcribe las grabaciones con el servicio de transcripción; los argumentos solo traen referencias
  *  `aula-upload://`, y una grabación se reconoce por su contenido, así que cuenta siempre. */
 const ALWAYS: ReadonlySet<string> = new Set([
-  'chat.send', 'chat.retry', 'chat.continue', 'chat.answerCard',
+  'chat.send', 'chat.askAside', 'chat.retry', 'chat.continue', 'chat.answerCard',
   'create.addFiles', 'create.addText', 'create.addURL', 'create.start',
   'generation.extend', 'generation.resume', 'generation.answer',
   'study.gradeOpen', 'documents.aiStart', 'documents.import', 'live.give',
   'automations.runNow', 'automations.save',
-  'ai.chatStream'
+  'ai.chatStream', 'ai.readInk'
 ])
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -43,6 +43,11 @@ export function sendsToAI(method: string, args: unknown): boolean {
     case 'settings.update': return isObj(args.persistent) && args.persistent.enabled === true
     default: return false
   }
+}
+
+/** La pizarra sin imagen usa la IA activa y el aviso general. */
+export function sendsInk(method: string, args: unknown): boolean {
+  return method === 'ai.readInk' && isObj(args) && args.png !== undefined
 }
 
 /** ¿Falta aceptar a alguno de los destinatarios? */

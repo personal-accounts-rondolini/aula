@@ -84,11 +84,30 @@ describe('AulaEngine · arrancar y apagar', () => {
     expect(existsSync(engine.pidFile)).toBe(false)
   })
 
+  it.skipIf(windows)('abre un modelo registrado con b11429 sin red y reserva el motor nuevo para Qwen4', async () => {
+    const engine = new AulaEngine({ folder, preferredPort: 0, pollIntervalMs: 50, verifySignature: false,
+      fetch: async () => { throw new Error('offline') } })
+    engines.push(engine)
+    const old = join(folder, 'b11429')
+    mkdirSync(old)
+    writeExecutable(join(old, 'llama-server'), `#!/bin/sh\nexec '${process.execPath}' '${FAKE}' "$@"\n`)
+    writeFileSync(join(old, '.installed'), 'llama-server')
+    const model = join(folder, 'old.gguf')
+    writeFileSync(model, 'GGUF')
+    expect(engine.isInstalled).toBe(false)
+    expect(engine.availableBuild).toBe('b11429')
+    expect(await engine.healthy(await engine.start({ alias: 'old', model, context: 8192 }))).toBe(true)
+    await expect(engine.start({ alias: 'qwen4', model, context: 8192, requiresCurrentBuild: true })).rejects.toMatchObject({ kind: 'notInstalled' })
+  })
+
   it('sin GPU, --n-gpu-layers 0 (y el proyector de visión con --mmproj)', () => {
     const cpu = new AulaEngine({ folder, variant: 'ubuntu-x64' })
     const args = cpu.serverArguments({ model: '/m.gguf', projector: '/p.gguf', alias: 'x', context: 16_384, parallel: 2, port: 1, keyFile: '/k' })
     expect(args[args.indexOf('--n-gpu-layers') + 1]).toBe('0')
     expect(args[args.indexOf('--mmproj') + 1]).toBe('/p.gguf')
+    const vulkan = new AulaEngine({ folder, variant: 'win-vulkan-x64' })
+    const forced = vulkan.serverArguments({ model: '/m.gguf', alias: 'x', context: 16_384, parallel: 2, port: 1, keyFile: '/k', cpuOnly: true })
+    expect(forced[forced.indexOf('--n-gpu-layers') + 1]).toBe('0')
     expect(variantUsesGPU('win-vulkan-x64')).toBe(true)
     expect(variantUsesGPU('win-cpu-x64')).toBe(false)
   })
@@ -117,7 +136,10 @@ describe('AulaEngine · arrancar y apagar', () => {
     process.env.FAKE_LLAMA_CACHE_FAIL = '1'
     const argsFile = join(folder, 'args.json')
     process.env.FAKE_LLAMA_ARGS = argsFile
-    const s = await engine.start({ model, alias: 'x', context: 16_384 })
+    const options = { model, alias: 'x', context: 32_768, f16Context: 16_384 }
+    const s = await engine.start(options)
+    expect(s.contextTokens).toBe(16_384)
+    expect((await engine.start(options)).pid).toBe(s.pid)
     expect(await engine.healthy(s)).toBe(true)
     const args: string[] = JSON.parse(readFileSync(argsFile, 'utf8'))
     expect(args[args.indexOf('--cache-type-k') + 1]).toBe('f16')

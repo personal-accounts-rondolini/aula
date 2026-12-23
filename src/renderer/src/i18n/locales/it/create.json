@@ -90,5 +90,10 @@
   "noAI": "Per creare corsi serve un’IA",
   "noAIBody": "Scegline una in Impostazioni: Aula rileva quelle che hai già.",
   "chooseAI": "Scegli IA",
-  "removed": "Materiale rimosso"
+  "removed": "Materiale rimosso",
+  "webDisabled": "Attiva la ricerca web in Privacy e dati per usare questa opzione.",
+  "emptyDraft": "Nessun file della bozza è stato recuperato. Aggiungili di nuovo prima di creare il corso.",
+  "restoreFailed": "Impossibile aprire la bozza. Torna su questa schermata per riprovare.",
+  "failedMaterial": "Rimuovi o sostituisci i materiali illeggibili prima di creare il corso.",
+  "removeMaterial": "Rimuovi {{title}}"
 }

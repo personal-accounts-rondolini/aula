@@ -2,6 +2,7 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useIsPresent, type HTMLMotionProps } from 'motion/react'
+import { Square, SquareCheck } from 'lucide-react'
 import { cx } from './cx'
 import { placePopover } from './popover'
 
@@ -11,8 +12,11 @@ export interface MenuItem {
   onSelect: () => void
   danger?: boolean
   disabled?: boolean
+  checked?: boolean
   separatorBefore?: boolean
 }
+
+const enabledOptions = ':is([role="menuitem"], [role="menuitemcheckbox"]):not(:disabled)'
 
 // La animación de salida es visual: sus opciones ya no pertenecen al árbol accesible ni reciben clics/foco.
 const MenuPanel = forwardRef<HTMLDivElement, HTMLMotionProps<'div'>>(function MenuPanel(props, ref) {
@@ -63,7 +67,7 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: (open: () => 
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
   useLayoutEffect(() => {
     if (!rect) return
-    const options = menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+    const options = menu.current?.querySelectorAll<HTMLButtonElement>(enabledOptions)
     options?.[firstFocus.current === 'last' ? options.length - 1 : 0]?.focus({ preventScroll: true })
     firstFocus.current = 'first'
   }, [rect])
@@ -103,7 +107,7 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: (open: () => 
                 if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
                 event.preventDefault()
                 event.stopPropagation()
-                const options = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'))
+                const options = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>(enabledOptions))
                 const at = options.indexOf(document.activeElement as HTMLButtonElement)
                 const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length
                 options[next]?.focus({ preventScroll: true })
@@ -120,7 +124,8 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: (open: () => 
                   {it.separatorBefore && <div className="h-px bg-line my-1 mx-2" />}
                   <button
                     type="button"
-                    role="menuitem"
+                    role={it.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+                    aria-checked={it.checked}
                     tabIndex={-1}
                     disabled={it.disabled}
                     className={cx('w-full flex items-center gap-2.5 rounded-[11px] px-3 py-2 text-left text-[14px] font-medium hover:bg-fill1 disabled:opacity-40', it.danger && 'text-danger')}
@@ -129,7 +134,11 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: (open: () => 
                       it.onSelect()
                     }}
                   >
-                    <span className="w-4 grid place-items-center">{it.icon}</span>
+                    <span className="w-4 grid place-items-center">
+                      {it.checked === undefined ? it.icon : it.checked
+                        ? <SquareCheck size={16} aria-hidden className="text-accent-text" />
+                        : <Square size={16} aria-hidden className="text-text2" />}
+                    </span>
                     {it.label}
                   </button>
                 </div>

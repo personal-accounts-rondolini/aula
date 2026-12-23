@@ -5,6 +5,9 @@ import { dailyPlan, dueCardCount, dueMistakes, readiness, skillMastery } from '@
 import type { AssistantCalendarEvent } from '@engine/calendar'
 import type { AssistantRefKind } from '@shared/assistant/types'
 import type { JSONObject, JSONValue } from '@shared/ai/json'
+import { dataPositionID, positionalDataKind } from '@shared/schema/dataStructure'
+import { readDataStructure } from '@engine/content/data-structure'
+import { isJSONObject } from '@engine/base/json'
 import { encodeBlock, encodeExercise, orderedSkills, type Block, type Pack, type Skill, type SkillRef, type StudyProgress } from '@shared/schema'
 import type { AgentTool } from '../../ai/model'
 import type { PackStore } from '../../store/packStore'
@@ -12,6 +15,8 @@ import type { ToolEnv } from '../host'
 import { outError, outJSON, Schema, tool } from '../toolkit'
 import { courseArg, findCourse, findSkill, pct, unknownCourse } from './common'
 import { readMaterial, searchMaterials } from './research'
+import { visualHints } from '../../tools/sourceVisuals'
+import { calendarFocus } from './calendarFocus'
 
 const hasAttempts = (pack: Pack, p: StudyProgress): boolean => pack.skills.some((s) => (p.skills[s.id]?.attempts ?? 0) > 0)
 const skillMap = (store: PackStore, pack: Pack): Record<string, Skill> => Object.fromEntries(store.loadSkills(pack.skills.map((s) => s.id)).map((s) => [s.id, s]))
@@ -122,7 +127,7 @@ export function getCourseTool(env: ToolEnv): AgentTool {
       const loose = pack.skills.filter((s) => !pack.units.some((u) => u.skillIDs.includes(s.id))).map((s) => lessonSummary(s, prog, now))
       const o: JSONObject = {
         ok: true, course_id: pack.id, title: pack.title, subject: pack.subject, language: pack.language, units, lessons_without_unit: loose,
-        materials: pack.sources.slice(0, 40).map((m) => ({ source_id: m.id, title: m.title, kind: m.kind, pages: m.pages })), glossary_terms: pack.glossary.length, formula_groups: pack.formulaSheet.length
+        materials: pack.sources.slice(0, 40).map((m) => ({ source_id: m.id, title: m.title, kind: m.kind, pages: m.pages, trust: m.trust, ...visualHints(c.store, m) })), glossary_terms: pack.glossary.length, formula_groups: pack.formulaSheet.length
       }
       const exam = examJSON(pack, now, true)
       if (exam) o.exam = exam
@@ -156,13 +161,24 @@ export function namedParts(v: JSONValue, out: JSONObject[] = [], max = 80): JSON
   return out
 }
 
+/** El tutor ve las mismas posiciones que el alumno, incluso en apartados anidados de un ejercicio. */
+function tutorFigureData(raw: JSONObject): JSONObject {
+  if (raw.type === 'datastructure' && positionalDataKind(raw.kind) && Array.isArray(raw.nodes)) {
+    return { ...raw, nodes: raw.nodes.map((node, i) => isJSONObject(node) ? { ...node, id: dataPositionID(i) } : node) }
+  }
+  const visit = (v: JSONValue): JSONValue => Array.isArray(v) ? v.map(visit) : isJSONObject(v) ? tutorFigureData(v) : v
+  return Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, visit(value)]))
+}
+
 /** Un bloque para la IA: entero si es pequeño; si no, lo esencial y sus partes con nombre. */
 function blockForAI(b: Block): JSONObject {
-  const full = encodeBlock(b)
+  const full = tutorFigureData(encodeBlock(b))
   if (JSON.stringify(full).length <= 12_000) return full
   const o: JSONObject = { id: full.id ?? null, type: full.type ?? null }
   for (const k of ['title', 'alt', 'caption', 'kind', 'form']) if (typeof full[k] === 'string') o[k] = clip(full[k] as string, 400)
-  o.parts = namedParts(full)
+  o.parts = b.type === 'datastructure'
+    ? [...readDataStructure(b, 'en').partNames].map(([id, name]) => ({ id, name: clip(name, 160) }))
+    : namedParts(full)
   o.note = 'Large block: only its named parts are listed.'
   return o
 }
@@ -226,7 +242,7 @@ export function getExerciseTool(env: ToolEnv): AgentTool {
           const e = skill.exercises.find((x) => x.id === eid)
           if (e) {
             if (store.wasImported) env.trust.noteExternalContent()
-            return outJSON({ ok: true, course_id: store.id, skill_id: sid, exercise: encodeExercise(e) })
+            return outJSON({ ok: true, course_id: store.id, skill_id: sid, exercise: tutorFigureData(encodeExercise(e)) })
           }
         }
       }
@@ -304,7 +320,7 @@ export function withCitations(o: JSONObject): JSONObject {
       if (!title) return x
       return { ...x, cite: typeof x.page === 'number' ? `${title.replace(/\.(pdf|docx?|pptx?|txt|md)$/i, '')}, p. ${x.page}` : title.replace(/\.(pdf|docx?|pptx?|txt|md)$/i, '') }
     }),
-    tip: 'Answer the question in your own words from these passages and cite what you use with <cite>, labelled in the language of your reply: (Fuente: <cite>) in Spanish, (Source: <cite>) in English. Never invent a page.'
+    tip: 'Answer the question in your own words from these passages and cite what you use with <cite>, labelled in the language of your reply: (Fuente: <cite>) in Spanish, (Source: <cite>) in English, (Nguồn: <cite>) in Vietnamese. Never invent a page.'
   }
 }
 
@@ -355,13 +371,18 @@ function isExternalEvent(e: { source: string; id: string }): boolean {
   return e.source === 'platform' || e.id.startsWith('own:ics-')
 }
 
-export function calendarEventsTool(env: ToolEnv): AgentTool {
+export function calendarEventsTool(env: Pick<ToolEnv, 'calendar' | 'trust'>): AgentTool {
   return tool('calendar_events',
-    "The student's calendar in Aula: exams and dates of their courses, events they added and (if connected) the dates of their study platform. Default: from today to 30 days ahead.",
-    Schema.object([['from', Schema.string('ISO date, default today')], ['to', Schema.string('ISO date')], ['days_ahead', Schema.integer('instead of `to` (default 30, max 180)', 1, 180)]]),
+    "Read Aula events (courses, personal and connected calendars), or use focus to find possible uninterrupted study times. Nothing is booked.",
+    Schema.object([
+      ['from', Schema.string('ISO date or time, default today')], ['to', Schema.string('ISO date or time, exclusive for focus')],
+      ['days_ahead', Schema.integer('instead of to (default 30, max 180; for focus default 1, max 7 calendar days)', 1, 180)],
+      ['focus', Schema.integer('minutes, e.g. 45, for study gaps instead of listing events. Confirm actual availability.', 5, 720)]
+    ]),
     async (a) => {
       const cal = env.calendar
       if (!cal) return outError('The calendar is not available.')
+      if (a.v.focus !== undefined) return calendarFocus(cal, a)
       const today = new Date()
       const from = (a.string('from') ? parseDate(a.string('from')!) : undefined) ?? new Date(today.getFullYear(), today.getMonth(), today.getDate())
       const to = (a.string('to') ? parseDate(a.string('to')!) : undefined) ?? new Date(from.getTime() + Math.min(180, Math.max(1, a.int('days_ahead') ?? 30)) * 86_400_000)

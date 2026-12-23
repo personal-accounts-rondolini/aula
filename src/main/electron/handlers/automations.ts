@@ -164,8 +164,9 @@ export function register(): void {
   handle('automations.inbox', () => {
     const focus = center.pendingFocus
     center.pendingFocus = undefined
-    return { entries: center.inboxEntries(), unread: center.unread(), ...(focus ? { focus } : {}) }
+    return { entries: center.inboxEntries(), unread: center.unread(), reviewedAt: center.inboxReviewedAt(), ...(focus ? { focus } : {}) }
   })
+  handle('automations.reviewInbox', (args) => center.reviewInbox(Date.parse(isoDate(obj(args).through, 'último resultado'))))
   handle('automations.inboxCount', () => ({ unread: center.unread() }))
   handle('automations.markRead', (args) => {
     const a = obj(args)
@@ -207,6 +208,10 @@ export function register(): void {
   }))
   handle('automations.remove', (args) => guard(() => center.remove(text(obj(args).id, 'id', 200, false))))
   handle('automations.runNow', (args) => ({ started: center.runNow(text(obj(args).id, 'id', 200, false)) }))
+  handle('automations.stopRun', (args) => {
+    const a = obj(args)
+    return { stopped: center.stopRun(text(a.id, 'id', 200, false), text(a.runKey, 'runKey', 200, false)) }
+  })
   handle('automations.setProactive', (args) => guard(async () => {
     await center.patchProactive(proactivePatch(obj(args).patch))
     return center.snapshot()

@@ -5,8 +5,14 @@ import SwiftUI
 import UIKit
 #endif
 
+// Sobre el papel de Aula los textos pequeños también dan instrucciones.
+private extension Color {
+    static var supportingText: Color { Color.primary.opacity(0.68) }
+}
+
 struct RootView: View {
     let model: AppModel
+    @State private var showingServer = false
 
     var body: some View {
         GeometryReader { geo in
@@ -28,7 +34,7 @@ struct RootView: View {
                 .accessibilityHidden(!isReady)
 
                 if !isReady, model.showsConnectScreen {
-                    ConnectView(model: model)
+                    ConnectView(model: model) { showingServer = true }
                         .transition(.opacity)
                 }
             }
@@ -42,6 +48,7 @@ struct RootView: View {
         #else
         .preferredColorScheme(model.chromeDark.map { $0 ? .dark : .light })
         #endif
+        .sheet(isPresented: $showingServer) { ServerSheet() }
         .sheet(isPresented: Binding(get: { model.showingLicenses }, set: { model.showingLicenses = $0 })) {
             LicensesView { model.showingLicenses = false }
         }
@@ -78,6 +85,7 @@ struct RootView: View {
 /// único botón que toca y por qué paso va la conexión.
 struct ConnectView: View {
     let model: AppModel
+    let openServer: () -> Void
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -97,6 +105,9 @@ struct ConnectView: View {
                     content
                         .padding(.top, 2)
                         .frame(maxWidth: 460)
+                    Button(Texts.serverAction, action: openServer)
+                        .buttonStyle(QuietButton())
+                        .padding(.top, 12)
                     if model.hasDemo {
                         // sin Mac a mano (o antes de instalar nada): Aula de verdad, con un curso de ejemplo
                         Button(Texts.demoAction) { Task { await model.startDemo() } }
@@ -110,7 +121,7 @@ struct ConnectView: View {
                     if canSignOut {
                         Button(Texts.signOut) { model.askingSignOut = true }
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.supportingText)
                             .padding(.bottom, 8)
                     } else {
                         // quien llega sin Aula en el Mac: dónde se descarga
@@ -189,7 +200,7 @@ struct ConnectView: View {
         case .starting, .ready:
             VStack(spacing: 14) {
                 ProgressView()
-                Text(Texts.starting).font(.callout).foregroundStyle(.secondary)
+                Text(Texts.starting).font(.callout).foregroundStyle(Color.supportingText)
             }
             .padding(.top, 10)
         case .signIn(let url):
@@ -218,7 +229,7 @@ struct ConnectView: View {
                                 Circle().fill(aula.online ? Color.accentColor : Color.secondary.opacity(0.35)).frame(width: 8, height: 8)
                                 Text(aula.host).font(.body.weight(.medium))
                                 Spacer(minLength: 8)
-                                if !aula.online { Text(Texts.chooseOffline).font(.footnote).foregroundStyle(.secondary) }
+                                if !aula.online { Text(Texts.chooseOffline).font(.footnote).foregroundStyle(Color.supportingText) }
                             }
                             .padding(.horizontal, 16)
                             .frame(maxWidth: 360, minHeight: 48)
@@ -233,6 +244,67 @@ struct ConnectView: View {
             Message(title: Texts.failedTitle, text: why, footnote: nil) {
                 Button(Texts.retry) { Task { await model.tryAgain() } }.buttonStyle(BrickButton())
             }
+        }
+    }
+}
+
+/// El inicio OIDC y la biblioteca se quedan en Safari, sin pasar por la WebView ni por el nodo de Tailscale.
+private struct ServerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @AppStorage("aula.serverOrigin") private var saved = ""
+    @State private var address = ""
+    @State private var remember = false
+    @State private var page: URL?
+
+    var body: some View {
+        #if canImport(UIKit)
+        if let page {
+            SafariView(url: page) { dismiss() }.ignoresSafeArea()
+        } else {
+            form
+        }
+        #else
+        form
+        #endif
+    }
+
+    private var form: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(Texts.serverBody)
+                    TextField("https://ana.study.example:8443", text: $address)
+                        .autocorrectionDisabled()
+                        #if canImport(UIKit)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                    if !address.isEmpty, aulaServerOrigin(address) == nil {
+                        Text(Texts.serverInvalid).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Toggle(Texts.serverRemember, isOn: $remember)
+                    Button(Texts.serverOpen) {
+                        guard let url = aulaServerOrigin(address) else { return }
+                        saved = remember ? url.absoluteString : ""
+                        #if canImport(UIKit)
+                        page = url
+                        #else
+                        openURL(url)
+                        dismiss()
+                        #endif
+                    }
+                    .disabled(aulaServerOrigin(address) == nil)
+                }
+            }
+            .navigationTitle(Texts.serverAction)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(Texts.cancel) { dismiss() } }
+            }
+        }
+        .onAppear {
+            address = saved
+            remember = !saved.isEmpty
         }
     }
 }
@@ -262,7 +334,7 @@ struct MacInfo: View {
                     .font(.system(.title, design: .serif).weight(.medium))
                 Text(Texts.macBody)
                     .font(.body)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.supportingText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(Texts.macAddress)
@@ -299,14 +371,13 @@ private struct LegalLinks: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Button(Texts.privacyLink) { openURL(Legal.privacy) }
+            Button { openURL(Legal.privacy) } label: { Text(Texts.privacyLink).frame(minHeight: 44) }
             Text("·").accessibilityHidden(true)
-            Button(Texts.licensesLink) { model.showingLicenses = true }
+            Button { model.showingLicenses = true } label: { Text(Texts.licensesLink).frame(minHeight: 44) }
         }
         .buttonStyle(.plain)
         .font(.caption)
-        .foregroundStyle(.secondary)
-        .frame(minHeight: 28)
+        .foregroundStyle(Color.supportingText)
     }
 }
 
@@ -343,7 +414,7 @@ private struct Message<Action: View>: View {
                 }
             Text(text)
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.supportingText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             action().padding(.top, 14)
@@ -351,7 +422,7 @@ private struct Message<Action: View>: View {
                 // entera también en pantallas bajas (iPhone SE): encoge el dibujo, no la frase
                 Text(footnote)
                     .font(.footnote)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Color.supportingText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 4)
@@ -389,13 +460,13 @@ private struct Steps: View {
                             Circle().strokeBorder(n == current ? Color.accentColor : Color.primary.opacity(0.22), lineWidth: n == current ? 1.6 : 1)
                             Text("\(n)")
                                 .font(.system(.footnote, design: .serif).weight(.medium))
-                                .foregroundStyle(n == current ? Color.accentColor : Color.primary.opacity(0.45))
+                                .foregroundStyle(n == current ? Color.accentColor : Color.supportingText)
                         }
                     }
                     .frame(width: 26, height: 26)
                     Text(Texts.step(n))
                         .font(.caption)
-                        .foregroundStyle(n == current ? Color.primary : Color.primary.opacity(0.5))
+                        .foregroundStyle(n == current ? Color.primary : Color.supportingText)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -432,7 +503,7 @@ private struct DemoBar: View {
             Circle().fill(Color.accentColor).frame(width: 7, height: 7)
             Text(Texts.demoBar)
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.supportingText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 8)
@@ -523,7 +594,7 @@ private struct BrickButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(scheme == .dark ? Color(red: 0.17, green: 0.09, blue: 0.04) : .white)
+            .foregroundStyle(scheme == .dark ? Color(white: 0.08) : .white)
             .padding(.horizontal, 26)
             .frame(minHeight: 50)
             .background(Color.accentColor, in: Capsule())

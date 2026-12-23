@@ -54,15 +54,15 @@ describe('licencia y avisos (A6-P1-4, A6-P1-5)', () => {
   })
 
   it('README, CONTRIBUTING y THIRD_PARTY_NOTICES remiten a NOTICE.md y ya no dicen que el icono «no va incluido»', () => {
-    for (const f of ['README.md', 'README.es.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md']) expect(read(f), f).toContain('NOTICE.md')
+    for (const f of ['README.md', 'README.es.md', 'docs/GUIDE.md', 'docs/GUIDE.es.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md']) expect(read(f), f).toContain('NOTICE.md')
     expect(read('README.md')).not.toMatch(/aren't included/)
     expect(read('README.es.md')).not.toMatch(/no van incluidos/)
     expect(read('CONTRIBUTING.md')).not.toMatch(/aren't covered by the license as trademarks/)
   })
 
   it('la AGPL pide OFRECER el código a quien recibe la versión, no publicarlo para todos (A6-P2-13)', () => {
-    expect(read('README.md')).toMatch(/you must offer them\s+its complete source code/)
-    expect(read('README.es.md')).toMatch(/tienes que ofrecerles su código completo/)
+    expect(read('docs/GUIDE.md')).toMatch(/you must offer them\s+its complete source code/)
+    expect(read('docs/GUIDE.es.md')).toMatch(/tienes que ofrecerles su código completo/)
     expect(read('README.md')).toMatch(/AGPL-3\.0-only/)
   })
 
@@ -87,7 +87,65 @@ describe('licencia y avisos (A6-P1-4, A6-P1-5)', () => {
 })
 
 describe('README coherente con la release (A6-P2-7, A6-P2-19)', () => {
-  // el corto está ahora en docs/FEATURES*.md (el README se quedó con la demo de 90 s)
+  it('las demos usan su idioma, ofrecen descarga y tienen alternativas sin movimiento', () => {
+    for (const lang of ['en', 'es']) {
+      const md = read(lang === 'es' ? 'README.es.md' : 'README.md')
+      // Some GitHub clients show the raw attachment URL instead of an embedded player.
+      expect(md).not.toContain('github.com/user-attachments/')
+      expect(md).not.toMatch(/^https?:\/\/\S+\s*$/m)
+      const demo = `https://luumlabs.github.io/aula/clips/demo-${lang}.mp4`
+      const preview = `docs/media/landing/gallery/demo-${lang}.jpg`
+      expect(md).toContain(`<a href="${demo}"><img src="${preview}"`)
+      expect(md).toContain(`<a href="${demo}">▶ ${lang === 'es' ? 'Ver demo' : 'Watch demo'}</a>`)
+      expect(statSync(join(ROOT, preview)).size).toBeGreaterThan(0)
+      const video = `docs/media/demo/aula-${lang}.mp4`
+      expect(md).toContain(`/raw/main/${video}`)
+      const mp4 = readFileSync(join(ROOT, video))
+      expect(mp4.toString('ascii', 4, 8)).toBe('ftyp')
+      expect(mp4.length).toBeLessThan(10_000_000)
+      const pictures = md.match(/<picture>[\s\S]*?<\/picture>/g) ?? []
+      // A bare multiline link lets GFM close the picture before its source and image.
+      const blocks = md.match(/<p align="center">[\s\S]*?<\/p>/g) ?? []
+      for (const picture of pictures) expect(blocks.some(block => block.includes(picture))).toBe(true)
+      const gallery = ['recording', 'course', 'quiz', 'cards', 'exam', 'day', 'garden', 'studio', 'spin', 'plot', 'paper', 'progress', 'memory']
+        .map(name => `gallery/${name}-${lang}`)
+      for (const name of ['arch', `solar-${lang}`, `recall-${lang}`, `intuition-${lang}`, `lab-${lang}`, ...gallery]) {
+        const gif = `docs/media/landing/${name}.gif`
+        const still = 'docs/media/landing/' + (name === 'arch' ? 'icon-176.png' : name + (name.startsWith('lab-') ? '.png' : '.jpg'))
+        const block = pictures.find(p => p.includes(gif)) ?? ''
+        expect(block, name).toContain('prefers-reduced-motion: reduce')
+        expect(block, name).toContain(`srcset="${still}"`)
+        expect(block, name).toMatch(/alt="[^"]+"/)
+        expect(statSync(join(ROOT, still)).size).toBeGreaterThan(0)
+        const animation = readFileSync(join(ROOT, gif))
+        expect(animation.length).toBeLessThan(4_000_000)
+        expect(animation.toString('ascii', 0, 3)).toBe('GIF')
+      }
+    }
+  })
+
+  it('cada captura de la galería se amplía en su idioma y los GIF enlazan a secciones existentes', () => {
+    for (const lang of ['en', 'es']) {
+      const suffix = lang === 'es' ? '.es' : ''
+      const md = read(`README${suffix}.md`)
+      const path = `docs/GALLERY${suffix}.md`
+      const gallery = read(path)
+      const images = [...gallery.matchAll(/<a href="([^"]+)"><img src="\1" width="100%" alt="[^"]+">/g)]
+      expect(new Set(images.map(match => match[1])).size).toBe(32)
+      expect(md).toContain(`href="${path}"`)
+      for (const [, image] of images) {
+        expect(image.split('.')[0]).toMatch(new RegExp(`-${lang}$`))
+        expect(statSync(join(ROOT, 'docs', image)).size).toBeGreaterThan(0)
+      }
+      for (const [name, slug] of Object.entries({ day: 'plan', paper: 'paper', progress: 'review', memory: 'memory', spin: 'science', plot: 'science' })) {
+        expect(gallery).toContain(`<a name="${slug}"></a>`)
+        const link = `href="${path}#${slug}"><picture>`
+        expect(md.split(link).slice(1).some(block => block.split('</picture>')[0].includes(`/${name}-${lang}.gif`))).toBe(true)
+      }
+    }
+  })
+
+  // El corto original se conserva en docs/FEATURES*.md.
   it('el corto no descarga el máster de 256 MB: enlaza al corte web y dice cuánto pesa', () => {
     for (const f of ['docs/FEATURES.md', 'docs/FEATURES.es.md']) {
       const md = read(f)
@@ -98,12 +156,12 @@ describe('README coherente con la release (A6-P2-7, A6-P2-19)', () => {
     }
   })
 
-  it('la versión de Node del README y de CONTRIBUTING es la que piden las herramientas (package.json → engines)', () => {
+  it('la versión de Node de la guía y de CONTRIBUTING es la que piden las herramientas (package.json → engines)', () => {
     const engines = (JSON.parse(read('package.json')) as { engines: { node: string } }).engines.node
-    expect(engines).toBe('^20.19.0 || >=22.12.0')
-    expect(read('README.md')).toMatch(/Node\.js 22\.12 or later/)
-    expect(read('README.es.md')).toMatch(/Node\.js 22\.12 o posterior/)
-    expect(read('CONTRIBUTING.md')).toMatch(/Node\.js 22\.12 or later \(20\.19 or later also works\)/)
+    expect(engines).toBe('>=22.12.0')
+    expect(read('docs/GUIDE.md')).toMatch(/Node\.js 22\.12 or later/)
+    expect(read('docs/GUIDE.es.md')).toMatch(/Node\.js 22\.12 o posterior/)
+    expect(read('CONTRIBUTING.md')).toMatch(/Node\.js 22\.12 or later/)
   })
 })
 
@@ -121,11 +179,11 @@ describe('la .deb de Linux y el código de cada versión (A6-P1-3, A6-P2-14)', (
 
   it('README, instalación, notas y plantilla cuentan lo mismo de la .deb, y lo que de verdad hace', () => {
     expect(read(`docs/release-notes/${version}.md`)).toContain(deb)
-    // el README y docs/INSTALL*.md nombran los archivos con <version>/<versión>, así una versión nueva no los deja viejos
+    // la guía y docs/INSTALL*.md nombran los archivos con <version>/<versión>, así una versión nueva no los deja viejos
     const named = { en: deb.replace(version, '<version>'), es: deb.replace(version, '<versión>') }
-    for (const f of ['README.md', 'docs/INSTALL.md']) expect(read(f), f).toContain(named.en)
-    for (const f of ['README.es.md', 'docs/INSTALL.es.md']) expect(read(f), f).toContain(named.es)
-    for (const f of ['README.md', 'README.es.md', 'docs/INSTALL.md', 'docs/INSTALL.es.md']) {
+    for (const f of ['docs/GUIDE.md', 'docs/INSTALL.md']) expect(read(f), f).toContain(named.en)
+    for (const f of ['docs/GUIDE.es.md', 'docs/INSTALL.es.md']) expect(read(f), f).toContain(named.es)
+    for (const f of ['README.md', 'README.es.md', 'docs/GUIDE.md', 'docs/GUIDE.es.md', 'docs/INSTALL.md', 'docs/INSTALL.es.md']) {
       expect(read(f), f).not.toMatch(/Aula-(Setup-)?\d+\.\d+\.\d+/)
     }
     expect(read('.github/ISSUE_TEMPLATE/bug_report.yml')).toContain('Linux (.deb)')

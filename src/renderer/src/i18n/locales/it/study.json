@@ -16,7 +16,10 @@
     "home": "Inizio",
     "notFound": "Corso non trovato",
     "loadError": "Impossibile aprire il corso",
-    "loadErrorBody": "Riprova tra un momento."
+    "loadErrorBody": "Riprova tra un momento.",
+    "unsaved": "I progressi non sono ancora stati salvati",
+    "unsavedBody": "Le tue modifiche sono ancora in questa finestra. Prova a salvare di nuovo prima di chiudere Aula.",
+    "retrySave": "Riprova"
   },
   "chrome": {
     "exit": "Esci (Esc)",
@@ -404,7 +407,13 @@
     "statAgain": "ancora",
     "tomorrow_one": "Domani ti aspetta {{count}} flashcard.",
     "tomorrow_other": "Domani ti aspettano {{count}} flashcard.",
-    "tomorrowNone": "Domani non ti aspetta nessuna flashcard."
+    "tomorrowNone": "Domani non ti aspetta nessuna flashcard.",
+    "studyFigure": "Figura di studio.",
+    "markedFigure": "La regione contrassegnata si trova al {{x}}% da sinistra e al {{y}}% dall’alto.",
+    "continue_one": "Ripassa la flashcard rimasta",
+    "continue_other": "Continua con {{count}} flashcard rimaste",
+    "later_one": "Una flashcard tornerà più tardi oggi.",
+    "later_other": "{{count}} flashcard torneranno più tardi oggi."
   },
   "exam": {
     "title": "Simulazione",

@@ -3,8 +3,12 @@
 // Además: rellenos rayados con papel debajo, la línea a mano (objetos siempre; el dibujo entero si se pide), elementos que
 // se mueven (un transform por elemento en cada fotograma, la geometría no se recalcula), pasos (etapas que aparecen, lo
 // destacado rodeado en ladrillo y el resto atenuado) y las partes con nombre marcadas para «marcar y preguntar».
+import { stopMotion } from '@renderer/design/paint/frames'
+import { drawingMolecule } from '@engine/drawing/molecule'
 import { memo, useEffect, useId, useMemo, useRef, useLayoutEffect, type CSSProperties, type RefObject } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { drawingPointMarkers, pointMarkerStages } from '@shared/schema/drawingPoints'
+import { updatePointMarkers } from '@engine/drawing/pointMarkers'
 import type { DrawItem } from '@shared/schema/common'
 import { RichText } from '@renderer/lib/RichText'
 import { useTheme } from '@renderer/design'
@@ -69,6 +73,7 @@ const transformOf = (fr: ItemFrame | undefined): string | undefined =>
 
 /** Cómo ve el estudiante un elemento (su nombre, su etiqueta o su texto); sin nada, no es una parte con nombre. */
 export function askLabel(it: DrawItem, onlyVisible = false): string | undefined {
+  if (it.kind === 'molecule' && !drawingMolecule(it.smiles).depiction) return undefined
   const s = (onlyVisible ? undefined : it.name) ?? it.label ?? (it.kind === 'text' ? it.text : undefined)
   return s && s.trim() ? s.trim().slice(0, 200) : undefined
 }
@@ -83,13 +88,13 @@ function paperBehind(el: HTMLElement, dark: boolean): string | undefined {
     const bg = getComputedStyle(p).backgroundColor
     if (!bg || bg === 'transparent' || /rgba\(.*,\s*0\)$/.test(bg)) continue
     if (!p.classList.contains('paper-grain')) return bg
-    return dark ? `color-mix(in oklab, ${bg} 97%, rgb(255 240 219))` : `color-mix(in oklab, ${bg} 95%, rgb(84 64 43))`
+    return dark ? `color-mix(in oklab, ${bg} 99.6%, white)` : `color-mix(in oklab, ${bg} 99.3%, #444)`
   }
   return undefined
 }
 
 export const DrawingCanvas = memo(function DrawingCanvas({
-  items, W, H, pixelWidth, animate, play = true, textScale = 1, className, frame, show, focus, hand = false, seed = 'drawing', askParts = false, label, exportRef
+  items: inputItems, W, H, pixelWidth, animate, play = true, textScale = 1, className, frame, show, focus, hand = false, seed = 'drawing', askParts = false, label, exportRef
 }: DrawingCanvasProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const fonts = useFontsReady()
@@ -100,10 +105,16 @@ export const DrawingCanvas = memo(function DrawingCanvas({
   // unidades del lienzo que ocupa un px de texto (para colocar las etiquetas automáticas); redondeado: no se recoloca a cada px
   const unitsPerPx = Math.round((textK / k) * 50) / 50
   const measureCtx = useMemo((): ShapeContext => ({ measure: (text, size) => canvasMeasure(text, size, false), unitsPerPx }), [unitsPerPx])
-  const prepared = useMemo(
+  const markers = useMemo(() => drawingPointMarkers(inputItems), [inputItems])
+  const items = useMemo(() => pointMarkerStages(inputItems, markers), [inputItems, markers])
+  const base = useMemo(
     () => prepareDrawingLayout(items, W, H, measureCtx, hand, seed),
     [items, W, H, measureCtx, fonts, hand, seed] // eslint-disable-line react-hooks/exhaustive-deps
   )
+  const prepared = useMemo(() => {
+    const shapes = updatePointMarkers(items, markers, base.shapes, frame, W, H, measureCtx)
+    return shapes === base.shapes ? base : { ...base, shapes }
+  }, [items, markers, base, frame, W, H, measureCtx])
   const { shapes, order, handD } = prepared
   const hatches = useMemo(() => {
     const colors = new Set<string>()
@@ -130,7 +141,10 @@ export const DrawingCanvas = memo(function DrawingCanvas({
   const dimStyle = (i: number): CSSProperties => ({ opacity: dimmed(i) ? dim : 1, transition: 'opacity 300ms ease' })
   const ink = (i: number): { 'data-ask-part'?: string; 'data-ask-label'?: string } => {
     if (!askParts) return {}
-    const label = askLabel(items[i], askParts === 'visible')
+    const item = items[i]
+    const label = item.showValue && markers.has(i)
+      ? askLabel({ ...item, label: shapes[i].labels[0]?.text }, askParts === 'visible')
+      : askLabel(item, askParts === 'visible')
     return label ? { 'data-ask-part': items[i].id ?? `item-${i}`, 'data-ask-label': label } : {}
   }
   // el papel de los objetos y los rayados, el mismo que el del fondo (se mira al montar y al cambiar de tema)
@@ -159,7 +173,7 @@ export const DrawingCanvas = memo(function DrawingCanvas({
   return (
     <div ref={box} className={className} style={{ position: 'absolute', inset: 0 }} {...(label ? { 'data-ask-canvas': '' } : {})}>
       <div role={label ? 'img' : undefined} aria-label={label} style={{ position: 'absolute', inset: 0 }}>
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, overflow: 'visible' }} aria-hidden>
+        <svg data-mark-svg="" viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, overflow: 'visible' }} aria-hidden>
           {hatches.size > 0 && (
             <defs>
               {[...hatches].map(([c, id]) => (
@@ -196,11 +210,12 @@ export const DrawingCanvas = memo(function DrawingCanvas({
               return (
                 <motion.div
                   key={`${i}-${j}`}
+                  data-mark-label=""
                   className="viz-label absolute whitespace-nowrap font-medium pointer-events-none"
                   style={{
                     left: `${(lx / W) * 100}%`,
                     top: `${(ly / H) * 100}%`,
-                    fontSize: l.size * textK,
+                    fontSize: l.size * (l.canvasSize ? k : textK),
                     lineHeight: 1.2,
                     color: vizColor(l.color, 'var(--text)'),
                     translateX: l.anchor === 'left' ? '0%' : l.anchor === 'right' ? '-100%' : '-50%',
@@ -250,7 +265,7 @@ function Leader({ l, animate, run, delay }: { l: [number, number, number, number
 const ShapeView = memo(function ShapeView({ shape, hand, delay, animate, run, hatches, dark }: { shape: DrawShape; hand?: Array<string | undefined>; delay: number; animate: boolean; run: boolean; hatches: ReadonlyMap<string, string>; dark: boolean }) {
   return (
     <g>
-      {shape.paths.map((p, i) => <PathView key={i} p={p} d={hand?.[i] || p.d} delay={delay} animate={animate} run={run} hatches={hatches} dark={dark} />)}
+      {shape.paths.map((p, i) => <PathView key={i} p={p} d={hand?.[i] || p.d} delay={delay + (p.hand ? Math.min(i, 5) * 0.055 : 0)} animate={animate} run={run} hatches={hatches} dark={dark} />)}
       {shape.heads.map((h, i) => {
         const color = vizColor(h.color, 'var(--text)')
         if (!animate) return <path key={`h${i}`} d={h.d} fill={color} />
@@ -266,6 +281,10 @@ function PathView({ p, d, delay, animate, run, hatches, dark }: { p: DrawPath; d
   // en oscuro, las aguadas de los objetos sobre papel oscuro se cargan algo más (si no, quedan turbias)
   const base = p.fill?.opacity ?? 0
   const fillOpacity = dark && p.hand && p.paper && !p.fill?.hatch && base < 0.6 ? Math.min(0.85, base * 1.6) : base
+  // Las aguadas reforzadas de noche conservan más tinta, también en los monitores de alto contraste.
+  const texture = p.fill && !p.fill.hatch && base < 1 && fill !== PAPER
+    ? dark ? 'aula-pigment-data' : 'aula-pigment'
+    : undefined
   // un relleno a mano va algo desplazado de su línea, como un color fuera de registro
   const offset = p.hand && !p.fill?.hatch ? 'translate(0.7 0.9)' : undefined
   // papel debajo (rayados y objetos): lo que queda detrás no se transparenta
@@ -284,11 +303,11 @@ function PathView({ p, d, delay, animate, run, hatches, dark }: { p: DrawPath; d
     return (
       <>
         {paper && <path d={d} fill={PAPER} stroke="none" transform={offset} />}
-        <path {...common} fillOpacity={fillOpacity} />
+        <path {...common} className={texture} fillOpacity={fillOpacity} />
       </>
     )
   }
-  const fadeIn = (at: number, duration: number) => ({ initial: { opacity: 0 }, animate: run ? { opacity: 1 } : undefined, transition: { duration, delay: at } })
+  const fadeIn = (at: number, duration: number) => ({ initial: { opacity: 0 }, animate: run ? { opacity: 1 } : undefined, transition: { duration, delay: at, ease: stopMotion(duration * 1000) } })
   // La transparencia del relleno va SIEMPRE como atributo fijo y lo que se anima es la opacidad: si un padre salta
   // la entrada (AnimatePresence initial={false}) antes de que el lienzo se vea, el relleno queda translúcido como
   // se pidió y no opaco (sin fill-opacity, el navegador pinta el relleno al 100 %).
@@ -297,21 +316,21 @@ function PathView({ p, d, delay, animate, run, hatches, dark }: { p: DrawPath; d
     return (
       <>
         {paper && <motion.path d={d} fill={PAPER} stroke="none" {...fadeIn(delay, 0.4)} />}
-        <motion.path {...common} fillOpacity={fillOpacity} {...fadeIn(delay, 0.4)} />
+        <motion.path {...common} className={texture} fillOpacity={fillOpacity} {...fadeIn(delay, 0.4)} />
       </>
     )
   }
   return (
     <g>
       {paper && <motion.path d={d} fill={PAPER} stroke="none" transform={offset} {...fadeIn(delay + DRAW * 0.7, 0.45)} />}
-      {fill !== 'none' && <motion.path d={d} stroke="none" fill={fill} fillOpacity={fillOpacity} transform={offset} {...fadeIn(delay + DRAW * 0.7, 0.45)} />}
+      {fill !== 'none' && <motion.path className={texture} d={d} stroke="none" fill={fill} fillOpacity={fillOpacity} transform={offset} {...fadeIn(delay + DRAW * 0.7, 0.45)} />}
       {stroke !== 'none' && (
         <motion.path
           {...common}
           fill="none"
           initial={{ pathLength: 0 }}
           animate={run ? { pathLength: 1 } : undefined}
-          transition={{ duration: DRAW, delay, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: DRAW, delay, ease: stopMotion(DRAW * 1000) }}
         />
       )}
     </g>

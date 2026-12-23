@@ -147,6 +147,9 @@ describe('propietario (Aula como servidor)', () => {
     // sin acotar: la clave y la dirección pasan tal cual (un dispositivo normal no puede ni pedirlo)
     expect(remoteCall('ai.configure', { providerId: 'custom', baseURL: 'https://x.example/v1', key: 'k' }, { owner: true })).toEqual({ verdict: 'allow', args: { providerId: 'custom', baseURL: 'https://x.example/v1', key: 'k' } })
     expect(remoteCall('ai.configure', { providerId: 'custom', baseURL: 'https://x.example/v1' }).verdict).toBe('deny')
+    expect(remoteCall('memory.preview', { query: 'practice' }).verdict).toBe('allow')
+    expect(remoteCall('memory.personalizeCourses', { enabled: true }).verdict).toBe('deny')
+    expect(remoteCall('memory.personalizeCourses', { enabled: true }, { owner: true }).verdict).toBe('allow')
     expect(remoteCall('settings.update', { privacy: { telemetry: false } }, { owner: true }).verdict).toBe('allow')
     expect(remoteCall('settings.update', { privacy: { telemetry: false } }).verdict).toBe('deny')
     expect(remoteCall('remote.startPairing', { owner: true }).verdict).toBe('deny')
@@ -252,7 +255,7 @@ describe('qué puede pedir un dispositivo', () => {
       expect(remoteVerdict(m), m).toBe('allow')
   })
   it('lo de Ajustes que se usa a diario: ver las IA listas y sus modelos, y añadir, corregir o pausar la memoria', () => {
-    for (const m of ['ai.status', 'ai.choices', 'ai.models', 'memory.list', 'memory.status', 'memory.add', 'memory.edit', 'memory.pause', 'app.info', 'automations.snapshot'])
+    for (const m of ['ai.status', 'ai.readInk', 'ai.choices', 'ai.models', 'memory.list', 'memory.status', 'memory.add', 'memory.edit', 'memory.pause', 'app.info', 'automations.snapshot'])
       expect(remoteVerdict(m), m).toBe('allow')
   })
   it('el aviso de la IA de terceros: verlo y aceptarlo (también un propietario)', () => {
@@ -285,7 +288,7 @@ describe('qué puede pedir un dispositivo', () => {
       ['general', 'contentWidth', ['normal', 'wide', 'full']],
       ['general', 'motion', ['system', 'full', 'reduced']],
       ['general', 'name', ['', 'Ana', 'x'.repeat(80)]],
-      ['general', 'language', ['system', 'es', 'en']],
+      ['general', 'language', ['system', 'es', 'en', 'zh-CN']],
       ['general', 'reminders', [true, false]],
       ['general', 'reminderTime', ['00:00', '18:30', '23:59']],
       ['persistent', 'enabled', [true, false]],
@@ -539,6 +542,10 @@ describe('lo que recibe el dispositivo', () => {
     }
     expect(remoteCall('agents.codexLogin', { deviceAuth: true }, { manageAI: true })).toEqual({ verdict: 'allow', args: { deviceAuth: true } })
     expect(remoteCall('agents.codexLogin', undefined, { manageAI: true }).verdict).toBe('deny')
+    const lmSettings = { ai: { lmStudioSequential: true, lmStudioCompact: false } }
+    expect(remoteCall('settings.update', lmSettings, { manageAI: true })).toEqual({ verdict: 'allow', args: lmSettings })
+    expect(remoteCall('settings.update', lmSettings).verdict).toBe('deny')
+    expect(remoteCall('settings.update', { ai: { lmStudioSequential: 'yes' } }, { manageAI: true }).verdict).toBe('deny')
     expect(remoteCall('settings.update', { ai: { dailyBudgetUSD: 5 } }, { manageAI: true })).toEqual({ verdict: 'allow', args: { ai: { dailyBudgetUSD: 5 } } })
     expect(remoteCall('settings.update', { ai: { activeProvider: 'openai' } }, { manageAI: true }).verdict).toBe('deny')
     expect(remoteCall('settings.update', { data: { memory: false } }, { manageAI: true }).verdict).toBe('deny')

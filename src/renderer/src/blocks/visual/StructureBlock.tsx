@@ -5,6 +5,7 @@
 // reacciones llevan «+» y su flecha. Al imprimir, quieto. Si la SMILES no se lee, una ficha con el motivo y la fórmula.
 // En el enunciado de un ejercicio sin resolver no dice lo que se pregunta: ni título, ni fórmula, ni masa molar, ni los
 // nombres de los grupos (los que reconoce Aula no se buscan), ni el recorrido.
+import { stopMotion } from '@renderer/design/paint/frames'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'motion/react'
@@ -15,10 +16,12 @@ import type { StructureStyle } from '@shared/schema/structure'
 import { ALL_ELEMENTS, localizedElementName } from '@engine/chem/elements'
 import { smilesErrorMessage } from '@engine/chem/smiles-messages'
 import type { SmilesMolecule } from '@engine/chem/smiles'
+import { wedgePath } from '@engine/chem/tetrahedral'
 import type { Depiction, DepictLabel } from '@engine/chem/structure-depict'
 import { RichText } from '@renderer/lib/RichText'
 import { captureFigure } from '@renderer/lib/figureExport/snapshot'
 import { FigureExportAction } from '@renderer/lib/figureExport/FigureExportAction'
+import { useAskTrigger } from '../ask/AskLayer'
 import type { BlockProps } from '../types'
 import { StepScrubber } from './DiagramBlock'
 import { arrowPaths, clusters, formulaCe, handStroke, ringPath, shownGroups, stepAtoms, structureView, type ShownGroup } from './lib/structureView'
@@ -111,8 +114,12 @@ export default function StructureBlock({ block, ctx }: BlockProps<BlockOf<'struc
     return (
       <section className="flex flex-col gap-3" style={ink} aria-label={[title, t('structure.broken')].filter(Boolean).join('. ')}>
         <StructureHeader eyebrow={t('structure.eyebrow')} title={title} />
-        <BrokenCard error={view.ok ? undefined : smilesErrorMessage(view.error, lang.startsWith('es') ? 'es' : lang.startsWith('it') ? 'it' : 'en')} smiles={block.smiles} formula={inPrompt ? undefined : block.formula} />
-        <Caption text={block.caption} />
+        {inPrompt ? <UnavailablePromptDrawing /> : (
+          <>
+            <BrokenCard error={view.ok ? undefined : smilesErrorMessage(view.error, lang.startsWith('es') ? 'es' : lang.startsWith('it') ? 'it' : 'en')} smiles={block.smiles} formula={block.formula} />
+            <Caption text={block.caption} />
+          </>
+        )}
       </section>
     )
   }
@@ -151,7 +158,7 @@ export default function StructureBlock({ block, ctx }: BlockProps<BlockOf<'struc
             items={view.styles.map((st) => ({ id: st, label: t(`structure.styles.${st}`) }))}
             onChange={(st) => { setStyle(st); ctx.onInteract?.(block.id, 'structure-style') }}
           />)}
-          <FigureExportAction kind="structure" captureSvg={(signal) => {
+          <FigureExportAction kind="structure" captureSvg={(signal, receive) => {
             const context = viewRef.current
             if (!context) return Promise.reject(new Error('Structure drawing is unavailable'))
             return captureFigure((portableMeasure) => {
@@ -163,7 +170,7 @@ export default function StructureBlock({ block, ctx }: BlockProps<BlockOf<'struc
                 dark={dark} groups={groups} groupColor={groupColor} groupLabel={groupLabel}
                 active={active} activeSet={activeSet} hover={null} setHover={() => undefined}
                 animate={false} run seed={block.id} atomAsk={() => ''} portable />
-            }, context, signal)
+            }, context, signal, receive)
           }} />
         </> : undefined}
       />
@@ -219,6 +226,14 @@ export default function StructureBlock({ block, ctx }: BlockProps<BlockOf<'struc
           )}
         </div>
       </div>
+      {d.bonds.some(b => b.wedge) && <p className="t-footnote text-text2">
+        {t('structure.wedges')}
+        <span className="sr-only">{d.bonds.flatMap(b => b.wedge ? [
+          t(b.wedge.kind === 'solid' ? 'structure.bondToward' : 'structure.bondAway', {
+            center: b.wedge.center + 1, ligand: (b.wedge.center === b.a ? b.b : b.a) + 1
+          })
+        ] : []).join(' ')}</span>
+      </p>}
       {groups.length > 0 && !inPrompt && (
         <GroupChips groups={groups} groupColor={groupColor} groupLabel={groupLabel} active={step === null ? activeGroup : null} onPick={pickGroup} printing={printing} />
       )}
@@ -367,10 +382,13 @@ export function StructureDrawing({ d, mol, width, height, dark, groups, groupCol
           const delay = drawAt.get(b.index) ?? 0
           return (
             <g key={b.index} opacity={dimmed(on)} style={fade}>
-              {b.segments.map((seg, k) => {
+              {b.wedge ? (
+                <path d={wedgePath(b, d.bondPx)} data-stereo={b.wedge.kind} fill={b.wedge.kind === 'solid' ? 'var(--text)' : 'none'}
+                  stroke={b.wedge.kind === 'hashed' ? 'var(--text)' : 'none'} strokeWidth={1.2} />
+              ) : b.segments.map((seg, k) => {
                 const common = { d: handStroke(seg, b.index * 7 + k), fill: 'none', stroke: 'var(--text)', strokeWidth: 1.6, strokeLinecap: 'round' as const }
                 if (!animate) return <path key={k} {...common} />
-                return <motion.path key={k} {...common} initial={{ pathLength: 0 }} animate={run ? { pathLength: 1 } : undefined} transition={{ duration: 0.3, delay: delay + k * 0.07, ease: [0.4, 0, 0.2, 1] }} />
+                return <motion.path key={k} {...common} initial={{ pathLength: 0 }} animate={run ? { pathLength: 1 } : undefined} transition={{ duration: 0.3, delay: delay + k * 0.07, ease: stopMotion(500) }} />
               })}
             </g>
           )
@@ -382,7 +400,7 @@ export function StructureDrawing({ d, mol, width, height, dark, groups, groupCol
           const path = `M${c.cx + r} ${c.cy} A${r} ${r} 0 1 1 ${c.cx - r} ${c.cy} A${r} ${r} 0 1 1 ${c.cx + r} ${c.cy}`
           const common = { d: path, fill: 'none', stroke: 'var(--text)', strokeWidth: 1.4, strokeLinecap: 'round' as const, opacity: on ? 0.9 : 0.3 }
           if (!animate) return <path key={k} {...common} />
-          return <motion.path key={k} {...common} initial={{ pathLength: 0 }} animate={run ? { pathLength: 1 } : undefined} transition={{ duration: 0.55, delay: end + k * 0.12, ease: [0.4, 0, 0.2, 1] }} style={fade} />
+          return <motion.path key={k} {...common} initial={{ pathLength: 0 }} animate={run ? { pathLength: 1 } : undefined} transition={{ duration: 0.55, delay: end + k * 0.12, ease: stopMotion(500) }} style={fade} />
         })}
         {/* símbolos de la reacción */}
         {d.symbols.map((sy, k) => {
@@ -429,7 +447,7 @@ export function StructureDrawing({ d, mol, width, height, dark, groups, groupCol
           ) : (
             <motion.path key={p} d={p} fill="none" stroke="var(--pigment-brick, var(--accent))" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"
               initial={animate ? { pathLength: 0, opacity: 1 } : false} animate={{ pathLength: 1, opacity: 1 }} exit={{ opacity: 0 }}
-              transition={{ duration: animate ? 0.5 : 0, delay: animate ? k * 0.12 : 0, ease: [0.4, 0, 0.2, 1] }} />
+              transition={{ duration: animate ? 0.5 : 0, delay: animate ? k * 0.12 : 0, ease: stopMotion(500) }} />
           ))}
         </AnimatePresence>
         {/* zonas para pasar el ratón (y el contrato «marca y pregunta al tutor») */}
@@ -571,8 +589,14 @@ function StepsBar({ steps, step, onGo, onAll, reduced }: { steps: { md: string }
 
 // MARK: Sin dibujo
 
+/** An unsolved question can use the original SMILES, name or caption as its answer. */
+function UnavailablePromptDrawing() {
+  useAskTrigger(false)
+  return <BrokenCard />
+}
+
 /** Ficha tranquila cuando la SMILES no se puede leer: el motivo, la SMILES y, si la hay, la fórmula. */
-function BrokenCard({ error, smiles, formula }: { error?: string; smiles: string; formula?: string }) {
+function BrokenCard({ error, smiles, formula }: { error?: string; smiles?: string; formula?: string }) {
   const { t } = useTranslation('visual')
   return (
     <div className={cx(canvasWell, 'grid place-items-center text-center px-6 py-8')} data-structure-broken>

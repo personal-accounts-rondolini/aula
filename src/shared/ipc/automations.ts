@@ -11,7 +11,9 @@ declare module './contract' {
     /** Todo lo que enseña la pantalla: automatizaciones, «Aula siempre activa», salud, presupuesto y lo próximo. */
     'automations.snapshot': { args: void; result: AutomationsSnapshot }
     /** La bandeja entera (la interfaz filtra y agrupa). `focus`: la novedad que pidió abrir una notificación. */
-    'automations.inbox': { args: void; result: { entries: InboxEntry[]; unread: number; focus?: string } }
+    'automations.inbox': { args: void; result: { entries: InboxEntry[]; unread: number; focus?: string; reviewedAt?: ISODate } }
+    /** Cierra el repaso hasta el último resultado mostrado, sin marcar mensajes como leídos. */
+    'automations.reviewInbox': { args: { through: ISODate }; result: void }
     /** Lo no leído (barra lateral). */
     'automations.inboxCount': { args: void; result: { unread: number } }
     'automations.markRead': { args: { ids: string[]; read?: boolean }; result: { changed: string[] } }
@@ -32,6 +34,8 @@ declare module './contract' {
     'automations.remove': { args: { id: string }; result: void }
     /** «Ejecutar ahora» (no espera al resultado: llega por 'automations.changed'). */
     'automations.runNow': { args: { id: string }; result: { started: boolean } }
+    /** Detiene solo esta pasada, aunque en otra ventana ya haya empezado la siguiente. */
+    'automations.stopRun': { args: { id: string; runKey: string }; result: { stopped: boolean } }
     /** Cambia «Aula siempre activa» (rutinas, horas, silencio, avisos, estilo…). */
     'automations.setProactive': { args: { patch: Partial<ProactiveSettings> }; result: AutomationsSnapshot }
     /** Pausa todo hasta una fecha (`null` = reanudar). */
