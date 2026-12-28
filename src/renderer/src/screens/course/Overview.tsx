@@ -2,10 +2,10 @@
 // y lo que toca ahora a la izquierda; el examen (la única tarjeta con pigmento y la que flota) a la derecha, a la misma altura;
 // debajo, a todo lo ancho, el mapa del curso por unidades, con el dominio de cada tema en una barra fina con la tinta del curso
 // y «Sigue aquí» en el que toca. Lo que aún se escribe (o espera a «Reanudar») no se abre.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
-import { AnimatedNumber, Button, Card, Floating, Group, Icon, InkSpot, Row, SectionTitle, Stagger, toneForHue, useTheme, type IconName, cx } from '@renderer/design'
+import { AnimatedNumber, Button, Card, Floating, Group, Icon, InkSpot, Row, SectionTitle, Stagger, Tooltip, toneForHue, useTheme, type IconName, cx } from '@renderer/design'
 import { COURSE_EDIT_EVENT } from './Actions'
 import type { Pack } from '@shared/schema/pack'
 import type { CourseOverview } from '@shared/ipc/course-view'
@@ -17,6 +17,7 @@ import { navigate } from '@renderer/app/router'
 import { startPlanItem } from '../home/actions'
 import { topicAvailability, topicOpens, type CreationPhase } from '@engine/study/topics'
 import { MasteryBar } from './MasteryBar'
+import { ResetSkillDialog, type ResetSkillTarget } from './ResetSkillDialog'
 import { MASTERED, nextTopicId, shownMastery } from './topics'
 
 const KIND_ICON: Record<PlanKind, IconName> = { cards: 'cards', mistakes: 'mistakes', learn: 'learn', practice: 'practice', exam: 'exam', review: 'repeat' }
@@ -261,6 +262,7 @@ function StillWrap({ children }: { children: ReactNode }) {
 /** El mapa del curso: las unidades con sus temas, el dominio de cada uno y «Sigue aquí» en el que toca. */
 function CourseMap({ pack, ov, ink, gate }: { pack: Pack; ov: CourseOverview | null; ink: string; gate: TopicGate }) {
   const { t } = useTranslation('course')
+  const [resetTarget, setResetTarget] = useState<ResetSkillTarget | null>(null)
   const mastery = new Map((ov?.skills ?? []).map((s) => [s.id, s]))
   const next = courseNextTopic(pack, ov, gate)
   return (
@@ -281,32 +283,49 @@ function CourseMap({ pack, ov, ink, gate }: { pack: Pack; ov: CourseOverview | n
                 const { opens, state } = topicGate(s, gate)
                 const here = sid === next
                 return (
-                  <motion.button
+                  <motion.div
                     key={sid}
-                    type="button"
                     initial={{ opacity: 0, x: 6 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.3, delay: 0.1 + (ui * 3 + i) * 0.03 }}
-                    disabled={!opens}
-                    title={opens ? undefined : t(`learn.${state}`)}
-                    onClick={opens ? () => navigate({ name: 'study', id: pack.id, mode: 'learn', skill: sid }) : undefined}
-                    className={cx('-mx-2 flex items-center gap-3 rounded-[10px] px-2 py-1.5 text-left', opens ? 'hover:bg-fill1' : 'cursor-default text-text3')}
+                    className="group/maprow -mx-2 flex items-center gap-1 rounded-[10px]"
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block t-callout truncate">
-                        <RichText text={s.title} inline />
+                    <button
+                      type="button"
+                      disabled={!opens}
+                      title={opens ? undefined : t(`learn.${state}`)}
+                      onClick={opens ? () => navigate({ name: 'study', id: pack.id, mode: 'learn', skill: sid }) : undefined}
+                      className={cx('flex min-w-0 flex-1 items-center gap-3 rounded-[10px] px-2 py-1.5 text-left', opens ? 'hover:bg-fill1' : 'cursor-default text-text3')}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block t-callout truncate">
+                          <RichText text={s.title} inline />
+                        </span>
+                        {here && <span className="block t-footnote font-medium text-accent-text">{t('learn.continueHere')}</span>}
                       </span>
-                      {here && <span className="block t-footnote font-medium text-accent-text">{t('learn.continueHere')}</span>}
-                    </span>
-                    {m !== undefined && m >= MASTERED && <Icon name="check" size={13} className="text-text2 shrink-0" />}
-                    <MasteryBar value={m} ink={ink} width={56} />
-                  </motion.button>
+                      {m !== undefined && m >= MASTERED && <Icon name="check" size={13} className="text-text2 shrink-0" />}
+                      <MasteryBar value={m} ink={ink} width={56} />
+                    </button>
+                    {opens && m !== undefined && (
+                      <Tooltip label={t('resetSkill.action')} side="top">
+                        <button
+                          type="button"
+                          aria-label={t('resetSkill.action')}
+                          onClick={() => setResetTarget({ id: sid, title: s.title })}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px] text-text3 opacity-70 transition-opacity hover:bg-fill1 hover:text-text focus-visible:opacity-100 sm:opacity-0 sm:group-hover/maprow:opacity-100 sm:group-focus-within/maprow:opacity-100"
+                        >
+                          <Icon name="refresh" size={13} />
+                        </button>
+                      </Tooltip>
+                    )}
+                  </motion.div>
                 )
               })}
             </div>
           </div>
         ))}
       </div>
+      <ResetSkillDialog packId={pack.id} target={resetTarget} onClose={() => setResetTarget(null)} />
     </Card>
   )
 }

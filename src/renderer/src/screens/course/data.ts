@@ -71,12 +71,20 @@ export function useOverview(pack: Pack | null): CourseOverview | null {
   useEffect(() => {
     if (!pack) return
     let alive = true
-    api
-      .invoke('course.overview', { id: pack.id })
-      .then((v) => alive && setOv(v))
-      .catch(() => alive && isDemo() && setOv(demoOverview(pack)))
+    const load = () =>
+      api
+        .invoke('course.overview', { id: pack.id })
+        .then((v) => alive && setOv(v))
+        .catch(() => alive && isDemo() && setOv(demoOverview(pack)))
+    void load()
+    const off = (api.on as (e: string, f: (p: unknown) => void) => () => void)('progress.changed', (p) => {
+      const changed = (p as { packId?: string; id?: string } | undefined)
+      const target = changed?.packId ?? changed?.id
+      if (!target || target === pack.id) void load()
+    })
     return () => {
       alive = false
+      off()
     }
   }, [pack])
   return ov

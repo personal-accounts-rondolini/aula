@@ -7,7 +7,7 @@
 //   Práctica:            buildPractice · refillPractice · weakestSkills
 //   Tarjetas (FSRS):     dueCards · reviewCard · cardIntervals · clozeText
 //   Simulacros:          examBlueprint · buildExam · examExercises · gradeExam · examReport · recordExam
-//   Registro y errores:  recordAttempt · recordStudyTime · completeLesson · dueMistakes · mistakesNotebook · withSkillProgress
+//   Registro y errores:  recordAttempt · recordStudyTime · completeLesson · resetSkillProgress · dueMistakes · mistakesNotebook · withSkillProgress
 //   Resúmenes:           readiness · dailyPlan · studyStats · courseOverview · homeSummary
 import type {
   Attempt, Block, ExamBlueprint, ExamRun, ExamRunItem, Exercise, ItemID, LearningPhase, MistakeEntry, Pack, Skill, SkillProgress, SkillRef, StudyProgress
@@ -240,6 +240,11 @@ export function completeLesson(progress: StudyProgress, skillId: ItemID, now: Da
 /** El progreso con el de una habilidad sustituido (para guardar los pasos del aprendizaje guiado). */
 export function withSkillProgress(progress: StudyProgress, skillId: ItemID, skill: SkillProgress): StudyProgress {
   return Recorder.withSkill(progress, skillId, skill)
+}
+
+/** Azzera i progressi di una singola skill lasciando intatte le altre skill, le note personali, i giorni e l'XP. */
+export function resetSkillProgress(progress: StudyProgress, skillId: ItemID, cardIds?: ReadonlySet<ItemID> | readonly ItemID[]): StudyProgress {
+  return Recorder.resetSkill(progress, skillId, cardIds)
 }
 
 /** Errores que toca repasar (con `skills`, solo los de ejercicios que aún existen). */

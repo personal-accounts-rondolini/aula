@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { IDs } from '@engine/base/ids'
 import {
   CardReview, LearnBridge, Recorder, StudyStatsCalc, answerSummary, buildExam, completeLesson as completeLessonOf, courseOverview, examExercises, examReport, gradeExam,
-  homeSummary, instantiateTemplate, learningContentRequest, lessonConcepts, recordAttempt as recordAttemptOf, recordExam, recordStudyTime, reviewCard as reviewCardOf,
+  homeSummary, instantiateTemplate, learningContentRequest, lessonConcepts, recordAttempt as recordAttemptOf, recordExam, recordStudyTime, resetSkillProgress, reviewCard as reviewCardOf,
   statsData, type HomeCourseInput, type StudyLang
 } from '@engine/study'
 import { decodeAnswerInput, isLanguageCourse, type AnswerInput, type GradeResult } from '@engine/grading'
@@ -200,6 +200,14 @@ export function completeLesson(packId: ItemID, skillId: ItemID, now = new Date()
   const c = loadCourse(packId)
   if (!skillOf(c, skillId)) throw new AulaError('not_found', tr('Esa habilidad no existe en el curso', 'That skill doesn’t exist in the course'))
   return write(c, skillId, now, (p) => completeLessonOf(p, skillId, now))
+}
+
+export function resetSkill(packId: ItemID, skillId: ItemID, now = new Date()): StudyProgressSummary {
+  const c = loadCourse(packId)
+  const skill = skillOf(c, skillId)
+  if (!skill) throw new AulaError('not_found', tr('Esa habilidad no existe en el curso', 'That skill doesn’t exist in the course', 'Questa competenza non esiste nel corso'))
+  const cardIds = new Set(skill.cards.map((card) => card.id))
+  return write(c, skillId, now, (p) => resetSkillProgress(p, skillId, cardIds))
 }
 
 /** Guarda el estado de los conceptos guiados (se fusiona por concepto; lo que no se entiende se descarta). */

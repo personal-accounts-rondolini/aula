@@ -6,7 +6,7 @@ import type { ItemID } from '@shared/schema'
 import type { RecordAttemptArgs, SubmitExamArgs } from '@shared/ipc/study'
 import { invalidArgs } from '@main/services/errors'
 import {
-  completeLesson, gradeOpen, overview, prepareMore, recordAttempt, recordTime, reviewCard, saveLearning, startExam, stats, submitExam, summary
+  completeLesson, gradeOpen, overview, prepareMore, recordAttempt, recordTime, resetSkill, reviewCard, saveLearning, startExam, stats, submitExam, summary
 } from '@main/services/study'
 import { emit, handle } from '../rpc'
 
@@ -118,6 +118,14 @@ export function register(): void {
     const o = obj(args)
     const packId = id(o, 'packId')
     const r = completeLesson(packId, id(o, 'skillId'))
+    changed(packId)
+    return r
+  })
+
+  handle('study.resetSkill', (args) => {
+    const o = obj(args)
+    const packId = id(o, 'packId')
+    const r = resetSkill(packId, id(o, 'skillId'))
     changed(packId)
     return r
   })

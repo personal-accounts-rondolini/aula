@@ -243,6 +243,14 @@
     "appendix": "Fórmulas y glosario",
     "continueHere": "Sigue aquí"
   },
+  "resetSkill": {
+    "action": "Reiniciar progreso",
+    "title": "¿Reiniciar el progreso de este tema?",
+    "body": "Empezarás «{{topic}}» desde cero: se borrarán su porcentaje de dominio, la lección guiada, los errores y las tarjetas de este tema. Los demás temas, tus notas y tu racha de días no cambian.",
+    "confirm": "Reiniciar",
+    "done": "Progreso de «{{topic}}» reiniciado",
+    "failed": "No se pudo reiniciar el progreso"
+  },
   "overview": {
     "gradeLine": "Entre {{low}} y {{high}} · has visto el {{seen}} del temario",
     "gradeLineAll": "Entre {{low}} y {{high}} · has visto todo el temario",

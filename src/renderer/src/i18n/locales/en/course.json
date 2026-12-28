@@ -243,6 +243,14 @@
     "appendix": "Formula sheet and glossary",
     "continueHere": "Continue here"
   },
+  "resetSkill": {
+    "action": "Reset progress",
+    "title": "Reset progress for this topic?",
+    "body": "You’ll restart “{{topic}}” from scratch: its mastery percentage, guided lesson, mistakes and flashcards will be cleared. Other topics, your notes and your study streak stay untouched.",
+    "confirm": "Reset",
+    "done": "Progress for “{{topic}}” has been reset",
+    "failed": "Couldn’t reset progress"
+  },
   "overview": {
     "gradeLine": "Between {{low}} and {{high}} · you’ve seen {{seen}} of the syllabus",
     "gradeLineAll": "Between {{low}} and {{high}} · you’ve seen the whole syllabus",

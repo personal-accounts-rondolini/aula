@@ -243,6 +243,14 @@
     "appendix": "Formule e glossario",
     "continueHere": "Continua qui"
   },
+  "resetSkill": {
+    "action": "Azzera progressi",
+    "title": "Azzera i progressi di questo argomento?",
+    "body": "Ricomincerai «{{topic}}» da zero: saranno azzerati la percentuale di completamento, la lezione guidata, gli errori e le flashcard di questo argomento. Gli altri argomenti, le tue note e la serie di giorni resteranno intatti.",
+    "confirm": "Azzera",
+    "done": "Progressi di «{{topic}}» azzerati",
+    "failed": "Impossibile azzerare i progressi"
+  },
   "overview": {
     "gradeLine": "Tra {{low}} e {{high}} · hai visto {{seen}} del programma",
     "gradeLineAll": "Tra {{low}} e {{high}} · hai visto tutto il programma",

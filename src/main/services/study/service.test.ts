@@ -16,7 +16,7 @@ import { setDataRoot } from '../paths'
 import { Library, type PackStore } from '../store'
 import { AIError } from '../ai'
 import { MockChatModel, step } from '../ai/testing/mocks'
-import { setStudyLibrary } from './courses'
+import { setStudyLibrary, updateProgress } from './courses'
 import { setOpenGraderModel } from './open-grader'
 import * as study from './service'
 
@@ -288,5 +288,46 @@ describe('servicio de estudio', () => {
 
   it('el día local de las estadísticas es el mismo que el del progreso', () => {
     expect(Recorder.dayKey(now)).toBe(localDay(now))
+  })
+
+  it('resetSkill azzera solo la skill scelta preservando le altre, le note, i giorni, XP ed esami', () => {
+    const s0 = skills[0]
+    const s1 = skills[1]
+    // aggiunge una nota su s0 e ripassa una flashcard su s1 per verificare che restino intatte
+    study.reviewCard({ packId: PACK, cardId: s1.cards[0].id, rating: 3, seconds: 5 }, now)
+    study.completeLesson(PACK, s0.id, now)
+    updateProgress(store, (p) => ({ progress: { ...p, notes: { ...p.notes, [s0.id]: 'Nota personale' } }, value: undefined }))
+
+    const before = store.loadProgress()
+    expect(before.skills[s0.id]).toBeDefined()
+    expect(before.skills[s1.id]).toBeDefined()
+    expect(before.attempts.some((a) => a.skill === s0.id)).toBe(true)
+    expect(before.mistakes.some((m) => m.skill === s0.id)).toBe(true)
+    expect(before.cards[s0.cards[0].id]).toBeDefined()
+    expect(before.cards[s1.cards[0].id]).toBeDefined()
+
+    const res = study.resetSkill(PACK, s0.id, now)
+    expect(res.skillId).toBe(s0.id)
+    expect(res.mastery).toBeNull()
+    expect(res.level).toBe('unseen')
+    expect(res.skillAttempts).toBe(0)
+
+    const after = store.loadProgress()
+    expect(after.skills[s0.id]).toBeUndefined()
+    expect(after.attempts.some((a) => a.skill === s0.id)).toBe(false)
+    expect(after.mistakes.some((m) => m.skill === s0.id)).toBe(false)
+    expect(after.cards[s0.cards[0].id]).toBeUndefined()
+
+    // tutto il resto resta invariato
+    expect(after.skills[s1.id]).toEqual(before.skills[s1.id])
+    expect(after.attempts.filter((a) => a.skill === s1.id)).toEqual(before.attempts.filter((a) => a.skill === s1.id))
+    expect(after.cards[s1.cards[0].id]).toEqual(before.cards[s1.cards[0].id])
+    expect(after.days).toEqual(before.days)
+    expect(after.xp).toBe(before.xp)
+    expect(after.notes[s0.id]).toBe('Nota personale')
+    expect(after.exams).toEqual(before.exams)
+    expect(after.settings).toEqual(before.settings)
+
+    expect(() => study.resetSkill(PACK, 'missing-skill', now)).toThrow(/habilidad|competenza|skill/i)
   })
 })

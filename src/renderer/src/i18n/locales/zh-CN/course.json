@@ -234,6 +234,14 @@
     "appendix": "公式表和术语表",
     "continueHere": "从这里继续"
   },
+  "resetSkill": {
+    "action": "重置进度",
+    "title": "要重置此主题的进度吗？",
+    "body": "你将从头开始学习「{{topic}}」：该主题的掌握度、引导课程、错题和闪卡记录将被清空。其他主题、你的笔记和连续学习天数不受影响。",
+    "confirm": "重置",
+    "done": "已重置「{{topic}}」的进度",
+    "failed": "无法重置进度"
+  },
   "overview": {
     "gradeLine": "{{low}} 至 {{high}} · 已学完大纲的 {{seen}}",
     "gradeLineAll": "{{low}} 至 {{high}} · 已学完整份大纲",

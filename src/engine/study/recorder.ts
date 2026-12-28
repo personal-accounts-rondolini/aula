@@ -114,6 +114,26 @@ export const Recorder = {
     return { ...p, skills: { ...p.skills, [skill]: sp } }
   },
 
+  /** Azzera i progressi di una singola skill (dominio, lezione, tentativi, errori e flashcard indicate), lasciando intatto tutto il resto. */
+  resetSkill(p: StudyProgress, skill: ItemID, cardIds?: ReadonlySet<ItemID> | readonly ItemID[]): StudyProgress {
+    const skills = { ...p.skills }
+    delete skills[skill]
+    const attempts = p.attempts.filter((a) => a.skill !== skill)
+    const mistakes = p.mistakes.filter((m) => m.skill !== skill)
+    let cards = p.cards
+    if (cardIds) {
+      const drop = cardIds instanceof Set ? cardIds : new Set(cardIds)
+      if (drop.size > 0) {
+        const nextCards: StudyProgress['cards'] = {}
+        for (const [cid, cp] of Object.entries(p.cards)) {
+          if (!drop.has(cid)) nextCards[cid] = cp
+        }
+        cards = nextCards
+      }
+    }
+    return { ...p, skills, cards, attempts, mistakes }
+  },
+
   /**
    * Errores que toca repasar. Los que no tienen habilidad no se pueden repasar y no cuentan. Con `skills`, tampoco los de
    * ejercicios o plantillas que ya no existen (el plan no los anuncia si la sesión de errores no los va a enseñar).

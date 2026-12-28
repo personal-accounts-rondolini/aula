@@ -12,6 +12,7 @@ import { api } from '@renderer/lib/api'
 import { navigate } from '@renderer/app/router'
 import { creationPhase, extendingTopic, runIsActive } from '../../course/failure'
 import { useCourseRun } from '../../course/runs'
+import { ResetSkillDialog, type ResetSkillTarget } from '../../course/ResetSkillDialog'
 import { StudyFrame, TopCapsule } from '../Chrome'
 import { updateProgress, type CourseData } from '../data'
 import { exitTo, useBlockCtx, useInk } from '../kit'
@@ -23,7 +24,7 @@ import { lessonGate, openableLessons, pickLesson } from './lessonGate'
 const MODES: LessonLearningMode[] = ['guided', 'explore', 'reading']
 
 export function LearnMode({ data, skillId }: { data: CourseData; skillId?: string }) {
-  const { t } = useTranslation('study')
+  const { t } = useTranslation(['study', 'course', 'common'])
   const lastRun = useCourseRun(data.pack.id)
   const phase = creationPhase(lastRun, topicCounts(data.pack.skills))
   // el tema que escribe ahora «Escribir este tema ahora» (o «Pedir cambios» de un tema): no se abre a medias
@@ -35,6 +36,7 @@ export function LearnMode({ data, skillId }: { data: CourseData; skillId?: strin
   const ink = useInk(data.pack)
   const [done, setDone] = useState<LearnFinish | null>(null)
   const [run, setRun] = useState(0)
+  const [resetTarget, setResetTarget] = useState<ResetSkillTarget | null>(null)
   const mode = data.progress.settings.lessonMode
   const onExit = (): void => exitTo(data.pack.id, 'learn')
 
@@ -68,7 +70,13 @@ export function LearnMode({ data, skillId }: { data: CourseData; skillId?: strin
         separatorBefore: true, label: t('common:ink.practice'),
         checked: !!data.progress.settings.handwriting,
         onSelect: () => updateProgress(data.pack.id, p => ({ ...p, settings: { ...p.settings, handwriting: !p.settings.handwriting } }), { kind: 'save' })
-      }]}
+      }, ...(skill ? [{
+        separatorBefore: true,
+        label: t('course:resetSkill.action'),
+        icon: <Icon name="refresh" size={14} />,
+        danger: true,
+        onSelect: () => setResetTarget({ id: skill.id, title: skill.title })
+      }] : [])]}
     />
   )
 
@@ -180,7 +188,7 @@ export function LearnMode({ data, skillId }: { data: CourseData; skillId?: strin
     const nextSkill = lessons[lessons.findIndex((s) => s.id === skill.id) + 1]
     const guided = mode === 'guided'
     return (
-      <StudyFrame capsule={<TopCapsule icon="learn" label={<RichText text={skill.title} inline />} onExit={onExit} />} onExit={onExit}>
+      <StudyFrame capsule={<TopCapsule icon="learn" label={<RichText text={skill.title} inline />} onExit={onExit} trailing={modeMenu} />} onExit={onExit}>
         <SessionSummary
           packId={data.pack.id}
           title={guided ? (done.unchecked ? t('learn.doneUncheckedTitle') : t('learn.doneTitle')) : t('learn.doneReadingTitle')}
@@ -201,10 +209,16 @@ export function LearnMode({ data, skillId }: { data: CourseData; skillId?: strin
             </>
           }
         />
+        <ResetSkillDialog packId={data.pack.id} target={resetTarget} onClose={() => setResetTarget(null)} onReset={() => { setDone(null); setRun((x) => x + 1) }} />
       </StudyFrame>
     )
   }
 
   const common = { data, skill, ctx, ink, modeMenu, onExit, onFinish: setDone }
-  return mode === 'guided' ? <GuidedPlayer key={`g-${skill.id}-${run}`} {...common} /> : <PagePlayer key={`p-${skill.id}-${mode}-${run}`} {...common} reading={mode === 'reading'} />
+  return (
+    <>
+      {mode === 'guided' ? <GuidedPlayer key={`g-${skill.id}-${run}`} {...common} /> : <PagePlayer key={`p-${skill.id}-${mode}-${run}`} {...common} reading={mode === 'reading'} />}
+      <ResetSkillDialog packId={data.pack.id} target={resetTarget} onClose={() => setResetTarget(null)} onReset={() => { setDone(null); setRun((x) => x + 1) }} />
+    </>
+  )
 }

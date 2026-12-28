@@ -133,6 +133,8 @@ declare module './contract' {
     'study.prepareMore': { args: PrepareMoreArgs; result: PrepareMoreResult }
     'study.saveLearning': { args: SaveLearningArgs; result: StudyProgressSummary }
     'study.completeLesson': { args: { packId: ItemID; skillId: ItemID }; result: StudyProgressSummary }
+    /** Azzera i progressi di una singola skill (dominio, lezione guidata, tentativi, errori e relative flashcard). */
+    'study.resetSkill': { args: { packId: ItemID; skillId: ItemID }; result: StudyProgressSummary }
     /** Arma un simulacro y lo guarda como el simulacro en curso. */
     'study.startExam': { args: { packId: ItemID }; result: StartExamResult | null }
     'study.submitExam': { args: SubmitExamArgs; result: SubmitExamResult }

@@ -7,6 +7,7 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { decodeProgress, decodeSkill, emptyProgress, orderedSkills, type Pack, type Skill, type StudyProgress } from '@shared/schema'
+import { resetSkillProgress } from '@engine/study'
 import { toast } from '@renderer/design/Toast'
 import i18n from '@renderer/i18n'
 import { api } from '@renderer/lib/api'
@@ -187,6 +188,21 @@ export function patchLocalProgress(packId: string, fn: (p: StudyProgress) => Stu
     useStudyStore.setState((s) => ({ courses: { ...s.courses, [packId]: { ...s.courses[packId], progress: next } } }))
   } catch (e) {
     console.warn('[aula] progreso:', e)
+  }
+}
+
+/** Azzera i progressi di una singola skill dopo aver svuotato la coda di salvataggio pendente. */
+export async function resetSkillInCourse(packId: string, skillId: string): Promise<void> {
+  await flushProgress(packId)
+  const cur = useStudyStore.getState().courses[packId]
+  if (!cur?.demo) {
+    await invoke('study.resetSkill', { packId, skillId })
+  }
+  const latest = useStudyStore.getState().courses[packId]
+  if (latest) {
+    const cardIds = latest.skills.find((s) => s.id === skillId)?.cards.map((c) => c.id) ?? []
+    patchLocalProgress(packId, (p) => resetSkillProgress(p, skillId, cardIds))
+    lastFlushedAt.set(packId, Date.now())
   }
 }
 

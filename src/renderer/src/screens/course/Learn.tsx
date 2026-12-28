@@ -2,16 +2,17 @@
 // dominio en una barra fina con la tinta del curso y los minutos), «Sigue aquí» en el que toca y, al final, el apéndice con
 // las fórmulas y el glosario. Mientras Aula crea el curso (o escribe un tema con «Escribir este tema ahora»), los temas que
 // aún no están listos dicen «Escribiéndose…» o «En cola» y no se abren (antes se abrían vacíos o a medias).
-import type { KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
-import { Card, Chip, cx, Icon, Spinner, Stagger, toneForHue, useTheme } from '@renderer/design'
+import { Card, Chip, cx, Icon, Spinner, Stagger, Tooltip, toneForHue, useTheme } from '@renderer/design'
 import type { Pack } from '@shared/schema/pack'
 import type { CourseOverview } from '@shared/ipc/course-view'
 import { topicAvailability, topicOpens, type CreationPhase, type TopicAvailability } from '@engine/study/topics'
 import { RichText } from '@renderer/lib/RichText'
 import { navigate } from '@renderer/app/router'
 import { MasteryBar } from './MasteryBar'
+import { ResetSkillDialog, type ResetSkillTarget } from './ResetSkillDialog'
 import { courseNextTopic } from './Overview'
 import { ReferenceAppendix } from './Reference'
 import { RULED_ROW, SECTION_ATTR } from './sections'
@@ -28,6 +29,7 @@ function TopicState({ state }: { state: Exclude<TopicAvailability, 'ready'> }) {
 export function LearnTab({ pack, ov, phase = 'none', writing }: { pack: Pack; ov: CourseOverview | null; phase?: CreationPhase; writing?: string }) {
   const { t } = useTranslation('course')
   const { dark } = useTheme()
+  const [resetTarget, setResetTarget] = useState<ResetSkillTarget | null>(null)
   const tone = toneForHue(pack.hue)
   const ink = dark ? tone.inkDark : tone.inkLight
   const mastery = new Map((ov?.skills ?? []).map((s) => [s.id, s]))
@@ -89,6 +91,22 @@ export function LearnTab({ pack, ov, phase = 'none', writing }: { pack: Pack; ov
                       <span className="hidden @2xl:inline-flex">
                         <MasteryBar value={shownMastery(mastery.get(sid))} ink={ink} />
                       </span>
+                      {opens && shownMastery(mastery.get(sid)) !== undefined && (
+                        <Tooltip label={t('resetSkill.action')} side="top">
+                          <button
+                            type="button"
+                            aria-label={t('resetSkill.action')}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setResetTarget({ id: sid, title: s.title })
+                            }}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px] text-text3 opacity-70 transition-opacity hover:bg-fill2 hover:text-text focus-visible:opacity-100 sm:opacity-0 sm:group-hover/topic:opacity-100 sm:group-focus-within/topic:opacity-100"
+                          >
+                            <Icon name="refresh" size={13} />
+                          </button>
+                        </Tooltip>
+                      )}
                       <span className="w-[52px] shrink-0 text-right t-footnote tabular text-text3 @max-2xl:w-auto">{t('minutes', { count: s.minutes })}</span>
                     </>
                   )}
@@ -102,6 +120,7 @@ export function LearnTab({ pack, ov, phase = 'none', writing }: { pack: Pack; ov
       <div {...{ [SECTION_ATTR]: 'reference' }} className="scroll-mt-3">
         <ReferenceAppendix pack={pack} />
       </div>
+      <ResetSkillDialog packId={pack.id} target={resetTarget} onClose={() => setResetTarget(null)} />
     </Stagger>
   )
 }
