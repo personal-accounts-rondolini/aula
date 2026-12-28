@@ -38,6 +38,7 @@
   "daysUntil_one": "day until the exam",
   "daysUntil_other": "days until the exam",
   "export": "Export course",
+  "import": "Import course",
   "terms_one": "{{count}} term",
   "terms_other": "{{count}} terms",
   "edit": {
@@ -74,6 +75,14 @@
     "action": "Export…",
     "done": "Course exported",
     "failed": "Couldn’t export"
+  },
+  "importDialog": {
+    "duplicateTitle": "“{{title}}” is already in Aula",
+    "duplicateBody": "You can replace the existing course (your progress is kept if the file doesn’t include any, and the old copy is saved in Eliminados) or keep both.",
+    "keepBoth": "Keep both",
+    "replace": "Replace",
+    "done": "Course imported",
+    "failed": "Couldn’t import"
   },
   "deleteDialog": {
     "title": "Delete “{{title}}”?",

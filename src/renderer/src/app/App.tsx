@@ -29,6 +29,7 @@ import './screens.css'
 import { useDev, installDevHooks } from './dev'
 import { useBuiltinCommands } from './shell/commands'
 import { AppCommands } from './shell/AppCommands'
+import { CourseImportHost } from './shell/CourseImportHost'
 import { AchievementToast } from './shell/AchievementToast'
 import { Approvals } from './shell/Approvals'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -129,6 +130,7 @@ export function App() {
   return (
     <ThemeProvider mode={mode} motion={settings?.general.motion ?? 'system'} textScale={settings?.general.textScale ?? 1} contentWidth={settings?.general.contentWidth ?? 'normal'}>
       <AppCommands />
+      <CourseImportHost />
       <Backdrop compact={compact} />
       {/* en la tableta el hueco de la hora queda sobre el lienzo, como la barra lateral; en el teléfono lo pinta la hoja */}
       <div className={cx('relative flex h-full', compact && 'flex-col')} style={remote && !compact ? { paddingTop: 'var(--safe-top)' } : undefined}>

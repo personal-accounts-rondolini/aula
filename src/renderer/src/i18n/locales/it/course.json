@@ -38,6 +38,7 @@
   "daysUntil_one": "giorno all’esame",
   "daysUntil_other": "giorni all’esame",
   "export": "Esporta corso",
+  "import": "Importa corso",
   "terms_one": "{{count}} termine",
   "terms_other": "{{count}} termini",
   "edit": {
@@ -74,6 +75,14 @@
     "action": "Esporta…",
     "done": "Corso esportato",
     "failed": "Impossibile esportare"
+  },
+  "importDialog": {
+    "duplicateTitle": "«{{title}}» è già in Aula",
+    "duplicateBody": "Puoi sostituire il corso esistente (i tuoi progressi restano se il file non ne include di nuovi e la copia precedente viene salvata in Eliminati) oppure tenerli entrambi.",
+    "keepBoth": "Tieni entrambi",
+    "replace": "Sostituisci",
+    "done": "Corso importato",
+    "failed": "Impossibile importare"
   },
   "deleteDialog": {
     "title": "Eliminare «{{title}}»?",

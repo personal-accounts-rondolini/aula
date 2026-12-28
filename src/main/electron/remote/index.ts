@@ -17,7 +17,7 @@ import { userFiles } from '@main/services/userFiles'
 import { AulaError, invalidArgs } from '@main/services/errors'
 import { writeFileAtomic } from '@main/services/fs'
 import { exportAllData } from '@main/services/settings/data'
-import { getLibrary, SafePath } from '@main/services/store'
+import { getLibrary, ImportCancelled, SafePath } from '@main/services/store'
 import { paths } from '@main/services/paths'
 import { log } from '@main/services/log'
 import { inkRecipients } from '@main/services/ai/ink'
@@ -91,6 +91,24 @@ class RemoteAccess {
         await exportAllData(paths.root(), destination)
         const day = new Date().toISOString().slice(0, 10)
         return { filename: `aula-backup-${day}.zip` }
+      }
+    },
+    imports: {
+      course: async (archivePath, ifDuplicate) => {
+        let dup: { id: string; title: string } | undefined
+        try {
+          const id = await getLibrary().importPack(archivePath, {
+            onDuplicate: async (existing) => {
+              if (ifDuplicate) return ifDuplicate
+              dup = existing
+              return 'cancel'
+            }
+          })
+          return { status: 'imported', id }
+        } catch (err) {
+          if (err instanceof ImportCancelled && dup) return { status: 'duplicate', existing: dup }
+          throw err
+        }
       }
     },
     ...(this.headless ? { admin: { token: this.adminToken, status: () => this.status(), link: (owner: boolean) => this.consoleLink(owner) } } : {}),

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Archive, Brain, CalendarDays, FileText, FolderInput, House, Inbox, MessageCircleHeart, Moon, MousePointer2, Settings, Shapes, Sun, SunMedium, LineChart } from 'lucide-react'
 import { AulaMark, Icon, toast } from '@renderer/design'
 import { api } from '@renderer/lib/api'
+import { downloadRemoteExport } from '@renderer/lib/remoteExport'
+import { triggerCourseImport } from '@renderer/lib/remoteImport'
 import i18next from '@renderer/i18n'
 import { TOOLS } from '@renderer/tools/registry'
 import { useCourses } from '@renderer/lib/courses'
@@ -29,9 +31,7 @@ const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : String
 
 /** Importar un curso (.aulapack), como en el menú Archivo. */
 function importCourse(): void {
-  void (api.invoke as unknown as (m: string) => Promise<{ id?: string } | null>)('courses.import')
-    .then((r) => r?.id && navigate({ name: 'course', id: r.id }))
-    .catch(fail)
+  triggerCourseImport((id) => navigate({ name: 'course', id }))
 }
 
 /** Lo que se escribiría para buscar el cursor, en los dos idiomas (sale en los dos comandos del cursor). */
@@ -42,6 +42,12 @@ const setCursor = (cursor: AppSettings['general']['cursor']) => () => void useSe
 
 /** «Exportar todo», como en Ajustes → Datos. */
 function exportEverything(): void {
+  if (api.remote) {
+    void downloadRemoteExport('/export/all', {}, `aula-backup-${new Date().toISOString().slice(0, 10)}.zip`)
+      .then((filename) => toast.success(i18next.t('settings:data.exported'), filename))
+      .catch(fail)
+    return
+  }
   void api
     .invoke('data.exportAll')
     .then((r) => r && toast.success(i18next.t('settings:data.exported'), r.path))
@@ -82,13 +88,13 @@ export function useBuiltinCommands(): void {
     () =>
       registerCommands('builtin', () => [
         { id: 'new-course', group: 'actions', label: t('nav.newCourse'), icon: <Icon name="create" size={17} className="text-accent-text" />, keywords: ['crear', 'create', 'nuevo', 'new', 'curso', 'course'], run: () => navigate({ name: 'create' }) },
-        // importar un curso y exportar todo abren diálogos del Mac: desde un dispositivo no se ofrecen (ni se pueden pedir)
-        ...(api.remote
-          ? []
-          : [
+        // importar un curso y exportar todo: en ventana por IPC nativo, en servidor web solo para el propietario
+        ...(!api.remote || api.owner
+          ? [
               { id: 'import-course', group: 'actions' as const, label: t('palette:actions.importCourse'), icon: <FolderInput size={17} />, keywords: ['aulapack', 'importar', 'import', 'curso', 'course'], run: importCourse },
               { id: 'export-all', group: 'actions' as const, label: t('settings:data.exportAll'), icon: <Archive size={17} />, keywords: ['exportar', 'export', 'copia', 'backup', 'datos', 'data'], run: exportEverything }
-            ]),
+            ]
+          : []),
         // en el orden de la barra lateral
         { id: 'go-home', group: 'navigate', label: t('nav.home'), icon: <House size={17} />, run: () => navigate({ name: 'home' }) },
         { id: 'go-chat', group: 'navigate', label: t('nav.chat'), icon: <MessageCircleHeart size={17} />, run: () => navigate({ name: 'chat' }) },

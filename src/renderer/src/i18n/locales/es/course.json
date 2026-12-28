@@ -38,6 +38,7 @@
   "daysUntil_one": "día para el examen",
   "daysUntil_other": "días para el examen",
   "export": "Exportar curso",
+  "import": "Importar curso",
   "terms_one": "{{count}} término",
   "terms_other": "{{count}} términos",
   "edit": {
@@ -74,6 +75,14 @@
     "action": "Exportar…",
     "done": "Curso exportado",
     "failed": "No se pudo exportar"
+  },
+  "importDialog": {
+    "duplicateTitle": "«{{title}}» ya está en Aula",
+    "duplicateBody": "Puedes sustituir el curso existente (tu progreso se mantiene si el archivo no incluye ninguno y la copia anterior se guarda en Eliminados) o conservar los dos.",
+    "keepBoth": "Conservar los dos",
+    "replace": "Sustituir",
+    "done": "Curso importado",
+    "failed": "No se pudo importar"
   },
   "deleteDialog": {
     "title": "¿Eliminar «{{title}}»?",

@@ -703,3 +703,129 @@ describe('exportación web (/export/course y /export/all)', () => {
     expect((await mRes.json()) as { ok: boolean }).toMatchObject({ ok: false, error: { code: 'not_found' } })
   })
 })
+
+describe('importación web (/import/course)', () => {
+  let srv: import('./server').RemoteServer
+  let surl = ''
+  let ownerCookie = ''
+  let memberCookie = ''
+  let packBytes: Buffer
+  let badZipBytes: Buffer
+
+  beforeAll(async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'aula-remote-import-'))
+    const renderer = join(dir, 'renderer')
+    mkdirSync(renderer, { recursive: true })
+    writeFileSync(join(renderer, 'index.html'), '<!doctype html><html><head><title>Aula</title></head><body></body></html>')
+    const sampleDir = join(dir, 'sample-src', 'corso-test')
+    mkdirSync(join(sampleDir, 'skills'), { recursive: true })
+    writeFileSync(join(sampleDir, 'pack.json'), JSON.stringify({
+      schema: 1,
+      id: 'corso-test',
+      title: 'Corso Test',
+      subject: 'Informatica',
+      language: 'it',
+      icon: 'code',
+      hue: 0.3,
+      created: '2026-12-28',
+      updated: '2026-12-28',
+      units: [],
+      skills: [],
+      glossary: [],
+      formulaSheet: [],
+      sources: [],
+      generation: []
+    }))
+    const { zipDirectory, Library, ImportCancelled } = await import('@main/services/store')
+    const packZip = join(dir, 'corso-test.aulapack')
+    await zipDirectory(sampleDir, packZip)
+    packBytes = readFileSync(packZip)
+    badZipBytes = Buffer.from('not-a-zip')
+
+    const { DeviceRegistry } = await import('@main/services/remote/devices')
+    const { UploadStore } = await import('@main/services/remote/uploads')
+    const { RemoteServer } = await import('./server')
+    const lib = new Library(join(dir, 'data'))
+    const reg = new DeviceRegistry(join(dir, 'devices.json'))
+    srv = new RemoteServer({
+      devices: reg,
+      uploads: new UploadStore(join(dir, 'uploads'), { grant: () => false }),
+      rendererRoot: renderer,
+      language: () => 'it',
+      version: '9.9.9',
+      proxyKey: KEY,
+      host: 'server',
+      imports: {
+        course: async (archivePath, ifDuplicate) => {
+          let dup: { id: string; title: string } | undefined
+          try {
+            const id = await lib.importPack(archivePath, {
+              onDuplicate: async (existing) => {
+                if (ifDuplicate) return ifDuplicate
+                dup = existing
+                return 'cancel'
+              }
+            })
+            return { status: 'imported', id }
+          } catch (err) {
+            if (err instanceof ImportCancelled && dup) return { status: 'duplicate', existing: dup }
+            throw err
+          }
+        }
+      }
+    })
+    surl = `http://127.0.0.1:${await srv.start()}`
+    const pOwner = reg.startPairing({ owner: true })
+    const rOwner = await fetch(surl + '/pair/complete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: pOwner.code, name: 'Owner', platform: 'web' }) })
+    ownerCookie = (rOwner.headers.get('set-cookie') ?? '').split(';')[0]
+    const pMember = reg.startPairing({ owner: false })
+    const rMember = await fetch(surl + '/pair/complete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: pMember.code, name: 'Member', platform: 'web' }) })
+    memberCookie = (rMember.headers.get('set-cookie') ?? '').split(';')[0]
+  })
+  afterAll(async () => { await srv.stop() })
+
+  it('valida autenticazione, ruolo owner, uploadId ed estensione', async () => {
+    const id1 = 'a'.repeat(32)
+    expect((await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uploadId: id1 }) })).status).toBe(401)
+    expect((await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: memberCookie }, body: JSON.stringify({ uploadId: id1 }) })).status).toBe(403)
+    expect((await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'text/plain', cookie: ownerCookie }, body: JSON.stringify({ uploadId: id1 }) })).status).toBe(415)
+    expect((await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: 'bad' }) })).status).toBe(400)
+    expect((await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: id1, ifDuplicate: 'other' }) })).status).toBe(400)
+    expect((await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: id1 }) })).status).toBe(404)
+
+    const idTxt = 'b'.repeat(32)
+    await fetch(surl + `/upload/${idTxt}`, { method: 'PUT', headers: { cookie: ownerCookie, 'content-type': 'application/octet-stream', 'x-aula-filename': 'note.txt' }, body: 'hello' })
+    expect((await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: idTxt }) })).status).toBe(400)
+
+    const idBadZip = 'c'.repeat(32)
+    await fetch(surl + `/upload/${idBadZip}`, { method: 'PUT', headers: { cookie: ownerCookie, 'content-type': 'application/octet-stream', 'x-aula-filename': 'corrotto.aulapack' }, body: new Uint8Array(badZipBytes) })
+    const badRes = await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: idBadZip }) })
+    expect(badRes.status).toBe(400)
+  })
+
+  it('importa un corso nuovo, segnala 409 su duplicato e risolve con replace o keepBoth', async () => {
+    const uid1 = 'd'.repeat(32)
+    const up1 = await fetch(surl + `/upload/${uid1}`, { method: 'PUT', headers: { cookie: ownerCookie, 'content-type': 'application/octet-stream', 'x-aula-filename': 'corso-test.aulapack' }, body: new Uint8Array(packBytes) })
+    expect(up1.status).toBe(200)
+
+    const imp1 = await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: uid1 }) })
+    expect(imp1.status).toBe(200)
+    expect(await imp1.json()).toEqual({ ok: true, id: 'corso-test' })
+
+    const uid2 = 'e'.repeat(32)
+    await fetch(surl + `/upload/${uid2}`, { method: 'PUT', headers: { cookie: ownerCookie, 'content-type': 'application/octet-stream', 'x-aula-filename': 'corso-test.aulapack' }, body: new Uint8Array(packBytes) })
+    const dupRes = await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: uid2 }) })
+    expect(dupRes.status).toBe(409)
+    expect(await dupRes.json()).toEqual({ ok: false, duplicate: { id: 'corso-test', title: 'Corso Test' } })
+
+    const repRes = await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: uid2, ifDuplicate: 'replace' }) })
+    expect(repRes.status).toBe(200)
+    expect(await repRes.json()).toEqual({ ok: true, id: 'corso-test' })
+
+    const keepRes = await fetch(surl + '/import/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: JSON.stringify({ uploadId: uid2, ifDuplicate: 'keepBoth' }) })
+    expect(keepRes.status).toBe(200)
+    const keepBody = (await keepRes.json()) as { ok: boolean; id: string }
+    expect(keepBody.ok).toBe(true)
+    expect(keepBody.id).not.toBe('corso-test')
+  })
+})

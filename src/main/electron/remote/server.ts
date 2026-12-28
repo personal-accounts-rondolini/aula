@@ -14,7 +14,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createReadStream, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 import { gzip } from 'node:zlib'
 import { promisify } from 'node:util'
 import type { AddressInfo } from 'node:net'
@@ -73,6 +73,13 @@ export interface RemoteServerOptions {
   exports?: {
     course: (id: string, includeProgress: boolean, destination: string) => Promise<{ filename: string }>
     all?: (destination: string) => Promise<{ filename: string }>
+  }
+  /** Importación de cursos `.aulapack` desde el navegador para un propietario en modo servidor (`/import/course`). */
+  imports?: {
+    course: (
+      archivePath: string,
+      ifDuplicate?: 'keepBoth' | 'replace'
+    ) => Promise<{ status: 'imported'; id: string } | { status: 'duplicate'; existing: { id: string; title: string } }>
   }
 }
 
@@ -269,6 +276,7 @@ export class RemoteServer {
     if (path.startsWith('/upload/') && method === 'PUT') return device ? this.upload(req, res, path, device) : this.fail(res, 401, 'forbidden')
     if (path === '/export/course' && method === 'POST') return device ? this.exportCourse(req, res, device) : this.fail(res, 401, 'forbidden')
     if (path === '/export/all' && method === 'POST') return device ? this.exportAll(req, res, device) : this.fail(res, 401, 'forbidden')
+    if (path === '/import/course' && method === 'POST') return device ? this.importCourse(req, res, device) : this.fail(res, 401, 'forbidden')
     if (method !== 'GET' && method !== 'HEAD') return this.fail(res, 405, 'invalid_args')
     return this.page(req, res, path, device, method === 'HEAD', browser)
   }
@@ -531,6 +539,39 @@ export class RemoteServer {
     const body = await this.body(req, res)
     if (body === undefined) return
     await this.streamExport(res, (dest) => exporter(dest))
+  }
+
+  private async importCourse(req: IncomingMessage, res: ServerResponse, device: RemoteDeviceView): Promise<void> {
+    if (!this.isOwner(device)) return this.fail(res, 403, 'forbidden')
+    const importer = this.o.imports?.course
+    if (!importer) return this.fail(res, 404, 'not_found')
+    const body = await this.body(req, res)
+    if (body === undefined) return
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return this.fail(res, 400, 'invalid_args')
+    const b = body as { uploadId?: unknown; ifDuplicate?: unknown }
+    if (typeof b.uploadId !== 'string' || !/^[0-9a-f]{32}$/.test(b.uploadId)) return this.fail(res, 400, 'invalid_args')
+    if (b.ifDuplicate !== undefined && b.ifDuplicate !== 'keepBoth' && b.ifDuplicate !== 'replace') return this.fail(res, 400, 'invalid_args')
+    const archivePath = this.o.uploads.pathOf(device.id, `aula-upload://${b.uploadId}/pack.aulapack`)
+    if (!archivePath) return this.fail(res, 404, 'not_found')
+    const ext = extname(archivePath).slice(1).toLowerCase()
+    if (ext !== 'aulapack' && ext !== 'zip') return this.fail(res, 400, 'invalid_args')
+    try {
+      const result = await importer(archivePath, b.ifDuplicate)
+      if (result.status === 'duplicate') {
+        await this.json(res, 409, { ok: false, duplicate: result.existing })
+        return
+      }
+      await this.json(res, 200, { ok: true, id: result.id })
+    } catch (err) {
+      const code = (err as { code?: unknown } | null)?.code
+      if (err instanceof Error && typeof code === 'string' && ['invalid_pack', 'not_zip', 'unsafe_path', 'too_large', 'corrupt', 'unsupported', 'invalid_args'].includes(code)) {
+        await this.json(res, 400, { ok: false, error: { code, message: err.message } })
+        return
+      }
+      const info = toErrorInfo(err)
+      const status = info.code === 'not_found' ? 404 : info.code === 'invalid_args' ? 400 : 500
+      await this.json(res, status, { ok: false, error: info })
+    }
   }
 
   // MARK: Utilidades

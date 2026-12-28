@@ -35,6 +35,7 @@
   "noExam": "未设考试日期",
   "daysUntil_other": "天后考试",
   "export": "导出课程",
+  "import": "导入课程",
   "terms_other": "{{count}} 个术语",
   "edit": {
     "title": "编辑课程",
@@ -70,6 +71,14 @@
     "action": "导出…",
     "done": "课程已导出",
     "failed": "无法导出"
+  },
+  "importDialog": {
+    "duplicateTitle": "“{{title}}”已在 Aula 中",
+    "duplicateBody": "你可以替换现有课程（如果文件未包含进度，原有进度将保留，旧副本保存在 Eliminados 中），或保留两者。",
+    "keepBoth": "保留两者",
+    "replace": "替换",
+    "done": "课程已导入",
+    "failed": "无法导入"
   },
   "deleteDialog": {
     "title": "删除“{{title}}”？",

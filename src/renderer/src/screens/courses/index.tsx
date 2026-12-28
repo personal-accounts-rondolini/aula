@@ -5,6 +5,8 @@ import { Button, Chip, Icon, ProviderLogo, Spinner } from '@renderer/design'
 import { navigate } from '@renderer/app/router'
 import { useScreenTitle } from '@renderer/app/title'
 import { useRpc } from '@renderer/lib/useRpc'
+import { api } from '@renderer/lib/api'
+import { triggerCourseImport } from '@renderer/lib/remoteImport'
 import { showsAsSample } from '@renderer/lib/sample'
 import { CourseCards } from '../home/Courses'
 import { useLatestRunsMap, withRunModel } from '../course/runs'
@@ -13,7 +15,7 @@ import { mockHome } from '../home/mock'
 type Filter = 'all' | 'exam' | 'review'
 
 export default function Courses() {
-  const { t } = useTranslation(['home', 'common'])
+  const { t } = useTranslation(['home', 'common', 'course'])
   const [filter, setFilter] = useState<Filter>('all')
   const [modelFilter, setModelFilter] = useState<string | null>(null)
   useScreenTitle(t('courses'))
@@ -47,9 +49,16 @@ export default function Courses() {
                 <p className="font-serif text-[calc(16rem/15)] text-text2">{t('coursesSubtitle')}</p>
               </div>
             </div>
-            <Button variant="primary" icon={<Icon name="create" size={16} />} onClick={() => navigate({ name: 'create' })}>
-              {t('common:nav.newCourse')}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {(!api.remote || api.owner) && (
+                <Button variant="secondary" icon={<Icon name="upload" size={16} />} onClick={() => triggerCourseImport((id) => navigate({ name: 'course', id }))}>
+                  {t('course:import')}
+                </Button>
+              )}
+              <Button variant="primary" icon={<Icon name="create" size={16} />} onClick={() => navigate({ name: 'create' })}>
+                {t('common:nav.newCourse')}
+              </Button>
+            </div>
           </div>
           {courses.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-1.5" role="group" aria-label={t('courses')}>
