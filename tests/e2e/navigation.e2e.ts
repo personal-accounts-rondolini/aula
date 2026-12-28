@@ -161,14 +161,12 @@ test('barra lateral en tres grupos, Ajustes también plegada y modo concentraci�
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   const nav = page.locator('nav[aria-label="Aula"]')
-  await page.getByRole('button', { name: 'More sections', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Expand sidebar' }).click()
   await expect(nav.getByText('Exam #2 · MATH 101')).toBeVisible()
   // el orden: lo de cada día, los cursos con «New course» al final, lo de consulta y Ajustes
   const names = await page.evaluate<string[]>(`[...document.querySelectorAll('nav[aria-label="Aula"] button')].map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim())`)
   // (la fila de Herramientas empieza con su glifo «ƒ»)
   const at = (name: string) => names.findIndex((n) => n.replace(/^ƒ/, '').startsWith(name))
-  const order = ['Today', 'Aula', 'Inbox', 'Calendar', 'Exam #2 · MATH 101', 'New course', 'Documents', 'Tools', 'Statistics', 'Settings'].map(at)
+  const order = ['Today', 'Aula', 'Courses', 'Inbox', 'Calendar', 'Exam #2 · MATH 101', 'New course', 'Documents', 'Tools', 'Statistics', 'Settings'].map(at)
   expect(order.every((i) => i >= 0), JSON.stringify(names)).toBe(true)
   expect([...order].sort((a, b) => a - b)).toEqual(order)
   // lo de consulta, atenuado
@@ -220,6 +218,8 @@ test('El umbral: navegación editorial en Mac, iPad y teléfono, en claro y oscu
   writeFileSync(join(home, 'settings.json'), JSON.stringify({ version: 2, onboarded: true, general: { language: 'en' } }))
   const { app, page } = await launch({ home })
   try {
+    await page.getByRole('button', { name: 'More sections', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Collapse sidebar' }).click()
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       await expect(page.locator('html')).toHaveClass(colorScheme === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b).*$/)

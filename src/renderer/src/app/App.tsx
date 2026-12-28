@@ -12,6 +12,7 @@ import { useSettings, wireSettings } from '@renderer/lib/settings'
 import { wireCourses } from '@renderer/lib/courses'
 import { useLive, wireLive } from '@renderer/lib/live'
 import { Sidebar, TOGGLE_SIDEBAR_EVENT, useSidebarState } from './shell/Sidebar'
+import { readSidebarOpen, saveSidebarOpen } from './shell/navState'
 import { KeychainNotice } from './shell/KeychainNotice'
 import { UpdateNotice } from './shell/UpdateNotice'
 import { CompactTabs } from './shell/CompactTabs'
@@ -56,12 +57,13 @@ export function App() {
   // desde un dispositivo (iPad, iPhone, Android): sin ventana que arrastrar; en el teléfono, pestañas abajo en vez de barra lateral
   const remote = api.remote
   const compact = useCompact()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const sidebarOpenRef = useRef(false)
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => readSidebarOpen())
+  const sidebarOpenRef = useRef(sidebarOpen)
   useEffect(() => {
     const toggle = () => {
       const next = !sidebarOpenRef.current
       sidebarOpenRef.current = next
+      saveSidebarOpen(next)
       // al abrir la barra a mano desde el menú editorial, siempre aparece desplegada (también estudiando)
       if (next) useSidebarState.getState().expand()
       setSidebarOpen(next)

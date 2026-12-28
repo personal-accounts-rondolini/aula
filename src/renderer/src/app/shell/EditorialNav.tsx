@@ -53,7 +53,8 @@ const DESTINATIONS: { route: Route; icon: IconName; label: string }[] = [
   { route: { name: 'documents' }, icon: 'file-text', label: 'nav.documents' },
   { route: { name: 'tools' }, icon: 'code', label: 'nav.tools' },
   { route: { name: 'stats' }, icon: 'chart', label: 'nav.stats' },
-  { route: { name: 'settings' }, icon: 'settings', label: 'nav.settings' }
+  { route: { name: 'settings' }, icon: 'settings', label: 'nav.settings' },
+  { route: { name: 'create' }, icon: 'create', label: 'nav.newCourse' }
 ]
 
 export function EditorialMore({ compact, sidebarOpen, toggleSidebar }: { compact?: boolean; sidebarOpen?: boolean; toggleSidebar?: () => void }) {

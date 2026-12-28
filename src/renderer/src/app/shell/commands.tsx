@@ -98,6 +98,7 @@ export function useBuiltinCommands(): void {
         // en el orden de la barra lateral
         { id: 'go-home', group: 'navigate', label: t('nav.home'), icon: <House size={17} />, run: () => navigate({ name: 'home' }) },
         { id: 'go-chat', group: 'navigate', label: t('nav.chat'), icon: <MessageCircleHeart size={17} />, run: () => navigate({ name: 'chat' }) },
+        { id: 'go-courses', group: 'navigate', label: t('nav.coursesShort'), icon: <Icon name="course" size={17} />, keywords: ['cursos', 'corsi', 'courses'], run: () => navigate({ name: 'courses' }) },
         { id: 'go-inbox', group: 'navigate', label: t('nav.inbox'), icon: <Inbox size={17} />, run: () => navigate({ name: 'inbox' }) },
         { id: 'go-calendar', group: 'navigate', label: t('nav.calendar'), icon: <CalendarDays size={17} />, run: () => navigate({ name: 'calendar' }) },
         { id: 'go-docs', group: 'navigate', label: t('nav.documents'), icon: <FileText size={17} />, run: () => navigate({ name: 'documents' }) },

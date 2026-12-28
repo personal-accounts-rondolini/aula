@@ -10,6 +10,7 @@ import { Icon, Tooltip, cx, spring, AulaMark, useTheme, type IconName, Selection
 import { useNav, type Route } from '../router'
 import { SidebarCourses } from './SidebarCourses'
 import { goFromSidebar } from './sidebarNav'
+import { readSidebarCollapsed, saveSidebarCollapsed } from './navState'
 import { useInboxCount } from './inboxCount'
 import { KeychainNotice } from './KeychainNotice'
 import { UpdateNotice } from './UpdateNotice'
@@ -25,23 +26,6 @@ interface NavItem {
 }
 
 export const TOGGLE_SIDEBAR_EVENT = 'aula:toggle-sidebar'
-const COLLAPSED_KEY = 'aula.sidebar.collapsed'
-
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function saveCollapsed(collapsed: boolean): void {
-  try {
-    localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0')
-  } catch {
-    /* sin almacenamiento: solo dura esta sesión */
-  }
-}
 
 interface SidebarState {
   /** Lo que eligió el estudiante (se guarda). */
@@ -57,18 +41,18 @@ interface SidebarState {
 
 /** Barra plegada o no (la barra superior pone el botón de desplegar cuando está plegada). */
 export const useSidebarState = create<SidebarState>((set, get) => ({
-  pinned: readCollapsed(),
+  pinned: readSidebarCollapsed(),
   focus: false,
-  collapsed: readCollapsed(),
+  collapsed: readSidebarCollapsed(),
   toggle: () => {
     // desplegarla a mano en pleno estudio la deja abierta hasta salir (y se guarda como lo elegido)
     const collapsed = !get().collapsed
     set({ pinned: collapsed, focus: false, collapsed })
-    saveCollapsed(collapsed)
+    saveSidebarCollapsed(collapsed)
   },
   expand: () => {
     set({ pinned: false, focus: false, collapsed: false })
-    saveCollapsed(false)
+    saveSidebarCollapsed(false)
   },
   setFocus: (focus) => set((s) => ({ focus, collapsed: s.pinned || focus }))
 }))
@@ -106,6 +90,7 @@ export function Sidebar({ todayCount = 0 }: { todayCount?: number }) {
   const primary: NavItem[] = [
     { key: 'home', route: { name: 'home' }, icon: ic('today'), label: t('nav.home'), count: todayCount || undefined },
     { key: 'chat', route: { name: 'chat' }, icon: <AulaMark size={17} state={markState} />, label: t('nav.chat') },
+    { key: 'courses', route: { name: 'courses' }, icon: ic('course'), label: t('nav.coursesShort') },
     { key: 'inbox', route: { name: 'inbox' }, icon: ic('inbox'), label: t('nav.inbox'), count: inboxCount || undefined },
     { key: 'calendar', route: { name: 'calendar' }, icon: ic('calendar'), label: t('nav.calendar') }
   ]
