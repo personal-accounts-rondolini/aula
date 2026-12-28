@@ -613,3 +613,93 @@ it.skipIf(process.platform === 'win32')('solo HTTPS conserva la consola local y 
     }
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+describe('exportación web (/export/course y /export/all)', () => {
+  let srv: import('./server').RemoteServer
+  let surl = ''
+  let ownerCookie = ''
+  let memberCookie = ''
+  const courseCalls: { id: string; includeProgress: boolean }[] = []
+
+  beforeAll(async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'aula-remote-export-'))
+    const renderer = join(dir, 'renderer')
+    mkdirSync(renderer, { recursive: true })
+    writeFileSync(join(renderer, 'index.html'), '<!doctype html><html><head><title>Aula</title></head><body></body></html>')
+    const { DeviceRegistry } = await import('@main/services/remote/devices')
+    const { UploadStore } = await import('@main/services/remote/uploads')
+    const { AulaError } = await import('@main/services/errors')
+    const { RemoteServer } = await import('./server')
+    const reg = new DeviceRegistry(join(dir, 'devices.json'))
+    srv = new RemoteServer({
+      devices: reg,
+      uploads: new UploadStore(join(dir, 'uploads'), { grant: () => false }),
+      rendererRoot: renderer,
+      language: () => 'it',
+      version: '9.9.9',
+      proxyKey: KEY,
+      host: 'server',
+      exports: {
+        course: async (id, includeProgress, dest) => {
+          courseCalls.push({ id, includeProgress })
+          if (id === 'missing') throw new AulaError('not_found', 'Corso non trovato')
+          writeFileSync(dest, Buffer.from(`PK-COURSE-${id}-${includeProgress}`))
+          return { filename: `${id}: Test.aulapack` }
+        },
+        all: async (dest) => {
+          writeFileSync(dest, Buffer.from('PK-BACKUP-ALL'))
+          return { filename: 'aula-backup-2026-12-28.zip' }
+        }
+      }
+    })
+    surl = `http://127.0.0.1:${await srv.start()}`
+    const pOwner = reg.startPairing({ owner: true })
+    const rOwner = await fetch(surl + '/pair/complete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: pOwner.code, name: 'Owner', platform: 'web' }) })
+    ownerCookie = (rOwner.headers.get('set-cookie') ?? '').split(';')[0]
+    const pMember = reg.startPairing({ owner: false })
+    const rMember = await fetch(surl + '/pair/complete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: pMember.code, name: 'Member', platform: 'web' }) })
+    memberCookie = (rMember.headers.get('set-cookie') ?? '').split(';')[0]
+  })
+  afterAll(async () => { await srv.stop() })
+
+  it('richiede sessione autenticata e ruolo owner, oltre a Content-Type JSON e id valido', async () => {
+    expect((await fetch(surl + '/export/course', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"id":"curso"}' })).status).toBe(401)
+    expect((await fetch(surl + '/export/all', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(401)
+    expect((await fetch(surl + '/export/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: memberCookie }, body: '{"id":"curso"}' })).status).toBe(403)
+    expect((await fetch(surl + '/export/all', { method: 'POST', headers: { 'content-type': 'application/json', cookie: memberCookie }, body: '{}' })).status).toBe(403)
+    expect((await fetch(surl + '/export/course', { method: 'POST', headers: { 'content-type': 'text/plain', cookie: ownerCookie }, body: '{"id":"curso"}' })).status).toBe(415)
+    expect((await fetch(surl + '/export/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: '{"id":""}' })).status).toBe(400)
+    expect((await fetch(surl + '/export/course', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ownerCookie }, body: '{"id":"curso","includeProgress":"si"}' })).status).toBe(400)
+  })
+
+  it('scarica il corso .aulapack, il backup completo .zip e gestisce not_found', async () => {
+    const cRes = await fetch(surl + '/export/course', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: ownerCookie },
+      body: JSON.stringify({ id: 'curso', includeProgress: true })
+    })
+    expect(cRes.status).toBe(200)
+    expect(cRes.headers.get('content-type')).toBe('application/zip')
+    expect(cRes.headers.get('content-disposition')).toContain('.aulapack')
+    expect(await cRes.text()).toBe('PK-COURSE-curso-true')
+    expect(courseCalls).toEqual([{ id: 'curso', includeProgress: true }])
+
+    const aRes = await fetch(surl + '/export/all', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: ownerCookie },
+      body: '{}'
+    })
+    expect(aRes.status).toBe(200)
+    expect(aRes.headers.get('content-type')).toBe('application/zip')
+    expect(aRes.headers.get('content-disposition')).toContain('aula-backup-2026-12-28.zip')
+    expect(await aRes.text()).toBe('PK-BACKUP-ALL')
+
+    const mRes = await fetch(surl + '/export/course', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: ownerCookie },
+      body: JSON.stringify({ id: 'missing' })
+    })
+    expect(mRes.status).toBe(404)
+    expect((await mRes.json()) as { ok: boolean }).toMatchObject({ ok: false, error: { code: 'not_found' } })
+  })
+})

@@ -11,8 +11,10 @@
 //    manda (remote/ai-consent.ts); `ai.consent` y `ai.acceptConsent` los contesta este servidor.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { createReadStream, readFileSync, statSync } from 'node:fs'
+import { createReadStream, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { gzip } from 'node:zlib'
 import { promisify } from 'node:util'
 import type { AddressInfo } from 'node:net'
@@ -67,6 +69,11 @@ export interface RemoteServerOptions {
   /** A quién mandaría Aula ahora los datos (ai/recipients.ts). Sin esto no hay aviso de la IA (las pruebas de siempre). */
   aiRecipients?: () => Promise<AIRecipient[]>
   inkRecipients?: () => Promise<AIRecipient[]>
+  /** Exportaciones descargables por navegador para un propietario en modo servidor (`/export/course`, `/export/all`). */
+  exports?: {
+    course: (id: string, includeProgress: boolean, destination: string) => Promise<{ filename: string }>
+    all?: (destination: string) => Promise<{ filename: string }>
+  }
 }
 
 export class RemoteServer {
@@ -260,6 +267,8 @@ export class RemoteServer {
     if (path === '/events' && method === 'GET') return device ? this.events(req, res, device) : this.fail(res, 401, 'forbidden')
     if (path.startsWith('/asset/')) return device ? this.asset(req, res, path, browser) : this.fail(res, 401, 'forbidden')
     if (path.startsWith('/upload/') && method === 'PUT') return device ? this.upload(req, res, path, device) : this.fail(res, 401, 'forbidden')
+    if (path === '/export/course' && method === 'POST') return device ? this.exportCourse(req, res, device) : this.fail(res, 401, 'forbidden')
+    if (path === '/export/all' && method === 'POST') return device ? this.exportAll(req, res, device) : this.fail(res, 401, 'forbidden')
     if (method !== 'GET' && method !== 'HEAD') return this.fail(res, 405, 'invalid_args')
     return this.page(req, res, path, device, method === 'HEAD', browser)
   }
@@ -456,6 +465,72 @@ export class RemoteServer {
     stream.on('error', () => res.destroy())
     res.once('close', () => { if (!stream.destroyed) stream.destroy() })
     stream.pipe(res)
+  }
+
+  private contentDisposition(filename: string): string {
+    const safe = filename.replace(/[\\/:*?"<>|\p{Cc}]+/gu, '_').replace(/\s+/g, ' ').trim() || 'export.zip'
+    const ascii = safe.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_') || 'export.zip'
+    return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(safe)}`
+  }
+
+  private async streamExport(res: ServerResponse, build: (dest: string) => Promise<{ filename: string }>): Promise<void> {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'aula-export-'))
+    const dest = join(tmpDir, 'export.zip')
+    let cleaned = false
+    const cleanup = (): void => {
+      if (cleaned) return
+      cleaned = true
+      try { rmSync(tmpDir, { recursive: true, force: true }) } catch { /* temporal */ }
+    }
+    let filename: string
+    let size: number
+    try {
+      const built = await build(dest)
+      filename = built.filename
+      size = statSync(dest).size
+    } catch (err) {
+      cleanup()
+      const info = toErrorInfo(err)
+      const status = info.code === 'not_found' ? 404 : info.code === 'invalid_args' ? 400 : 500
+      await this.json(res, status, { ok: false, error: info })
+      return
+    }
+    res.writeHead(200, {
+      'content-type': 'application/zip',
+      'content-disposition': this.contentDisposition(filename),
+      'content-length': String(size),
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+      'cache-control': 'no-store'
+    })
+    const stream = createReadStream(dest)
+    stream.on('error', () => { cleanup(); res.destroy() })
+    stream.on('close', cleanup)
+    res.once('close', () => { if (!stream.destroyed) stream.destroy(); cleanup() })
+    stream.pipe(res)
+  }
+
+  private async exportCourse(req: IncomingMessage, res: ServerResponse, device: RemoteDeviceView): Promise<void> {
+    if (!this.isOwner(device)) return this.fail(res, 403, 'forbidden')
+    const exporter = this.o.exports?.course
+    if (!exporter) return this.fail(res, 404, 'not_found')
+    const body = await this.body(req, res)
+    if (body === undefined) return
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return this.fail(res, 400, 'invalid_args')
+    const b = body as { id?: unknown; includeProgress?: unknown }
+    if (typeof b.id !== 'string' || !b.id.trim()) return this.fail(res, 400, 'invalid_args')
+    if (b.includeProgress !== undefined && typeof b.includeProgress !== 'boolean') return this.fail(res, 400, 'invalid_args')
+    const courseId = b.id.trim()
+    await this.streamExport(res, (dest) => exporter(courseId, b.includeProgress === true, dest))
+  }
+
+  private async exportAll(req: IncomingMessage, res: ServerResponse, device: RemoteDeviceView): Promise<void> {
+    if (!this.isOwner(device)) return this.fail(res, 403, 'forbidden')
+    const exporter = this.o.exports?.all
+    if (!exporter) return this.fail(res, 404, 'not_found')
+    const body = await this.body(req, res)
+    if (body === undefined) return
+    await this.streamExport(res, (dest) => exporter(dest))
   }
 
   // MARK: Utilidades

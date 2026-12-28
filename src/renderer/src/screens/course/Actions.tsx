@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
 import { Button, ConfirmDialog, CourseIcon, Dialog, Drawer, Icon, Select, Spinner, Switch, TextField, TONES, toast, cx, toneForHue } from '@renderer/design'
 import { api, isAulaError } from '@renderer/lib/api'
+import { downloadRemoteExport } from '@renderer/lib/remoteExport'
 import { fmtDate } from '@renderer/lib/format'
 import { navigate } from '@renderer/app/router'
 import { CourseIconCatalog, type IconCategory } from '@shared/schema/courseIcons'
@@ -199,10 +200,16 @@ function ExportDialog({ pack, open, onClose }: { pack: Pack; open: boolean; onCl
   const run = async () => {
     setBusy(true)
     try {
-      const r = await api.invoke('courses.export', { id: pack.id, includeProgress: withProgress })
-      if (r) {
-        toast.success(t('exportDialog.done'), r.path)
+      if (api.remote) {
+        const filename = await downloadRemoteExport('/export/course', { id: pack.id, includeProgress: withProgress }, `${pack.id}.aulapack`)
+        toast.success(t('exportDialog.done'), filename)
         onClose()
+      } else {
+        const r = await api.invoke('courses.export', { id: pack.id, includeProgress: withProgress })
+        if (r) {
+          toast.success(t('exportDialog.done'), r.path)
+          onClose()
+        }
       }
     } catch (e) {
       toast.error(t('exportDialog.failed'), errorText(e))

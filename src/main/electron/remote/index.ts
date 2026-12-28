@@ -14,7 +14,10 @@ import { UploadStore } from '@main/services/remote/uploads'
 import { readBrowserConfig, readBrowserConfigFromEnv } from '@main/services/remote/oidc'
 import { isServerMode, serverHostname } from '@main/services/remote/server-mode'
 import { userFiles } from '@main/services/userFiles'
+import { AulaError, invalidArgs } from '@main/services/errors'
 import { writeFileAtomic } from '@main/services/fs'
+import { exportAllData } from '@main/services/settings/data'
+import { getLibrary, SafePath } from '@main/services/store'
 import { paths } from '@main/services/paths'
 import { log } from '@main/services/log'
 import { inkRecipients } from '@main/services/ai/ink'
@@ -44,6 +47,10 @@ function installId(dir: string): string {
 
 const hhmm = (iso: string): string => new Intl.DateTimeFormat(tr('es-ES', 'en-GB'), { hour: '2-digit', minute: '2-digit' }).format(Date.parse(iso))
 
+function safeExportName(title: string): string {
+  return Array.from(title.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 80).join('')
+}
+
 class RemoteAccess {
   private readonly dir = join(paths.root(), 'Remote')
   /** Aula como servidor: sin ventana, el acceso no se apaga y un propietario hace de ventana. */
@@ -70,6 +77,22 @@ class RemoteAccess {
     host: this.headless ? 'server' : process.platform === 'win32' ? 'windows' : process.platform === 'linux' ? 'linux' : 'mac',
     // el aviso de la IA de terceros en los dispositivos (guía 5.1.2(i))
     aiRecipients: () => currentAIRecipients(), inkRecipients,
+    exports: {
+      course: async (id, includeProgress, destination) => {
+        if (!SafePath.isComponent(id)) throw invalidArgs(tr('Identificador de curso no válido', 'Invalid course id', 'Identificativo del corso non valido'))
+        const lib = getLibrary()
+        const store = lib.openPack(id)
+        if (!store) throw new AulaError('not_found', tr('Ese curso no existe', 'That course doesn’t exist', 'Questo corso non esiste'))
+        const title = store.loadPack().title
+        await lib.exportPack(store.id, destination, { includeProgress })
+        return { filename: `${safeExportName(title) || store.id}.aulapack` }
+      },
+      all: async (destination) => {
+        await exportAllData(paths.root(), destination)
+        const day = new Date().toISOString().slice(0, 10)
+        return { filename: `aula-backup-${day}.zip` }
+      }
+    },
     ...(this.headless ? { admin: { token: this.adminToken, status: () => this.status(), link: (owner: boolean) => this.consoleLink(owner) } } : {}),
     onChange: () => { if (!this.devices.pairingOpen()) this.pairing = undefined; this.changed() }
   })

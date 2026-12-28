@@ -18,6 +18,7 @@ import { useSettings } from '@renderer/lib/settings'
 import { useRpc } from '@renderer/lib/useRpc'
 import { useUpdateState } from '@renderer/lib/updates'
 import { api } from '@renderer/lib/api'
+import { downloadRemoteExport } from '@renderer/lib/remoteExport'
 import { isDemo } from '@renderer/lib/demo'
 import { projectLinks } from '@shared/projectLinks'
 import faroMark from './faro.webp'
@@ -412,8 +413,13 @@ function DataSection({ s, update }: { s: AppSettings; update: Upd }) {
   const exportAll = async () => {
     setExporting(true)
     try {
-      const r = await api.invoke('data.exportAll')
-      if (r) toast.success(t('data.exported'), r.path)
+      if (api.remote) {
+        const filename = await downloadRemoteExport('/export/all', {}, `aula-backup-${new Date().toISOString().slice(0, 10)}.zip`)
+        toast.success(t('data.exported'), filename)
+      } else {
+        const r = await api.invoke('data.exportAll')
+        if (r) toast.success(t('data.exported'), r.path)
+      }
     } catch (e) {
       toast.error((e as Error).message)
     } finally {
@@ -427,18 +433,22 @@ function DataSection({ s, update }: { s: AppSettings; update: Upd }) {
         <ToggleRow title={t('data.web')} hint={t('data.webHint')} checked={s.data.webSearch} onChange={(v) => void update({ data: { webSearch: v } })} />
         {s.data.webSearch && <ToggleRow title={t('data.expandedSearch')} hint={t('data.expandedHint')} checked={!!s.data.expandedSearch} onChange={v => void update({ data: { expandedSearch: v } })} />}
       </div>
-      {/* abrir, exportar o borrar los datos de un servidor se hace allí (su carpeta de datos), no desde un propietario */}
-      {!api.remote && (
+      {/* abrir o borrar los datos de un servidor se hace allí; el propietario web sí puede descargar el backup completo */}
+      {(!api.remote || api.owner) && (
         <div className="flex flex-wrap gap-2 mt-3">
-          <Button size="md" icon={<Icon name="folder-open" size={15} />} onClick={() => info && void api.invoke('app.showItemInFolder', { path: info.dataPath + '/settings.json' })}>
-            {t('data.openFolder')}
-          </Button>
+          {!api.remote && (
+            <Button size="md" icon={<Icon name="folder-open" size={15} />} onClick={() => info && void api.invoke('app.showItemInFolder', { path: info.dataPath + '/settings.json' })}>
+              {t('data.openFolder')}
+            </Button>
+          )}
           <Button size="md" loading={exporting} icon={<Icon name="archive" size={15} />} onClick={() => void exportAll()}>
             {t('data.exportAll')}
           </Button>
-          <Button size="md" variant="ghost" className="text-danger!" icon={<Icon name="trash" size={15} />} onClick={() => setConfirm(true)}>
-            {t('data.deleteAll')}
-          </Button>
+          {!api.remote && (
+            <Button size="md" variant="ghost" className="text-danger!" icon={<Icon name="trash" size={15} />} onClick={() => setConfirm(true)}>
+              {t('data.deleteAll')}
+            </Button>
+          )}
         </div>
       )}
       <ConfirmDialog
